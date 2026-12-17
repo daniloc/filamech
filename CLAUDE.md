@@ -1,0 +1,31 @@
+# Working on this project
+
+Read `README.md` for the layout and `docs/STATUS.md` for what has really been printed. Units are millimetres.
+
+## Every change
+
+1. Edit, then `uv run pytest` (about 8 s). It covers joint travel, seating, plug clearance and printing without supports, for every set.
+2. `uv run armature build`, and look at it in the viewer. Passing tests don't mean it looks right.
+3. `uv run armature slice <plates>` for any plate whose parts changed.
+4. Commit source only. `out/` and `viewer/parts.js` are generated.
+
+If a test fails, fix the shape. Change a tolerance or a limit only when the user agrees to lose that movement, and say so.
+
+## Rules the geometry depends on
+
+- Put new clearances in `reach.py` or `shells.py`, so every set gets them. Sets hold outside shapes and part lists only.
+- The skeleton is shared. Changing a size there affects every set and everything already printed, so check with the user first.
+- Jaws, springs and plugs must bend along their layers. Check `lay` when you add one.
+- A part that starts in mid-air fails the tests. Give it a 45 degree slope, or a web from `plugs.py`. Don't turn on slicer supports.
+- Raised detail needs at least 0.8 of width and grooves 0.5 for a 0.4 nozzle.
+
+## The user
+
+- Wants simple, quick iterations and toy-like results over realism. Overthinking is the usual complaint.
+- Prints on an A1 in PETG. Long prints need a reason; offer a small test plate first.
+- Nothing is proven until they say it printed. Update `docs/STATUS.md` when they do.
+
+## Outside this folder
+
+- The viewer is also a private claude.ai artifact, "Mech armature viewer", slug `ab08188e-55eb-4511-a6e4-6555a6ae407b`. Update it with `viewer/index.html` and `viewer/parts.js` after a visible change.
+- `.mcp.json` holds a secret connector URL. It is ignored by git. Never print it or commit it.
