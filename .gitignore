@@ -1,0 +1,14 @@
+# Secrets: .mcp.json holds a private connector URL. Never commit it.
+.mcp.json
+.env*
+
+# Everything here is rebuilt from source: `uv run armature build` and `uv run armature slice`
+/out/
+/viewer/parts.js
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.claude/settings.local.json

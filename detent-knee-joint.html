@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printed detent knee joint</title>
+<style>
+  :root {
+    --page: #faf9f5; --ink: #1f1f1d; --ink-2: #5f5e5a; --line: #888780;
+    --part: #e9e7df; --relaxed: #1d9e75; --flexed: #d85a30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #1c1c1a; --ink: #efeee9; --ink-2: #b4b2a9; --line: #888780; --part: #33332f; }
+  }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 20px 32px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+  svg { width: 100%; height: auto; display: block; }
+  .th { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .ts { font-size: 12px; fill: var(--ink-2); }
+  .leader { stroke: var(--line); stroke-width: 0.75; stroke-dasharray: 3 3; }
+  .controls { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+  .controls input { flex: 1; accent-color: var(--relaxed); }
+  #ang { min-width: 44px; text-align: right; font-weight: 600; color: var(--ink); }
+  #state { min-width: 130px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Printed detent knee joint</h1>
+  <p class="sub">Side view with the shin housing cut away. Drag the slider to bend the knee.</p>
+  <svg viewBox="0 0 680 400" role="img" aria-labelledby="t d">
+    <title id="t">Printed detent knee joint</title>
+    <desc id="d">A thigh segment carries a fixed 24-tooth ring. The shin housing rotates around a pin and carries a flexible pawl whose tip rests in a tooth valley. Bending the knee flexes the pawl over each tooth; it relaxes in the next valley.</desc>
+    <rect x="206" y="30" width="48" height="170" rx="8" fill="var(--part)" stroke="var(--line)" stroke-width="1"/>
+    <path id="ring" d="M290 200A60 60 0 1 1 170 200A60 60 0 1 1 290 200Z" fill="var(--part)" stroke="var(--ink-2)" stroke-width="1.25"/>
+    <g id="shin" transform="rotate(0 230 200)">
+      <circle cx="230" cy="200" r="84" fill="none" stroke="var(--ink-2)" stroke-width="1.25"/>
+      <rect x="204" y="284" width="52" height="96" rx="8" fill="none" stroke="var(--ink-2)" stroke-width="1.25"/>
+      <rect x="170" y="256" width="12" height="12" rx="2" fill="var(--line)"/>
+      <path id="beam" d="M178 262Q210 264 230 266" fill="none" stroke="var(--relaxed)" stroke-width="6" stroke-linecap="round"/>
+      <circle id="nub" cx="230" cy="257" r="5" fill="var(--relaxed)"/>
+    </g>
+    <circle cx="230" cy="200" r="7" fill="var(--page)" stroke="var(--ink-2)" stroke-width="1.25"/>
+
+    <line class="leader" x1="254" y1="70" x2="414" y2="70"/><circle cx="254" cy="70" r="2" fill="var(--line)"/>
+    <text class="th" x="420" y="74">Thigh segment</text>
+    <text class="ts" x="420" y="92">Fixed in this view</text>
+
+    <line class="leader" x1="284" y1="172" x2="414" y2="150"/><circle cx="284" cy="172" r="2" fill="var(--line)"/>
+    <text class="th" x="420" y="148">Detent ring</text>
+    <text class="ts" x="420" y="166">24 teeth, part of the thigh</text>
+
+    <line class="leader" x1="237" y1="200" x2="414" y2="222"/><circle cx="237" cy="200" r="2" fill="var(--line)"/>
+    <text class="th" x="420" y="220">Hinge pin</text>
+    <text class="ts" x="420" y="238">Printed, bore fits an M3 screw</text>
+
+    <rect x="420" y="282" width="14" height="6" rx="3" fill="var(--relaxed)"/>
+    <text class="ts" x="442" y="289">Pawl relaxed, pose locked</text>
+    <rect x="420" y="304" width="14" height="6" rx="3" fill="var(--flexed)"/>
+    <text class="ts" x="442" y="311">Pawl flexing over a tooth</text>
+    <text class="ts" x="420" y="340">Outline: shin housing, cut away</text>
+  </svg>
+  <div class="controls">
+    <label for="bend">Bend</label>
+    <input type="range" id="bend" min="0" max="120" step="1" value="0">
+    <span id="ang">0°</span>
+    <span id="state">Locked at 0°</span>
+  </div>
+</main>
+<script>
+(function () {
+  var cx = 230, cy = 200, N = 24, rv = 52, rt = 60, pts = [];
+  for (var i = 0; i < N; i++) {
+    var a = i * 15 * Math.PI / 180, b = (i * 15 + 7.5) * Math.PI / 180;
+    pts.push((cx + rv * Math.cos(a)).toFixed(1) + ' ' + (cy + rv * Math.sin(a)).toFixed(1));
+    pts.push((cx + rt * Math.cos(b)).toFixed(1) + ' ' + (cy + rt * Math.sin(b)).toFixed(1));
+  }
+  document.getElementById('ring').setAttribute('d', 'M' + pts.join('L') + 'Z');
+  var shin = document.getElementById('shin'), beam = document.getElementById('beam'), nub = document.getElementById('nub');
+  var s = document.getElementById('bend'), ang = document.getElementById('ang'), st = document.getElementById('state');
+  function draw(v) {
+    var lift = 8 * Math.sin(Math.PI * ((v % 15) / 15));
+    shin.setAttribute('transform', 'rotate(' + v + ' ' + cx + ' ' + cy + ')');
+    beam.setAttribute('d', 'M178 262Q210 264 230 ' + (266 + lift).toFixed(1));
+    nub.setAttribute('cy', (257 + lift).toFixed(1));
+    var col = lift > 0.5 ? 'var(--flexed)' : 'var(--relaxed)';
+    beam.setAttribute('stroke', col); nub.setAttribute('fill', col);
+    ang.textContent = Math.round(v) + '°';
+    st.textContent = lift > 0.5 ? 'Between clicks' : 'Locked at ' + Math.round(v) + '°';
+  }
+  s.addEventListener('input', function () { draw(+s.value); });
+  s.addEventListener('change', function () { var v = Math.round(+s.value / 15) * 15; s.value = v; draw(v); });
+  draw(0);
+})();
+</script>
+</body>
+</html>

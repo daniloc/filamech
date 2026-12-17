@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mech armature viewer</title>
+<meta name="claude:search" content="Interactive 3D viewer of a 3D-printable toy robot skeleton, about 225 mm tall with a helmet. Drag limbs to pose it, read the joint angles, show the 5 mm armor ports, install example armor shells or load your own STL onto a bone, or swap in different forearms and hands. A model-kit style poser and armor fitting tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: the figure fills the page like a kit instruction sheet, with one tool column beside it. */
+:root{
+  --sheet:#d9e0e4; --panel:#f3f6f7; --ink:#1b2933; --muted:#566973; --line:#b7c3ca; --port:#d8431f; --on-port:#fff;
+  --part:#f7f7f2;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"Barlow","Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --sheet:#1d272e; --panel:#26323a; --ink:#e6edf0; --muted:#9fb0b9; --line:#41515b; --port:#ff7650; --on-port:#1b1512; --part:#e9ebe6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --sheet:#1d272e; --panel:#26323a; --ink:#e6edf0; --muted:#9fb0b9; --line:#41515b; --port:#ff7650; --on-port:#1b1512; --part:#e9ebe6; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sheet);color:var(--ink);font:15px/1.45 var(--body);display:grid;grid-template-columns:minmax(0,1fr) 330px}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#stage canvas{position:absolute;inset:0;display:block;touch-action:none}
+header{position:absolute;left:24px;top:20px;pointer-events:none;max-width:calc(100% - 48px)}
+h1{font:600 34px/1 var(--display);margin:0 0 6px}
+header p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+#hint{position:absolute;left:24px;bottom:18px;margin:0;color:var(--muted);pointer-events:none;max-width:calc(100% - 48px)}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:24px}
+section{display:flex;flex-direction:column;gap:10px}
+h2{font:600 21px/1.1 var(--display);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input[type=number],.file{font:500 14px/1.2 var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:8px 11px;cursor:pointer}
+button:hover,.file:hover{border-color:var(--ink)}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+:focus-visible,.file:focus-within{outline:2px solid var(--port);outline-offset:2px}
+select{width:100%;background:var(--panel)}
+.slide{display:grid;grid-template-columns:58px 1fr 46px;gap:10px;align-items:center}
+.slide output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--port);margin:0}
+input[type=checkbox]{accent-color:var(--port);width:17px;height:17px;margin:0;flex:none}
+.hand{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:8px;align-items:center}
+.hand .file{padding:8px 9px;font-size:13px}
+label.check{display:flex;gap:9px;align-items:center;cursor:pointer}
+.note{color:var(--muted);margin:0;font-size:14px}
+#sites{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#sites li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:7px 0;min-height:44px}
+#sites .file{padding:6px 9px;font-size:13px;white-space:nowrap}
+#sites button{padding:6px 9px;font-size:13px}
+.file input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.nudge{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nudge label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.nudge input{width:100%;cursor:text}
+input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer}
+#msg{min-height:1.4em}
+[hidden]{display:none!important}
+@media (max-width:760px){
+  body{grid-template-columns:1fr;grid-template-rows:56% 44%}
+  aside{border-left:0;border-top:1px solid var(--line);padding:16px}
+  header{left:16px;top:14px} h1{font-size:27px} #hint{display:none}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="parts.js"></script>
+</head>
+<body>
+<main id="stage">
+  <header><h1>Mech armature</h1><p id="stats"></p></header>
+  <p id="hint">Drag a limb to pose it. Drag the background to turn the view.</p>
+</main>
+<aside>
+  <section aria-labelledby="h-pose">
+    <h2 id="h-pose">Pose</h2>
+    <div class="row" id="poses"></div>
+    <select id="joint" aria-label="Joint to adjust"></select>
+    <div id="sliders"></div>
+  </section>
+  <section aria-labelledby="h-hands">
+    <h2 id="h-hands">Head, forearms, hands and feet</h2>
+    <div class="hand"><label for="head-">Head</label><select id="head-"></select><label class="file">Load STL<input type="file" id="headfile-" accept=".stl" aria-label="Load STL for head"></label></div>
+    <div class="hand"><label for="fore-L">Left forearm</label><select id="fore-L"></select><label class="file">Load STL<input type="file" id="forefile-L" accept=".stl" aria-label="Load STL for left forearm"></label></div>
+    <div class="hand"><label for="hand-L">Left hand</label><select id="hand-L"></select><label class="file">Load STL<input type="file" id="handfile-L" accept=".stl" aria-label="Load STL for left hand"></label></div>
+    <div class="hand"><label for="fore-R">Right forearm</label><select id="fore-R"></select><label class="file">Load STL<input type="file" id="forefile-R" accept=".stl" aria-label="Load STL for right forearm"></label></div>
+    <div class="hand"><label for="hand-R">Right hand</label><select id="hand-R"></select><label class="file">Load STL<input type="file" id="handfile-R" accept=".stl" aria-label="Load STL for right hand"></label></div>
+    <div class="hand"><label for="foot-L">Left foot</label><select id="foot-L"></select><label class="file">Load STL<input type="file" id="footfile-L" accept=".stl" aria-label="Load STL for left foot"></label></div>
+    <div class="hand"><label for="foot-R">Right foot</label><select id="foot-R"></select><label class="file">Load STL<input type="file" id="footfile-R" accept=".stl" aria-label="Load STL for right foot"></label></div>
+    <p class="note" id="hmsg" role="status">Any print can be a head, forearm, hand or foot, as long as it carries a cup or the wrist shaft.</p>
+  </section>
+  <section aria-labelledby="h-armor">
+    <h2 id="h-armor">Armor</h2>
+    <div class="row">
+      <button id="all" class="main">Install example set</button>
+      <button id="none">Remove all</button>
+    </div>
+    <div class="hand"><label for="set">Armor set</label><select id="set"><option value="sleek">Sleek</option><option value="hero">Hero</option></select></div>
+    <div class="row">
+      <label class="check"><input type="color" id="c1" value="#2c62b8">Armor color</label>
+      <label class="check"><input type="color" id="c2" value="#f0b429">Trim color</label>
+      <label class="check"><input type="color" id="c3" value="#f7f7f2">Skeleton color</label>
+    </div>
+    <ul id="sites"></ul>
+    <div id="nudgebox" hidden>
+      <p class="note" id="nudgename"></p>
+      <div class="nudge">
+        <label>X mm<input type="number" id="nx" step="0.5" value="0"></label>
+        <label>Y mm<input type="number" id="ny" step="0.5" value="0"></label>
+        <label>Z mm<input type="number" id="nz" step="0.5" value="0"></label>
+      </div>
+    </div>
+    <p class="note" id="msg" role="status">Your STL lands in place if you model it around that bone's STL, in millimetres. Left and right pairs mirror.</p>
+  </section>
+  <section aria-labelledby="h-view">
+    <h2 id="h-view">View</h2>
+    <label class="check"><input type="checkbox" id="ports" checked>Show armor ports (5 mm)</label>
+    <label class="check"><input type="checkbox" id="ghost">See through armor</label>
+    <div class="slide"><label for="explode">Pull apart</label><input type="range" id="explode" min="0" max="30" value="0"><output id="explode-v">0 mm</output></div>
+    <div class="row" id="views"></div>
+  </section>
+</aside>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const D=window.ARMATURE, M=D.dims, $=i=>document.getElementById(i), rad=Math.PI/180, V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- geometry ---------- */
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+function geo(p,crease){
+  const q=new Int16Array(bytes(p.v)),v=new Float32Array(q.length); for(let i=0;i<q.length;i++)v[i]=q[i]/400;
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(v,3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(p.f)),1));
+  g.computeBoundingBox(); const bb=g.boundingBox.clone(),n=toCreasedNormals(g,crease); n.boundingBox=bb; return n;
+}
+const cut=ps=>ps.map(p=>({g:geo(p,p.m==='trim'?.3:.5),m:p.m,d:p.d}));   // one entry per printed part
+const G={}; for(const k in D.parts)G[k]=geo(D.parts[k],.45); const ENDS={hand:{},fore:{},foot:{},head:{}}; for(const [w,src] of [['head',D.heads],['hand',D.hands],['fore',D.forearms],['foot',D.feet]])for(const k in src)ENDS[w][k]={label:src[k].label,pieces:cut(src[k].pieces)};
+const SETS={hero:{},sleek:{}}; for(const k in D.armor){SETS.hero[k]=cut(D.armor[k].pieces);SETS.sleek[k]=cut(D.armor[k].sleek);}
+let kit='sleek'; const FITS={head:{sleek:'sleek',hero:'hero'},foot:{sleek:'sleek',hero:'boot'},fore:{sleek:'buster_sleek',hero:'buster'}},gunned=i=>picked.fore[i].startsWith('buster');
+
+const mat={
+  part:new THREE.MeshStandardMaterial({roughness:.55}),
+  face:new THREE.MeshStandardMaterial({roughness:.55}),
+  sel:new THREE.MeshStandardMaterial({roughness:.55}),
+  armor:new THREE.MeshStandardMaterial({roughness:.42,side:THREE.DoubleSide}),
+  trim:new THREE.MeshStandardMaterial({roughness:.35,side:THREE.DoubleSide}),
+  port:new THREE.MeshBasicMaterial()
+};
+
+/* ---------- skeleton ----------
+   The torso carries balls and limbs cup onto them. A ball's frame has x running from the ball into
+   the body it is mounted on; a cup's frame has x leaving its mouth. z is the open face of the cup.
+   A limb sits at twist(x) * tilt(z) * swing(y) from the ball, the inverse of the order checked in armature.py. */
+const frame=(x,z)=>new THREE.Matrix4().makeBasis(x,z.clone().cross(x),z);
+const DOWN=frame(V(0,-1,0),V(0,0,1)),UP=frame(V(0,1,0),V(0,0,1));
+const J={},N={},order=[];
+function node(id,part,parent,o={}){
+  const g=new THREE.Group(); g.matrixAutoUpdate=false;
+  const mesh=new THREE.Mesh(part?G[part]:new THREE.BufferGeometry(),mat.part); mesh.visible=!!part; mesh.castShadow=mesh.receiveShadow=true; mesh.userData.id=id; g.add(mesh);
+  N[id]={id,part,g,mesh,parent,side:o.side||0,slot:{}}; (parent?N[parent].g:root).add(g);
+  if(parent)J[id]=Object.assign({id,label:o.label,at:o.at,on:o.on,off:o.off.clone().invert(),cupx:V(1,0,0).transformDirection(o.off),base:o.base||0,sgn:o.sgn||-1,kind:o.kind||'ball',raise:o.raise||180,side:o.side||0,bend:0,tilt:0,twist:0},o.step?{step:o.step,max:o.max}:{});
+  order.push(id);
+}
+const scene=new THREE.Scene(),root=new THREE.Group(); scene.add(root);
+node('pelvis','pelvis',null);
+node('chest','chest','pelvis',{label:'Waist',kind:'turn',step:M.WAIST_STEP,max:M.WAIST_MAX,at:V(0,M.WAIST_Y,M.POST_Z),on:UP,off:new THREE.Matrix4().makeTranslation(0,0,M.BORE_Z).multiply(UP)});
+node('head',null,'chest',{label:'Neck',at:V(0,M.NECK_Y,0),on:DOWN,off:DOWN});
+for(const [s,n] of [[1,'Left'],[-1,'Right']]){
+  const i=s>0?'L':'R';
+  node('upper'+i,'upper_arm','chest',{kind:'arm',side:s,label:n+' shoulder',at:V(s*M.SHOULDER_X,M.SHOULDER_Y,0),on:frame(V(-s,0,0),V(0,0,1)),off:UP});
+  node('fore'+i,'forearm','upper'+i,{side:s,label:n+' elbow',at:V(0,-M.UPPER_ARM,0),on:UP,off:UP,base:-s*90});
+  node('hand'+i,null,'fore'+i,{side:s,label:n+' wrist',kind:'turn',step:M.WRIST_STEP,max:180,at:V(0,-M.FOREARM,0),on:DOWN,off:DOWN,base:-s*90});
+  node('thigh'+i,'thigh','pelvis',{kind:'arm',raise:90,side:s,label:n+' hip',at:V(s*M.HIP_X,0,0),on:frame(V(-s,0,0),V(0,0,1)),off:UP});
+  node('shin'+i,'shin','thigh'+i,{side:s,label:n+' knee',sgn:1,at:V(0,-M.LEG,0),on:UP,off:UP,base:-s*90});
+  node('foot'+i,null,'shin'+i,{side:s,label:n+' ankle',kind:'foot',at:V(0,-M.LEG,0),on:UP,off:UP,base:-90});
+}
+const MAXB=90;
+const maxTilt=b=>{const i=Math.min(9,Math.abs(b)/10),a=Math.floor(i);return Math.max(0,Math.min(D.limits[a],D.limits[Math.min(9,Math.ceil(i))]))};
+const roll=()=>armorState.shin?30:MAXB;   // the shin's bell meets the boot
+const top=j=>j.id.startsWith('upper')&&armorState.upper_arm&&(armorState.chest||armorState.chest_back)?100:j.raise;   // pauldron meets chest armor
+const high=j=>j.id==='head'&&/^(hero|sleek)/.test(picked.head[''])?25:MAXB;   // chin meets chest
+const low=j=>j.id==='head'&&/^(hero|sleek)/.test(picked.head[''])?-25:j.id.startsWith('shin')&&armorState.shin?-M.KNEE_BACK:j.id.startsWith('fore')&&(armorState.forearm||gunned(j.id.slice(-1)))?-M.BACK_BEND:-MAXB;   // a shroud stops the elbow bending back
+// a forearm sleeve comes off over the wrist, so the hand has to get out of its way
+const sleeved=id=>id.startsWith('hand')&&armorState.forearm==='example'&&picked.fore[id.slice(-1)]==='standard'?2.6:1;
+let explode=0;
+const R=(a,x)=>x==='x'?new THREE.Matrix4().makeRotationX(a*rad):x==='y'?new THREE.Matrix4().makeRotationY(a*rad):new THREE.Matrix4().makeRotationZ(a*rad);
+const T=v=>new THREE.Matrix4().makeTranslation(v.x,v.y,v.z);
+function update(){
+  for(const id in J){
+    const j=J[id],m=N[id].g.matrix,s=j.side||1; let sw=0,ti=0,tw;
+    if(j.kind==='turn'){j.bend=j.tilt=0; j.twist=clamp(Math.round(j.twist/j.step)*j.step,-j.max,j.max); tw=j.base+j.twist*s;}
+    else if(j.kind==='arm'){j.tilt=Math.min(j.tilt,top(j)); sw=90-j.tilt; tw=s*(90+j.bend);}                              // bend: arm forward, tilt: arm raised out
+    else if(j.kind==='foot'){j.tilt=clamp(j.tilt,-roll(),roll()); const l=maxTilt(j.tilt); j.bend=clamp(j.bend,-l,l); sw=s*j.tilt; ti=-j.bend; tw=j.base+j.twist*s;}
+    else{j.bend=clamp(j.bend,low(j),high(j)); const l=maxTilt(j.bend); j.tilt=clamp(j.tilt,-l,l); sw=j.sgn*j.bend; ti=-s*j.tilt; tw=j.base+j.twist*s;}
+    m.copy(T(j.at)).multiply(j.on).multiply(T(V(j.kind==='turn'?explode*sleeved(id):-explode,0,0)));   // pulled apart, limbs leave along the neck
+    m.multiply(R(tw,'x')).multiply(R(-ti,'z')).multiply(R(-sw,'y')).multiply(j.off);
+  }
+  for(const id of order)for(const me of N[id].g.children){const d=me.userData.d; if(d)me.position.set(d[0]*me.scale.x,d[1],d[2]*me.scale.z).multiplyScalar(explode);}
+  root.position.y=0; root.updateMatrixWorld(true);
+  let lo=1e9; const p=V(0,0,0);
+  for(const id of order)if(N[id].g.visible)for(const me of N[id].g.children){ if(!me.isMesh||!me.visible||me.userData.port)continue; const b=me.geometry.boundingBox;
+    for(let i=0;i<8;i++){p.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(me.matrixWorld); lo=Math.min(lo,p.y);} }
+  root.position.y=-lo; root.updateMatrixWorld(true); dirty=true;
+}
+
+/* ---------- ports ---------- */
+const ring=new THREE.TorusGeometry(2.95,.42,8,28),portMeshes=[];
+for(const id of order)if(N[id].part)for(const [x,y] of D.parts[N[id].part].ports)for(const z of [M.TOP,M.BED]){
+  const r=new THREE.Mesh(ring,mat.port); if(D.parts[N[id].part].side){r.position.set(z>0?5:-5,y,(M.TOP+M.BED)/2); r.rotation.y=Math.PI/2;}else r.position.set(x,y,z); r.userData.port=true; N[id].g.add(r); portMeshes.push(r);}
+
+/* ---------- armor ---------- */
+const SITES=[['chest','Chest',['chest']],['chest_back','Back',['chest']],['pelvis','Hips',['pelvis']],
+ ['upper_arm','Shoulders',['upperL','upperR']],['forearm','Forearms',['foreL','foreR']],['thigh','Thighs',['thighL','thighR']],['shin','Shins',['shinL','shinR']]];
+const armorState={},custom={}; let nudging=null;
+function clearSite(k){const s=SITES.find(s=>s[0]===k); for(const id of s[2]){for(const m of N[id].slot[k]||[])N[id].g.remove(m); N[id].slot[k]=[];} }
+function setSite(k,mode){
+  clearSite(k); armorState[k]=mode; const s=SITES.find(s=>s[0]===k);
+  if(mode)for(const id of s[2]){
+    const add=(g,m,d)=>{const me=new THREE.Mesh(g,m); me.castShadow=me.receiveShadow=true; me.userData.id=id; me.userData.armor=true; me.userData.d=d;
+      if(N[id].side<0)me.scale.x=-1;
+      if(mode==='stl'){const c=custom[k]; me.position.set(c.n[0]*me.scale.x,c.n[1],(M.BED+c.n[2])*me.scale.z);} N[id].g.add(me); (N[id].slot[k]??=[]).push(me);};
+    if(mode==='stl')add(custom[k].g,mat.armor); else for(const p of SETS[kit][k])add(p.g,mat[p.m],p.d);
+  }
+  if(mode==='stl')nudging=k; else if(nudging===k)nudging=null;
+  syncArms(); drawSites(); update(); save();
+}
+async function loadSTL(k,file){
+  const name=SITES.find(s=>s[0]===k)[1].toLowerCase();
+  try{
+    const g=new STLLoader().parse(await file.arrayBuffer()); if(!g.attributes.position?.count)throw 0;
+    g.computeVertexNormals(); g.computeBoundingBox(); const z=g.boundingBox.getSize(V(0,0,0)),big=Math.max(z.x,z.y,z.z);
+    custom[k]={g,n:[0,0,0],name:file.name}; setSite(k,'stl');
+    $('msg').textContent=`${file.name} is on the ${name}: ${z.x.toFixed(0)} × ${z.y.toFixed(0)} × ${z.z.toFixed(0)} mm.`+(big>150||big<5?' That size looks wrong. Check that it was exported in millimetres.':'');
+  }catch(e){$('msg').textContent=`Couldn't read ${file.name}. Export it again as an STL and retry.`;}
+}
+function drawSites(){
+  $('sites').replaceChildren(...SITES.map(([k,label])=>{
+    const li=document.createElement('li'),l=document.createElement('label'),c=document.createElement('input'),r=document.createElement('div');
+    l.className='check'; c.type='checkbox'; c.id='on-'+k; c.checked=!!armorState[k]; c.onchange=()=>setSite(k,c.checked?(custom[k]?'stl':'example'):null);
+    l.append(c,label); r.className='row';
+    if(armorState[k]==='stl'&&nudging!==k){const b=document.createElement('button'); b.textContent='Adjust'; b.onclick=()=>{nudging=k;drawSites()}; r.append(b);}
+    const f=document.createElement('label'),i=document.createElement('input'); f.className='file'; f.textContent=custom[k]?'Replace STL':'Load STL'; i.type='file'; i.accept='.stl'; i.id='file-'+k; i.setAttribute('aria-label','Load STL for '+label);
+    i.onchange=()=>i.files[0]&&loadSTL(k,i.files[0]); f.append(i); r.append(f); li.append(l,r); return li;}));
+  $('nudgebox').hidden=!nudging;
+  if(nudging){$('nudgename').textContent='Move '+custom[nudging].name; ['nx','ny','nz'].forEach((i,a)=>$(i).value=custom[nudging].n[a]);}
+}
+['nx','ny','nz'].forEach((i,a)=>$(i).oninput=()=>{if(!nudging)return; custom[nudging].n[a]=+$(i).value||0;
+  for(const id of SITES.find(s=>s[0]===nudging)[2])for(const m of N[id].slot[nudging]){const c=custom[nudging]; m.position.set(c.n[0]*m.scale.x,c.n[1],(M.BED+c.n[2])*m.scale.z);} update();});
+$('all').onclick=()=>SITES.forEach(s=>setSite(s[0],custom[s[0]]?'stl':'example')); $('none').onclick=()=>SITES.forEach(s=>setSite(s[0],null));
+
+/* ---------- swappable forearms and hands ---------- */
+const picked={fore:{L:'standard',R:'standard'},hand:{L:'fist',R:'fist'},foot:{L:'sleek',R:'sleek'},head:{'':'sleek'}},own={fore:{},hand:{},foot:{},head:{}};
+const worn=w=>w==='foot'||w==='head';   // armor and body in one print
+function setEnd(w,i,k){
+  const n=N[w+i]; (n.extra||[]).forEach(m=>n.g.remove(m)); n.extra=[]; picked[w][i]=k;
+  const add=(g,m,mine,d)=>{const me=new THREE.Mesh(g,m); me.userData.d=d; me.castShadow=me.receiveShadow=true; me.userData.id=w+i; me.userData.mat=m;
+    // a foot is modelled on its side, so its mirror axis is z; a loaded foot is one side's own print
+    if(mine){me.position.z=w==='hand'?-M.SHAFT_FLAT:w==='foot'?M.FOOT_BED:w==='head'?M.HEAD_BED:M.BED; if(w==='foot'&&i==='L'){me.position.z*=-1; me.rotation.y=Math.PI;}} else if(w==='foot'){if(i==='L')me.scale.z=-1;} else if(i==='L')me.scale.x=-1; n.g.add(me); n.extra.push(me);};
+  const e=ENDS[w][k]; if(k==='own')add(own[w][i].g,worn(w)?mat.armor:mat.part,true); else if(e)for(const p of e.pieces)add(p.g,mat[p.m],false,p.d);
+  const s=$(w+'-'+i); s.replaceChildren(...(w==='fore'?[new Option('Standard','standard')]:[]),...Object.entries(ENDS[w]).map(([h,v])=>new Option(v.label,h)),...(own[w][i]?[new Option(own[w][i].name,'own')]:[]),...(w!=='fore'?[new Option('None','none')]:[])); s.value=k;
+  syncArms(); update(); save();
+}
+// a swapped forearm hides the standard bone with its ports and gauntlet; the buster takes the hand's place too
+function syncArms(){for(const i of ['L','R']){const f=N['fore'+i],std=picked.fore[i]==='standard',gun=gunned(i);
+  for(const m of f.g.children)if(m.isMesh&&!f.extra?.includes(m))m.visible=std&&(!m.userData.port||$('ports').checked);
+  N['hand'+i].g.visible=!gun; $('hand-'+i).disabled=gun;}}
+// changing the set swaps every example shell, and the head, boots and buster that match it; your own STLs stay put
+function useSet(v){kit=v; $('set').value=v; for(const s of SITES)if(armorState[s[0]]==='example')setSite(s[0],'example');
+  for(const w in FITS)for(const i in picked[w])if([...Object.values(FITS[w]),'sleek_plain'].includes(picked[w][i]))setEnd(w,i,FITS[w][v]); save();}
+$('set').onchange=e=>useSet(e.target.value);
+for(const w in picked)for(const i in picked[w]){
+  $(w+'-'+i).onchange=e=>setEnd(w,i,e.target.value);
+  $(w+'file-'+i).onchange=async e=>{const f=e.target.files[0]; if(!f)return;
+    try{const g=new STLLoader().parse(await f.arrayBuffer()); if(!g.attributes.position?.count)throw 0; g.computeVertexNormals(); g.computeBoundingBox(); own[w][i]={g,name:f.name}; setEnd(w,i,'own');
+      $('hmsg').textContent=`${f.name} is on the ${{L:'left ',R:'right ','':''}[i]}${{hand:'wrist',fore:'elbow',foot:'ankle',head:'neck'}[w]}. ${w==='head'?'It lines up if you modelled it around hero_helmet.stl':w==='foot'?'It lines up if you modelled it around '+(i==='L'?'boot_left.stl':'boot_right.stl'):`It lines up if you modelled it around ${w==='hand'?'wrist_shaft':'elbow_adapter'}.stl`}, in millimetres.`;}
+    catch{$('hmsg').textContent=`Couldn't read ${f.name}. Export it again as an STL and retry.`;}};
+}
+
+/* ---------- pose ---------- */
+// [bend, tilt, twist]; a shoulder is [forward, raise]; an ankle is [toes up, roll out, twist]
+const POSES={
+ Stand:{upperL:[0,9,0],upperR:[0,9,0],foreL:[14,0,0],foreR:[14,0,0],thighL:[0,5,0],thighR:[0,5,0],shinL:[0,0,6],shinR:[0,0,6],footL:[0,-5,0],footR:[0,-5,0]},
+ 'Arms out':{upperL:[0,90,0],upperR:[0,90,0]},
+ Buster:{fore:{R:'buster'},hand:{L:'fist'},chest:[0,0,15],head:[0,0,-15],upperR:[84,12,0],upperL:[-24,24,0],foreR:[5,0,0],foreL:[74,0,-20],thighR:[24,10,0],thighL:[-18,12,0],shinR:[30,0,0],shinL:[14,0,0],footR:[5,-10,0],footL:[30,-10,0]},
+ Dash:{hand:{L:'fist',R:'fist'},chest:[0,0,15],head:[8,0,-12],upperL:[-56,14,0],upperR:[54,12,0],foreL:[72,0,0],foreR:[86,0,0],thighL:[74,3,0],thighR:[-30,4,0],shinL:[66,0,0],shinR:[38,0,0],footL:[-8,0,0],footR:[-30,0,0]},
+ Wave:{hand:{L:'open',R:'fist'},head:[0,8,18],upperL:[10,100,0],upperR:[0,14,0],foreL:[62,0,90],foreR:[40,0,-30],thighL:[0,9,0],thighR:[0,9,0],shinL:[0,0,10],shinR:[0,0,10],footL:[0,-9,0],footR:[0,-9,0]}
+};
+function pose(name){for(const w of ['fore','hand'])for(const i in POSES[name][w]||{})if(picked[w][i]!=='own')setEnd(w,i,POSES[name][w][i]==='buster'?FITS.fore[kit]:POSES[name][w][i]);
+  for(const id in J)set(J[id],POSES[name][id]||[0,0,0]); update(); drawSliders(); save();}
+const set=(j,[b,t,w])=>{j.bend=b;j.tilt=t;j.twist=w};
+for(const k in POSES){const b=document.createElement('button'); b.textContent=k; b.onclick=()=>pose(k); $('poses').append(b);}
+let selected='upperL';
+const CT=Object.values(J);
+$('joint').append(...CT.map(j=>new Option(j.label,j.id))); $('joint').onchange=()=>select($('joint').value);
+function select(id){selected=id; $('joint').value=id; for(const n of order){const on=n===id?mat.sel:mat.part; N[n].mesh.material=on; const x=N[n].extra?.[0]; if(x)x.material=n===id?mat.sel:x.userData.mat;} drawSliders(); dirty=true;}
+function drawSliders(){
+  const j=J[selected],sh=j.kind==='arm',ft=j.kind==='foot',turn=j.kind==='turn',lim=sh||turn?0:maxTilt(ft?j.tilt:j.bend);
+  const defs=turn?[['twist','Turn',-j.max,j.max]]:sh?[['bend','Forward',-180,180],['tilt',j.raise<180?'Out':'Raise',0,top(j)]]:ft?[['bend','Toes up',-lim,lim],['tilt','Roll out',-roll(),roll()],['twist','Twist',-180,180]]:[['bend','Bend',low(j),high(j)],['tilt',j.side?'Out':'Tilt',-lim,lim],['twist','Twist',-180,180]];
+  const box=$('sliders');
+  if(box.dataset.id!==selected){box.dataset.id=selected; box.style.cssText='display:flex;flex-direction:column;gap:9px';
+    box.replaceChildren(...defs.map(([k,l])=>{const d=document.createElement('div'); d.className='slide'; d.innerHTML=`<label for="s-${k}">${l}</label><input type="range" id="s-${k}" step="1"><output id="s-${k}-v"></output>`;
+      d.querySelector('input').oninput=e=>{J[selected][k]=+e.target.value; update(); drawSliders(); save();}; return d;}));}
+  for(const [k,,a,b] of defs){const i=$('s-'+k); i.min=a; i.max=b; i.disabled=a===b; i.step=j.step||1; i.value=j[k]; $('s-'+k+'-v').textContent=Math.round(j[k])+'°';}
+}
+
+/* ---------- view ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; $('stage').prepend(renderer.domElement);
+const cam=new THREE.PerspectiveCamera(28,1,10,4000),orbit=new OrbitControls(cam,renderer.domElement); orbit.enableDamping=!matchMedia('(prefers-reduced-motion:reduce)').matches; orbit.maxPolarAngle=1.62; orbit.minDistance=120; orbit.maxDistance=1400; orbit.addEventListener('change',()=>dirty=true);
+const hemi=new THREE.HemisphereLight(0xffffff,0x8394a0,1.5),key=new THREE.DirectionalLight(0xffffff,2.6),rim=new THREE.DirectionalLight(0xcfe2ff,.9);
+key.position.set(-150,330,260); key.target.position.set(0,90,0); key.castShadow=true; key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-190,right:190,top:190,bottom:-190,near:50,far:900}); key.shadow.normalBias=.5; key.shadow.radius=5; rim.position.set(200,160,-240); scene.add(hemi,key,key.target,rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.22})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+// height rule, in mm
+const rule=new THREE.Group(),lineMat=new THREE.LineBasicMaterial(),pts=[]; let labels=[];
+for(let y=0;y<=230;y+=10)pts.push(-95,y,0,-95+(y%50?4:9),y,0); pts.push(-95,0,0,-95,230,0);
+const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); rule.add(new THREE.LineSegments(lg,lineMat)); scene.add(rule);
+function label(y){const c=document.createElement('canvas'); c.width=128;c.height=64; const x=c.getContext('2d'); x.font='500 38px "Barlow Condensed","Arial Narrow",sans-serif'; x.fillStyle=css('--muted'); x.textAlign='right'; x.textBaseline='middle'; x.fillText(y,120,34);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false})); s.scale.set(22,11,1); s.position.set(-109,y,0); return s;}
+// the skeleton follows the page's light or dark theme until a color is picked
+let boneSet=false; const bones=()=>{mat.part.color.set($('c3').value); mat.sel.color.set($('c3').value).lerp(new THREE.Color(css('--port')),.45); dirty=true;};
+function theme(){
+  scene.background=new THREE.Color(css('--sheet')); mat.face.color.set(css('--part')); if(!boneSet)$('c3').value=css('--part'); bones(); mat.port.color.set(css('--port')); lineMat.color.set(css('--muted'));
+  labels.forEach(l=>rule.remove(l)); labels=[0,50,100,150,200].map(label); rule.add(...labels); dirty=true;
+}
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme); document.fonts?.ready.then(theme);
+const VIEWS={Front:[0,0],Side:[90,0],Back:[180,0],'3/4':[28,12]};
+function view(k){const [a,e]=VIEWS[k],d=Math.max(640,620/Math.max(.35,cam.aspect)*.62); const z=d*(1+explode*.027),y=120+explode*2.8; orbit.target.set(0,y,0); cam.position.set(Math.sin(a*rad)*Math.cos(e*rad)*z,y+Math.sin(e*rad)*z,Math.cos(a*rad)*Math.cos(e*rad)*z); orbit.update(); dirty=true;}
+for(const k in VIEWS){const b=document.createElement('button'); b.textContent=k; b.onclick=()=>view(k); $('views').append(b);}
+$('ports').onchange=e=>{portMeshes.forEach(p=>p.visible=e.target.checked); syncArms(); dirty=true};
+$('ghost').onchange=e=>{for(const m of [mat.armor,mat.trim]){m.transparent=e.target.checked; m.opacity=e.target.checked?.32:1; m.depthWrite=!e.target.checked; m.needsUpdate=true;} dirty=true};
+$('explode').oninput=e=>{const was=explode; explode=+e.target.value;
+  // pull the camera back so the whole spread stays in frame
+  const y=orbit.target.y+(explode-was)*2.8,k=(1+explode*.027)/(1+was*.027),o=cam.position.clone().sub(orbit.target).multiplyScalar(k); orbit.target.y=y; cam.position.copy(orbit.target).add(o); orbit.update(); $('explode-v').textContent=explode+' mm'; update()};
+const colors=()=>{mat.armor.color.set($('c1').value); mat.trim.color.set($('c2').value); dirty=true; }; $('c1').oninput=$('c2').oninput=()=>{colors();save()}; $('c3').oninput=()=>{boneSet=true;bones();save()};
+
+/* ---------- drag to pose ---------- */
+const pickable=()=>order.filter(i=>N[i].g.visible).flatMap(i=>N[i].g.children.filter(m=>m.userData.id&&m.visible));
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(); let drag=null;
+const aim=e=>{const r=renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2); ray.setFromCamera(mouse,cam);};
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.button||!e.isPrimary)return; aim(e);
+  const h=ray.intersectObjects(pickable()),id=h[0]&&h[0].object.userData.id; if(!id||!J[id])return;
+  let c=id; select(c); if(id==='chest'){drag={turn:c,x:e.clientX,from:J[c].twist}; orbit.enabled=false; renderer.domElement.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); return;}
+  if(J[c].kind==='turn')c=N[c].parent;
+  const pivot=V(0,0,0).setFromMatrixPosition(N[c].g.matrixWorld),dir=J[c].cupx.clone().negate().transformDirection(N[c].g.matrixWorld);
+  drag={c,pivot,dir,from:h[0].point.clone().sub(pivot),plane:new THREE.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(V(0,0,0)),h[0].point)};
+  orbit.enabled=false; renderer.domElement.setPointerCapture(e.pointerId); e.stopImmediatePropagation();
+},true);
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!drag){if(e.pointerType==='mouse'&&!e.buttons){aim(e); const h=ray.intersectObjects(pickable())[0]; renderer.domElement.style.cursor=h&&J[h.object.userData.id]?'grab':'';} return;}
+  if(drag.turn){J[drag.turn].twist=drag.from+(e.clientX-drag.x)*.4; update(); drawSliders(); return;}
+  if(selected!==drag.c)select(drag.c); aim(e); const p=ray.ray.intersectPlane(drag.plane,V(0,0,0)); if(!p)return; p.sub(drag.pivot); if(p.length()<4||drag.from.length()<1)return;
+  const d=drag.dir.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(drag.from.clone().normalize(),p.normalize())),j=J[drag.c];
+  const inv=N[N[drag.c].parent].g.matrixWorld.clone().invert(); d.transformDirection(inv);
+  if(j.kind==='arm'){const out=clamp(d.x*j.side,0,1); if(out<.985)j.bend=Math.atan2(d.z,-d.y)/rad; j.tilt=Math.asin(out)/rad;}
+  else{ // closest direction the cup can reach, since tilt shrinks as the joint bends
+    const s=j.side||1,u=d.transformDirection(j.on.clone().invert()).applyMatrix4(R(-(j.base+j.twist*s),'x')).negate(); let best=-2;
+    for(let a=-MAXB;a<=MAXB;a++){if(j.kind!=='foot'&&(a*j.sgn<low(j)||a*j.sgn>high(j)))continue; const l=maxTilt(a),e=clamp(Math.atan2(-u.y,u.x)/rad,-l,l),q=Math.cos(a*rad)*(Math.cos(e*rad)*u.x-Math.sin(e*rad)*u.y)+Math.sin(a*rad)*u.z;
+      if(q>best){best=q; if(j.kind==='foot'){j.tilt=a*s;j.bend=-e;}else{j.bend=a*j.sgn;j.tilt=-e*s;}}}}
+  update(); drawSliders();
+},true);
+const drop=()=>{if(!drag)return; drag=null; orbit.enabled=true; save();}; renderer.domElement.addEventListener('pointerup',drop); renderer.domElement.addEventListener('pointercancel',drop);
+
+/* ---------- start ---------- */
+const KEY='mech-armature-6',OLD='mech-armature-5'; let ready=false,dirty=true;
+const stats=()=>$('stats').textContent=`${Object.values(D.parts).reduce((a,p)=>a+p.n,0)+4+(ENDS.head[picked.head['']]?.pieces.length||1)} printed parts without armor, 11 ball joints, 3 clicking swivels`;
+function save(){if(!ready)return; stats(); try{localStorage.setItem(KEY,JSON.stringify({p:Object.fromEntries(CT.map(j=>[j.id,[j.bend,j.tilt,j.twist]])),a:SITES.filter(s=>armorState[s[0]]==='example').map(s=>s[0]),c:[$('c1').value,$('c2').value,boneSet?$('c3').value:null],e:picked,s:kit}))}catch{}}
+const size=()=>{const r=$('stage').getBoundingClientRect(); renderer.setPixelRatio(Math.min(2,devicePixelRatio)); renderer.setSize(r.width,r.height); cam.aspect=r.width/Math.max(1,r.height); cam.updateProjectionMatrix(); dirty=true;};
+new ResizeObserver(size).observe($('stage')); size(); theme(); drawSites(); for(const w in picked)for(const i in picked[w])setEnd(w,i,picked[w][i]); pose('Stand');
+let old=null; try{old=JSON.parse(localStorage.getItem(KEY)); if(!old){old=JSON.parse(localStorage.getItem(OLD)); if(old){delete old.p;delete old.e;}}}catch{}   // joints changed meaning, so old poses are dropped
+if(old){if(SETS[old.s])useSet(old.s); for(const id in old.p||{})if(J[id])set(J[id],old.p[id]); if(old.c){$('c1').value=old.c[0];$('c2').value=old.c[1]; if(old.c[2]){boneSet=true;$('c3').value=old.c[2];bones();}} (old.a||[]).forEach(k=>D.armor[k]&&setSite(k,'example')); for(const w in old.e||{})for(const i in old.e[w])if(ENDS[w]?.[old.e[w][i]]||['none','standard'].includes(old.e[w][i]))setEnd(w,i,old.e[w][i]); update();}
+colors(); select('upperL'); for(const n of order)N[n].mesh.material=mat.part; view('3/4'); ready=true;
+stats();
+renderer.setAnimationLoop(()=>{orbit.update(); if(dirty){dirty=false; renderer.render(scene,cam);}});
+</script>
+</body>
+</html>
