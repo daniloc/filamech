@@ -13,9 +13,10 @@ The neck ball sits up inside the skull, hidden from the front, sides and back.
 import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold, Mesh
 
-from ball_joint import cup_end, rect, union
+from ..shells import JAW_ROOM, JAW_TOP, neck_socket
+from ..skeleton import HEAD_BED
+from ..solids import rect, union
 
-HEAD_BED = -11.0
 EYE_FLOOR = 8.9
 FACE_BACK = 6.4                     # the face rests on the helmet at this height, clear of the jaws
 FIT = 0.15                          # gap round the face, per side
@@ -24,7 +25,6 @@ SPRING_Y0, SPRING_Y1, SPRING_T, SPRING_GAP, SPRING_TOP = 7.6, 17.0, 0.8, 0.7, 8.
 SNAP = 0.30                         # how far each bump hooks behind the helmet's edge
 PLUG_Z = 4.0                        # floor of the crest's slot
 LIFT = 10.0                         # how far the ball sits above the line the face is drawn from
-JAW_ROOM, JAW_TOP = 9.6, 11.2       # the jaws need this half width free, up to this far above the ball
 
 
 def both(pts):
@@ -100,16 +100,6 @@ FLANGE = both([(5.4, 6.0), (8.0, 6.4), (HALF, 6.6), (HALF, 12)])      # low edge
 OPENING = both([(7.0, 0), (8.3, 5.2), (HALF, 6.6), (HALF, 21.9), (8.6, 25), (3, 24.2), (1.3, 23.0)])
 
 
-def socket():
-    """Neck cup opening down, ball at the origin. A nape plate, split down the middle, rides on the two
-    jaws: it hides the ball from behind and opens with them. It stops the head tipping back past about 30 degrees."""
-    c = cup_end(17, floor=HEAD_BED, slim=2.0, back=False).rotate((0, 0, -90))
-    for k in (1, -1):
-        edge = lambda y, z: [(k * x, yy, z) for x, yy in ((.5, y), (6, y), (7.5, y + 1.6), (7.5, 3.4), (6.5, 4.5), (.5, 4.5))]
-        c += Manifold.hull_points(np.array(edge(-5.6, HEAD_BED) + edge(-3.4, -6.4), float))
-    return c
-
-
 def snap_bar(reach, slack=0.0):
     """Ridge down both sides of the face, sloped so it clicks in from the front and prints without support."""
     x, y0, y1 = HALF - FIT - .3, 10.9 - slack, 13.7 + slack
@@ -178,5 +168,5 @@ def hero(cup=True):
     # below the jaws the helmet closes in around the nape plate
     h += ex(pair([(6.3, LIFT + 5.6), (10, LIFT + 5.6), (10, LIFT + 12), (6.3, LIFT + 12)]), HEAD_BED, -6.4)
     if cup:
-        h += socket().translate((0, LIFT, 0))
+        h += neck_socket().translate((0, LIFT, 0))
     return tuple(m.translate((0, -LIFT, 0)) for m in (h, skin, eyes, crest))

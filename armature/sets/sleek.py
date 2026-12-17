@@ -6,11 +6,14 @@ Every skin is a smooth tube through a few control sections; edit the tables to r
 import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold, Mesh
 
-import head as H
-import leg_armor as L
-import torso_armor as T
-from ball_joint import TOP, box, cup_end, union
-from plugs import brim, plug
+from .. import shells
+from ..connectors import TONGUE_Y0, elbow_adapter, elbow_pocket
+from ..joint import cup_end
+from ..parts import ArmorSet, End, Part
+from ..reach import BACK_BEND, elbow_bowl
+from ..shells import HIPS_TOP, JAW_ROOM, JAW_TOP, PAD_LOW, PLUG_FIT, TORSO_SEAM, neck_socket
+from ..skeleton import ANKLE_H, FOOT_BED, FOREARM, HEAD_BED, LEG
+from ..solids import both, box, ex, union
 
 
 def curve(t, y, at):
@@ -68,12 +71,6 @@ def keel(line, x=0.0, lean=0.0):
     return union(out)
 
 
-def ex(pts, z0, z1):
-    c = CrossSection([pts])
-    c = c if c.area() > 0 else CrossSection([pts[::-1]])
-    return Manifold.extrude(c, z1 - z0).translate((0, 0, z0))
-
-
 def line(pts, w=.7):
     """Outline of an engraved line through points, tapering to nothing at its far end."""
     p = np.array(pts, float)
@@ -84,10 +81,6 @@ def line(pts, w=.7):
     h = (w / 2 * np.clip(1.15 - at / s[-1], .28, 1))[:, None]
     q = np.column_stack([x, y])
     return [tuple(v) for v in np.vstack([q + g * h, (q - g * h)[::-1]])]
-
-
-def both(m):
-    return m + m.mirror((1, 0, 0))
 
 
 # ---------------------------------------------------------------- torso
@@ -108,7 +101,7 @@ def torso():
     b = skin(BACK, c=c)
     b += both(keel([(12, -8.6, -10.4, 1.6), (22, -9, -17.6, 3), (34, -9, -18.6, 3), (42.4, -6, -9.6, 2)], 7.6, 1.2))   # twin fins
     b += keel([(2, -7, -10, 2.4), (16, -8, -13, 3), (30, -9, -15, 3.4), (42.4, -6, -9.4, 2.4)])                        # spine
-    return f ^ box(-60, 60, 0, 60, T.SEAM[0], 60), b ^ box(-60, 60, 0, 60, -60, T.SEAM[1])
+    return f ^ box(-60, 60, 0, 60, TORSO_SEAM[0], 60), b ^ box(-60, 60, 0, 60, -60, TORSO_SEAM[1])
 
 
 # ---------------------------------------------------------------- hips and legs
@@ -151,7 +144,7 @@ def gauntlet(end):
     return m + keel([(end + 2, -7, -8.6, 1.2), (-20, -9, -14.4, 2.2), (-8, -10, -18, 2.4), (4, -9, -15, 1.6)])          # elbow blade
 
 
-def buster(pocket, bowl):
+def buster():
     """Arm cannon to match. Prints standing on its muzzle."""
     y = np.linspace(-54, 7, 62)
     r = curve([-54, -47, -36, -20, -6, 7], [9.4, 10.8, 12.4, 12.8, 12.3, 11.2], y)
@@ -161,21 +154,16 @@ def buster(pocket, bowl):
     m = Manifold.revolve(prof, 96).rotate((-90, 0, 0))                              # height becomes -z turned to y
     m = m if abs(m.bounding_box()[1] + 54) < 1 else m.rotate((180, 0, 0))
     m += union(keel([(-50, 8, 10.4, 1), (-34, 10, 16, 1.8), (-18, 10, 16.4, 2), (-6, 10, 12.8, 1.4)]).rotate((0, a, 0)) for a in (60, 180, 300))
-    return m - pocket - bowl
+    return m - elbow_pocket() - elbow_bowl(-TONGUE_Y0)
 
 
-PAD_LOW = -21.6
-
-
-def shoulder(port_y, channel, jaw_room):
+def shoulder():
     """Teardrop pauldron; its narrow end trails behind the arm. Drawn for the left arm in the arm bone's frame: -x is forward, z outward.
-    Prints standing on its lower end, with a full-depth plug. Returns (pad, web)."""
+    """
     rows = [(PAD_LOW, -7.4, 7.8, -8, 8, 3), (-14, -10, 11.4, -9, 11.4, 2.6), (-6, -12.2, 15, -9, 13.6, 2.4), (1, -11.6, 15.4, -9, 12.4, 2.3), (5.6, -8, 10.4, -7, 7.6, 2.2)]
     m = skin(rows) ^ box(-40, 40, PAD_LOW, 5.6, -4.5, 40)
     m += keel([(PAD_LOW + 4, 7, 9.6, 1.4), (-10, 9, 15, 2.6), (-2, 9, 15, 2.6), (4, 6, 9.4, 1.4)], 1)
-    m = m - channel(-60, 60) - channel(-12, 30, jaw_room)
-    p, web = plug(0, port_y, TOP + .2, -4.6, 1, bed=PAD_LOW)
-    return m + p, web
+    return m
 
 
 # ---------------------------------------------------------------- boot
@@ -218,18 +206,18 @@ def visor(insert=False):
     groove = skin(rows, .7, c=c, step=.6)
     for pts in ([(4.4, 2.6), (8, 3.8), (12.6, 6.4)], [(4.2, -.4), (7.6, .6), (12, 2.8)]):
         m -= both(ex(line(pts, .9), 0, 40)) - groove
-    m ^= box(-40, 40, -6, 60, H.HEAD_BED, 60)
+    m ^= box(-40, 40, -6, 60, HEAD_BED, 60)
     def vault(w, z, y0, y1):
         o = CrossSection([[(w, -60), (w, z), (5, z + w - 5), (-5, z + w - 5), (-w, z), (-w, -60)][::-1]])
         o = o if o.area() > 0 else CrossSection([[(w, -60), (w, z), (5, z + w - 5), (-5, z + w - 5), (-w, z), (-w, -60)]])
         return Manifold.extrude(o, y1 - y0).rotate((90, 0, 0)).translate((0, y1, 0))
-    w = H.JAW_ROOM
-    neck = vault(w, 3, -30, 4.5) + vault(8, 3.2, 3.5, H.JAW_TOP)
+    w = JAW_ROOM
+    neck = vault(w, 3, -30, 4.5) + vault(8, 3.2, 3.5, JAW_TOP)
     under = ex([(-30, 0), (-.5, 0), (-.5, 7.6), (-30, 37.1)], -w, w)                   # (y, z): the chin's underside climbs at 45 degrees
     neck += under.transform(np.array([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]], float))
     m -= neck
-    m += both(ex([(6.3, 5.6), (10, 5.6), (10, 12), (6.3, 12)], H.HEAD_BED, -6.4))
-    m += H.socket()
+    m += both(ex([(6.3, 5.6), (10, 5.6), (10, 12), (6.3, 12)], HEAD_BED, -6.4))
+    m += neck_socket()
     if not insert:
         return m
     middle = CrossSection.square((2 * VISOR_HALF, 60), True)
@@ -237,31 +225,40 @@ def visor(insert=False):
     hole = hole ^ middle
     cut = lambda o: Manifold.extrude(o, 40).translate((0, 0, VISOR_BACK))
     fill = skin(rows, 1.5, c=c, step=.6) + eyes
-    lens = cut(hole.offset(-L.PLUG_FIT, JoinType.Miter)) ^ fill
+    lens = cut(hole.offset(-PLUG_FIT, JoinType.Miter)) ^ fill
     ribs = []
     for x in (2.6, 7.4):                                                              # crush ribs on the upper and lower edges
         col = hole ^ CrossSection.square((.02, 60), True).translate((x, 0))
         _, low, _, high = col.bounds()
-        ribs += [Manifold.cylinder(3.4, .3, .3, 12).translate((k * x, y, VISOR_BACK)) for y in (low + L.PLUG_FIT, high - L.PLUG_FIT) for k in (1, -1)]
+        ribs += [Manifold.cylinder(3.4, .3, .3, 12).translate((k * x, y, VISOR_BACK)) for y in (low + PLUG_FIT, high - PLUG_FIT) for k in (1, -1)]
     return m - cut(hole), lens + union(ribs)
 
 
 # ---------------------------------------------------------------- the set
 
 
-def build(A):
-    """Everything in place on its bone, plus the snap-off supports. A is the armature module."""
-    k, w = {}, {}
-    leg = A.bone(A.LEG, [y for _, y in A.LEG_PORTS], roll=90, front=True).rotate((0, 90, 0))
-    k["thigh_front"], k["thigh_back"], _, w["thigh_front"], w["thigh_back"] = L.thigh(A.LEG_PORTS, thigh())
-    k["shin_front"], k["shin_back"], _, w["shin_front"], w["shin_back"] = L.shin(A.LEG_PORTS, A.LEG, A.elbow_sweep().mirror((0, 0, 1)), shin(A.LEG))
-    room = L.swept(k["thigh_front"] + k["thigh_back"], range(0, 91, 5)) + L.swept(leg, range(0, 91, 5))
-    k["pelvis_front"], k["pelvis_back"], _, w["pelvis_front"], w["pelvis_back"] = L.pelvis(A.pelvis_outline(), A.HIP_X, A.WAIST_Y, room, hips(A.WAIST_Y - .5))
-    k["chest_front"], k["chest_back"], _, _, (w["chest_front"], w["chest_back"]) = T.build(A.chest_space(), A.CHEST_PORTS, A.CHEST_W / 2 + A.NECK_STEM, A.SHOULDER_Y, torso())
-    k["gauntlet"] = A.gauntlet(gauntlet(-A.FOREARM + .3))
-    k["buster"] = buster(A.elbow_pocket(), A.elbow_bowl(-A.TONGUE_Y0))
-    k["shoulder"], w["shoulder"] = shoulder(A.ARM_PORTS[0][1], A.channel, A.JW)
-    k["boot"] = boot(-A.ANKLE_H, A.FOOT_BED)
-    k["head"] = visor()
-    k["head_for_visor"], k["visor"] = visor(insert=True)
-    return k, w
+def build():
+    front, back = shells.torso(*torso())
+    thigh_f, thigh_b = shells.thigh(thigh())
+    shin_f, shin_b = shells.shin(shin(LEG))
+    hip_f, hip_b = shells.hips(hips(HIPS_TOP), thigh_f.solid + thigh_b.solid)
+    pad = shells.pad(shoulder())
+    slotted, lens = visor(insert=True)
+    return ArmorSet("sleek", "Sleek", worn={
+        "chest": [Part("chest_front", front.solid, pull=(0, 0, 1), lay="headfirst", supports=front.supports)],
+        "chest_back": [Part("chest_back", back.solid, pull=(0, 0, -1), lay="headfirst", supports=back.supports)],
+        "pelvis": [Part("pelvis_front", hip_f.solid, pull=(0, 0, .8), lay="headfirst", supports=hip_f.supports),
+                   Part("pelvis_back", hip_b.solid, pull=(0, 0, -.8), lay="headfirst", supports=hip_b.supports)],
+        "thigh": [Part("thigh_front", thigh_f.solid, pull=(0, 0, .8), lay="stand", supports=thigh_f.supports, side="left"),
+                  Part("thigh_back", thigh_b.solid, pull=(0, 0, -.8), lay="stand", supports=thigh_b.supports, side="left")],
+        "shin": [Part("shin_front", shin_f.solid, pull=(0, 0, .8), lay="headfirst", supports=shin_f.supports),
+                 Part("shin_back", shin_b.solid, pull=(0, 0, -.8), lay="headfirst", supports=shin_b.supports)],
+        "upper_arm": [Part("shoulder", pad.solid, pull=(0, 0, 1), lay="stand", supports=pad.supports, side="left")],
+        "forearm": [Part("gauntlet", shells.sleeve(gauntlet(-FOREARM + .3)), pull=(0, -1.6, 0), lay="stand")],
+    }, ends=[
+        End("head", "sleek", "Sleek, color visor", [Part("head_for_visor", slotted), Part("visor", lens, "trim", pull=(0, 0, 1))], nod=(-25, 25)),
+        End("head", "sleek_plain", "Sleek, one color", [Part("head", visor())], nod=(-25, 25)),
+        End("foot", "sleek", "Sleek", [Part("boot", boot(-ANKLE_H, FOOT_BED), side="right")]),
+        End("fore", "buster_sleek", "Sleek buster", [Part("buster", buster(), pull=(0, -1.4, 0), lay="stand")],
+            hidden=[Part("elbow_adapter", elbow_adapter(), "bone")], whole_arm=True, bend_back=BACK_BEND),
+    ])

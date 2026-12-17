@@ -1,18 +1,13 @@
-"""The snap-fit ball and cup joint (rev 3) used all over the armature. PETG, 0.4 mm nozzle.
+"""The snap-fit ball and cup (rev 3) that every posable joint uses.
 
-Run:  .venv/bin/python ball_joint.py     # writes out/joint_ball_r3.stl and out/joint_cup_r3.stl
-
-Both parts print flat, as exported, without supports. The cup's two jaws bend within their layers,
-not across them. All dimensions are millimetres.
+Both print flat, so the cup's two jaws bend along their layers, not across them.
 Joint frame: ball centre at the origin, the cup opens toward +x and the neck leaves along +x, z is up off the bed.
 """
 from math import cos, pi, radians, sin, tan
-from pathlib import Path
 
-import numpy as np
-from manifold3d import CrossSection, JoinType, Manifold, OpType, triangulate
+from manifold3d import CrossSection, JoinType, Manifold
 
-OUT = Path(__file__).parent / "out"
+from .solids import box, hull, rect, rounded, union
 
 BALL_D = 12.0
 SQUEEZE = 0.15        # cup is this much smaller than the ball, per side. More = stiffer joint.
@@ -22,8 +17,7 @@ SLOT_W, SLOT_BACK = 2.5, 11.0   # slot that lets the jaws spread. Longer = easie
 NECK, NECK_ROUND = 5.0, 1.0
 CHANNEL, FLARE = 3.2, 0.25      # half width of the opening the neck folds into, and how fast it widens
 BED, TOP = -5.3, 4.8            # underside and top face of every joint and bone
-BONE_W, ROUND = 10.0, 2.4
-HOLE = 3.3
+BONE_W = 10.0
 
 # --- click texture. Set TEXTURE = False for a smooth joint.
 TEXTURE = True
@@ -37,39 +31,6 @@ BUMPS = [(1.04, 4.78, -3.47), (-1.04, 4.90, 3.30), (1.04, -4.78, 3.47), (-1.04, 
 
 R, RC = BALL_D / 2, BALL_D / 2 - SQUEEZE
 RO = R + JAW
-
-
-def union(items):
-    return Manifold.batch_boolean(list(items), OpType.Add)
-
-
-def hull(*solids):
-    return Manifold.batch_hull(list(solids))
-
-
-def box(x0, x1, y0, y1, z0, z1):
-    return Manifold.cube((x1 - x0, y1 - y0, z1 - z0)).translate((x0, y0, z0))
-
-
-def rect(x0, x1, y0, y1):
-    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-
-
-def rounded(outline, z0, z1, r=ROUND):
-    """Extrude an outline (points or CrossSection) with rounded edges and corners, inside the same size.
-
-    The bed-side curve stops where it would overhang past 50 degrees, leaving a flat to print on.
-    """
-    cs = outline if isinstance(outline, CrossSection) else CrossSection([outline])
-    low = r * sin(radians(50))
-    tool = Manifold.sphere(r, 24).trim_by_plane((0, 0, 1), -low).to_mesh().vert_properties[:, :3]
-    core = [np.asarray(q) for q in cs.offset(-r, JoinType.Miter).simplify(.01).to_polygons()]
-    flat = np.vstack(core)
-    pieces = []
-    for tri in triangulate(core):      # swell each triangle of the shrunken outline by the rounding tool
-        pts = [tool + (*flat[k], z) for k in tri for z in (z0 + low, z1 - r)]
-        pieces.append(Manifold.hull_points(np.vstack(pts)))
-    return union(pieces)
 
 
 def cap_radius(w, h):
@@ -156,33 +117,7 @@ def ball_end(stem, width=BONE_W, roll=0.0, z1=TOP, texture=TEXTURE):
     return body ^ box(-60, 200, -60, 60, BED, 60)
 
 
-def write_stl(man, path):
-    m = man.to_mesh()
-    tri = m.vert_properties[:, :3][m.tri_verts]
-    tri = tri - [0, 0, tri[..., 2].min()]
-    rec = np.zeros(len(tri), np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))
-    n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-    rec["n"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
-    rec["v"] = tri
-    with open(path, "wb") as fh:
-        fh.write(b"ball_joint".ljust(80, b" ") + np.uint32(len(tri)).tobytes() + rec.tobytes())
-
-
-if __name__ == "__main__":
-    OUT.mkdir(exist_ok=True)
-    hole = Manifold.cylinder(40, HOLE / 2, HOLE / 2, 32).translate((0, 0, -20))
-    b = ball_end(31) - hole.translate((25, 0, 0))
-    c = cup_end(34) - hole.translate((-28, 0, 0))
-    for name, man in (("ball", b), ("cup", c)):
-        bb = man.bounding_box()
-        print(name, "pieces", len(man.decompose()), "size", [round(bb[i + 3] - bb[i], 1) for i in range(3)], "volume", round(man.volume(), 1))
-        write_stl(man, OUT / f"joint_{name}_r3.stl")
-
-    if TEXTURE:
-        # Click check: overlap (mm3) of the bumps alone with the ball, jaws spread to rest on it.
-        # Near zero means the bumps are seated in dimples; peaks are the ridges between clicks.
-        bumps = cup_end(34) - cup_end(34, texture=False)
-        half = box(-20, 20, 0, 20, -20, 20)
-        jaws = (bumps ^ half).translate((0, SQUEEZE, 0)) + (bumps ^ half.translate((0, -20, 0))).translate((0, -SQUEEZE, 0))
-        for label, k, end in (("swing", (0, 1, 0), 90), ("side", (0, 0, 1), 25), ("twist", (1, 0, 0), 90)):
-            print(label, [round((b.rotate([a * q for q in k]) ^ jaws).volume(), 3) for a in range(0, end + 1, 5)])
+def coupons():
+    """The joint on two short handles, for testing a printer or filament: (ball, cup)."""
+    hole = Manifold.cylinder(40, 1.65, 1.65, 32).translate((0, 0, -20))
+    return ball_end(31) - hole.translate((25, 0, 0)), cup_end(34) - hole.translate((-28, 0, 0))

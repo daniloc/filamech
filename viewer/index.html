@@ -93,7 +93,7 @@ input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--line
       <button id="all" class="main">Install example set</button>
       <button id="none">Remove all</button>
     </div>
-    <div class="hand"><label for="set">Armor set</label><select id="set"><option value="sleek">Sleek</option><option value="hero">Hero</option></select></div>
+    <div class="hand"><label for="set">Armor set</label><select id="set"></select></div>
     <div class="row">
       <label class="check"><input type="color" id="c1" value="#2c62b8">Armor color</label>
       <label class="check"><input type="color" id="c2" value="#f0b429">Trim color</label>
@@ -136,12 +136,14 @@ function geo(p,crease){
   g.computeBoundingBox(); const bb=g.boundingBox.clone(),n=toCreasedNormals(g,crease); n.boundingBox=bb; return n;
 }
 const cut=ps=>ps.map(p=>({g:geo(p,p.m==='trim'?.3:.5),m:p.m,d:p.d}));   // one entry per printed part
-const G={}; for(const k in D.parts)G[k]=geo(D.parts[k],.45); const ENDS={hand:{},fore:{},foot:{},head:{}}; for(const [w,src] of [['head',D.heads],['hand',D.hands],['fore',D.forearms],['foot',D.feet]])for(const k in src)ENDS[w][k]={label:src[k].label,pieces:cut(src[k].pieces)};
-const SETS={hero:{},sleek:{}}; for(const k in D.armor){SETS.hero[k]=cut(D.armor[k].pieces);SETS.sleek[k]=cut(D.armor[k].sleek);}
-let kit='sleek'; const FITS={head:{sleek:'sleek',hero:'hero'},foot:{sleek:'sleek',hero:'boot'},fore:{sleek:'buster_sleek',hero:'buster'}},gunned=i=>picked.fore[i].startsWith('buster');
+const G={}; for(const k in D.bones)G[k]=geo(D.bones[k],.45);
+// everything below comes from parts.js: a new armor set, head, forearm, hand or foot needs no change here
+const ENDS={}; for(const w in D.ends){ENDS[w]={}; for(const k in D.ends[w])ENDS[w][k]={...D.ends[w][k],pieces:cut(D.ends[w][k].pieces)};}
+const SETS={}; for(const k in D.sets){SETS[k]={...D.sets[k],worn:{}}; for(const site in D.sets[k].worn)SETS[k].worn[site]=cut(D.sets[k].worn[site]); $('set').append(new Option(D.sets[k].label,k));}
+let kit=Object.keys(SETS)[0]; const end=(w,i)=>ENDS[w][picked[w][i]]||{}, gunned=i=>!!end('fore',i).wholeArm;
 
 const mat={
-  part:new THREE.MeshStandardMaterial({roughness:.55}),
+  bone:new THREE.MeshStandardMaterial({roughness:.55}),
   face:new THREE.MeshStandardMaterial({roughness:.55}),
   sel:new THREE.MeshStandardMaterial({roughness:.55}),
   armor:new THREE.MeshStandardMaterial({roughness:.42,side:THREE.DoubleSide}),
@@ -158,7 +160,7 @@ const DOWN=frame(V(0,-1,0),V(0,0,1)),UP=frame(V(0,1,0),V(0,0,1));
 const J={},N={},order=[];
 function node(id,part,parent,o={}){
   const g=new THREE.Group(); g.matrixAutoUpdate=false;
-  const mesh=new THREE.Mesh(part?G[part]:new THREE.BufferGeometry(),mat.part); mesh.visible=!!part; mesh.castShadow=mesh.receiveShadow=true; mesh.userData.id=id; g.add(mesh);
+  const mesh=new THREE.Mesh(part?G[part]:new THREE.BufferGeometry(),mat.bone); mesh.visible=!!part; mesh.castShadow=mesh.receiveShadow=true; mesh.userData.id=id; g.add(mesh);
   N[id]={id,part,g,mesh,parent,side:o.side||0,slot:{}}; (parent?N[parent].g:root).add(g);
   if(parent)J[id]=Object.assign({id,label:o.label,at:o.at,on:o.on,off:o.off.clone().invert(),cupx:V(1,0,0).transformDirection(o.off),base:o.base||0,sgn:o.sgn||-1,kind:o.kind||'ball',raise:o.raise||180,side:o.side||0,bend:0,tilt:0,twist:0},o.step?{step:o.step,max:o.max}:{});
   order.push(id);
@@ -178,10 +180,10 @@ for(const [s,n] of [[1,'Left'],[-1,'Right']]){
 }
 const MAXB=90;
 const maxTilt=b=>{const i=Math.min(9,Math.abs(b)/10),a=Math.floor(i);return Math.max(0,Math.min(D.limits[a],D.limits[Math.min(9,Math.ceil(i))]))};
-const roll=()=>armorState.shin?30:MAXB;   // the shin's bell meets the boot
-const top=j=>j.id.startsWith('upper')&&armorState.upper_arm&&(armorState.chest||armorState.chest_back)?100:j.raise;   // pauldron meets chest armor
-const high=j=>j.id==='head'&&/^(hero|sleek)/.test(picked.head[''])?25:MAXB;   // chin meets chest
-const low=j=>j.id==='head'&&/^(hero|sleek)/.test(picked.head[''])?-25:j.id.startsWith('shin')&&armorState.shin?-M.KNEE_BACK:j.id.startsWith('fore')&&(armorState.forearm||gunned(j.id.slice(-1)))?-M.BACK_BEND:-MAXB;   // a shroud stops the elbow bending back
+const roll=()=>armorState.shin?SETS[kit].limits.ankle_roll:MAXB;   // the shin's bell meets the boot
+const top=j=>j.id.startsWith('upper')&&armorState.upper_arm&&(armorState.chest||armorState.chest_back)?SETS[kit].limits.arm_raise:j.raise;   // pauldron meets chest armor
+const high=j=>j.id==='head'?(end('head','').nod||[0,MAXB])[1]:MAXB;   // chin meets chest
+const low=j=>j.id==='head'?(end('head','').nod||[-MAXB])[0]:j.id.startsWith('shin')&&armorState.shin?-M.KNEE_BACK:j.id.startsWith('fore')?-(end('fore',j.id.slice(-1)).bendBack||(armorState.forearm?M.BACK_BEND:MAXB)):-MAXB;   // a shroud stops the elbow bending back
 // a forearm sleeve comes off over the wrist, so the hand has to get out of its way
 const sleeved=id=>id.startsWith('hand')&&armorState.forearm==='example'&&picked.fore[id.slice(-1)]==='standard'?2.6:1;
 let explode=0;
@@ -207,12 +209,11 @@ function update(){
 
 /* ---------- ports ---------- */
 const ring=new THREE.TorusGeometry(2.95,.42,8,28),portMeshes=[];
-for(const id of order)if(N[id].part)for(const [x,y] of D.parts[N[id].part].ports)for(const z of [M.TOP,M.BED]){
-  const r=new THREE.Mesh(ring,mat.port); if(D.parts[N[id].part].side){r.position.set(z>0?5:-5,y,(M.TOP+M.BED)/2); r.rotation.y=Math.PI/2;}else r.position.set(x,y,z); r.userData.port=true; N[id].g.add(r); portMeshes.push(r);}
+for(const id of order)if(N[id].part)for(const [x,y] of D.bones[N[id].part].ports)for(const z of [M.TOP,M.BED]){
+  const r=new THREE.Mesh(ring,mat.port); if(D.bones[N[id].part].side){r.position.set(z>0?5:-5,y,(M.TOP+M.BED)/2); r.rotation.y=Math.PI/2;}else r.position.set(x,y,z); r.userData.port=true; N[id].g.add(r); portMeshes.push(r);}
 
 /* ---------- armor ---------- */
-const SITES=[['chest','Chest',['chest']],['chest_back','Back',['chest']],['pelvis','Hips',['pelvis']],
- ['upper_arm','Shoulders',['upperL','upperR']],['forearm','Forearms',['foreL','foreR']],['thigh','Thighs',['thighL','thighR']],['shin','Shins',['shinL','shinR']]];
+const PAIR={upper_arm:'upper',forearm:'fore',thigh:'thigh',shin:'shin'},SITES=Object.entries(D.sites).map(([k,label])=>[k,label,PAIR[k]?[PAIR[k]+'L',PAIR[k]+'R']:[k==='chest_back'?'chest':k]]);
 const armorState={},custom={}; let nudging=null;
 function clearSite(k){const s=SITES.find(s=>s[0]===k); for(const id of s[2]){for(const m of N[id].slot[k]||[])N[id].g.remove(m); N[id].slot[k]=[];} }
 function setSite(k,mode){
@@ -221,7 +222,7 @@ function setSite(k,mode){
     const add=(g,m,d)=>{const me=new THREE.Mesh(g,m); me.castShadow=me.receiveShadow=true; me.userData.id=id; me.userData.armor=true; me.userData.d=d;
       if(N[id].side<0)me.scale.x=-1;
       if(mode==='stl'){const c=custom[k]; me.position.set(c.n[0]*me.scale.x,c.n[1],(M.BED+c.n[2])*me.scale.z);} N[id].g.add(me); (N[id].slot[k]??=[]).push(me);};
-    if(mode==='stl')add(custom[k].g,mat.armor); else for(const p of SETS[kit][k])add(p.g,mat[p.m],p.d);
+    if(mode==='stl')add(custom[k].g,mat.armor); else for(const p of SETS[kit].worn[k]||[])add(p.g,mat[p.m],p.d);
   }
   if(mode==='stl')nudging=k; else if(nudging===k)nudging=null;
   syncArms(); drawSites(); update(); save();
@@ -251,14 +252,14 @@ function drawSites(){
 $('all').onclick=()=>SITES.forEach(s=>setSite(s[0],custom[s[0]]?'stl':'example')); $('none').onclick=()=>SITES.forEach(s=>setSite(s[0],null));
 
 /* ---------- swappable forearms and hands ---------- */
-const picked={fore:{L:'standard',R:'standard'},hand:{L:'fist',R:'fist'},foot:{L:'sleek',R:'sleek'},head:{'':'sleek'}},own={fore:{},hand:{},foot:{},head:{}};
+const picked={fore:{L:'standard',R:'standard'},hand:{L:'fist',R:'fist'},foot:{L:SETS[kit].ends.foot,R:SETS[kit].ends.foot},head:{'':SETS[kit].ends.head}},own={fore:{},hand:{},foot:{},head:{}};
 const worn=w=>w==='foot'||w==='head';   // armor and body in one print
 function setEnd(w,i,k){
   const n=N[w+i]; (n.extra||[]).forEach(m=>n.g.remove(m)); n.extra=[]; picked[w][i]=k;
   const add=(g,m,mine,d)=>{const me=new THREE.Mesh(g,m); me.userData.d=d; me.castShadow=me.receiveShadow=true; me.userData.id=w+i; me.userData.mat=m;
     // a foot is modelled on its side, so its mirror axis is z; a loaded foot is one side's own print
     if(mine){me.position.z=w==='hand'?-M.SHAFT_FLAT:w==='foot'?M.FOOT_BED:w==='head'?M.HEAD_BED:M.BED; if(w==='foot'&&i==='L'){me.position.z*=-1; me.rotation.y=Math.PI;}} else if(w==='foot'){if(i==='L')me.scale.z=-1;} else if(i==='L')me.scale.x=-1; n.g.add(me); n.extra.push(me);};
-  const e=ENDS[w][k]; if(k==='own')add(own[w][i].g,worn(w)?mat.armor:mat.part,true); else if(e)for(const p of e.pieces)add(p.g,mat[p.m],false,p.d);
+  const e=ENDS[w][k]; if(k==='own')add(own[w][i].g,worn(w)?mat.armor:mat.bone,true); else if(e)for(const p of e.pieces)add(p.g,mat[p.m],false,p.d);
   const s=$(w+'-'+i); s.replaceChildren(...(w==='fore'?[new Option('Standard','standard')]:[]),...Object.entries(ENDS[w]).map(([h,v])=>new Option(v.label,h)),...(own[w][i]?[new Option(own[w][i].name,'own')]:[]),...(w!=='fore'?[new Option('None','none')]:[])); s.value=k;
   syncArms(); update(); save();
 }
@@ -268,13 +269,13 @@ function syncArms(){for(const i of ['L','R']){const f=N['fore'+i],std=picked.for
   N['hand'+i].g.visible=!gun; $('hand-'+i).disabled=gun;}}
 // changing the set swaps every example shell, and the head, boots and buster that match it; your own STLs stay put
 function useSet(v){kit=v; $('set').value=v; for(const s of SITES)if(armorState[s[0]]==='example')setSite(s[0],'example');
-  for(const w in FITS)for(const i in picked[w])if([...Object.values(FITS[w]),'sleek_plain'].includes(picked[w][i]))setEnd(w,i,FITS[w][v]); save();}
+  for(const w in SETS[v].ends)for(const i in picked[w])if(end(w,i).set&&end(w,i).set!==v)setEnd(w,i,SETS[v].ends[w]); save();}
 $('set').onchange=e=>useSet(e.target.value);
 for(const w in picked)for(const i in picked[w]){
   $(w+'-'+i).onchange=e=>setEnd(w,i,e.target.value);
   $(w+'file-'+i).onchange=async e=>{const f=e.target.files[0]; if(!f)return;
     try{const g=new STLLoader().parse(await f.arrayBuffer()); if(!g.attributes.position?.count)throw 0; g.computeVertexNormals(); g.computeBoundingBox(); own[w][i]={g,name:f.name}; setEnd(w,i,'own');
-      $('hmsg').textContent=`${f.name} is on the ${{L:'left ',R:'right ','':''}[i]}${{hand:'wrist',fore:'elbow',foot:'ankle',head:'neck'}[w]}. ${w==='head'?'It lines up if you modelled it around hero_helmet.stl':w==='foot'?'It lines up if you modelled it around '+(i==='L'?'boot_left.stl':'boot_right.stl'):`It lines up if you modelled it around ${w==='hand'?'wrist_shaft':'elbow_adapter'}.stl`}, in millimetres.`;}
+      $('hmsg').textContent=`${f.name} is on the ${{L:'left ',R:'right ','':''}[i]}${{hand:'wrist',fore:'elbow',foot:'ankle',head:'neck'}[w]}. ${w==='head'?'It lines up if you modelled it around one of the heads in out/stl':w==='foot'?'It lines up if you modelled it around '+(i==='L'?'boot_left.stl':'boot_right.stl'):`It lines up if you modelled it around ${w==='hand'?'wrist_shaft':'elbow_adapter'}.stl`}, in millimetres.`;}
     catch{$('hmsg').textContent=`Couldn't read ${f.name}. Export it again as an STL and retry.`;}};
 }
 
@@ -283,18 +284,18 @@ for(const w in picked)for(const i in picked[w]){
 const POSES={
  Stand:{upperL:[0,9,0],upperR:[0,9,0],foreL:[14,0,0],foreR:[14,0,0],thighL:[0,5,0],thighR:[0,5,0],shinL:[0,0,6],shinR:[0,0,6],footL:[0,-5,0],footR:[0,-5,0]},
  'Arms out':{upperL:[0,90,0],upperR:[0,90,0]},
- Buster:{fore:{R:'buster'},hand:{L:'fist'},chest:[0,0,15],head:[0,0,-15],upperR:[84,12,0],upperL:[-24,24,0],foreR:[5,0,0],foreL:[74,0,-20],thighR:[24,10,0],thighL:[-18,12,0],shinR:[30,0,0],shinL:[14,0,0],footR:[5,-10,0],footL:[30,-10,0]},
+ Buster:{fore:{R:'cannon'},hand:{L:'fist'},chest:[0,0,15],head:[0,0,-15],upperR:[84,12,0],upperL:[-24,24,0],foreR:[5,0,0],foreL:[74,0,-20],thighR:[24,10,0],thighL:[-18,12,0],shinR:[30,0,0],shinL:[14,0,0],footR:[5,-10,0],footL:[30,-10,0]},
  Dash:{hand:{L:'fist',R:'fist'},chest:[0,0,15],head:[8,0,-12],upperL:[-56,14,0],upperR:[54,12,0],foreL:[72,0,0],foreR:[86,0,0],thighL:[74,3,0],thighR:[-30,4,0],shinL:[66,0,0],shinR:[38,0,0],footL:[-8,0,0],footR:[-30,0,0]},
  Wave:{hand:{L:'open',R:'fist'},head:[0,8,18],upperL:[10,100,0],upperR:[0,14,0],foreL:[62,0,90],foreR:[40,0,-30],thighL:[0,9,0],thighR:[0,9,0],shinL:[0,0,10],shinR:[0,0,10],footL:[0,-9,0],footR:[0,-9,0]}
 };
-function pose(name){for(const w of ['fore','hand'])for(const i in POSES[name][w]||{})if(picked[w][i]!=='own')setEnd(w,i,POSES[name][w][i]==='buster'?FITS.fore[kit]:POSES[name][w][i]);
+function pose(name){for(const w of ['fore','hand'])for(const i in POSES[name][w]||{})if(picked[w][i]!=='own')setEnd(w,i,POSES[name][w][i]==='cannon'?SETS[kit].ends.fore:POSES[name][w][i]);
   for(const id in J)set(J[id],POSES[name][id]||[0,0,0]); update(); drawSliders(); save();}
 const set=(j,[b,t,w])=>{j.bend=b;j.tilt=t;j.twist=w};
 for(const k in POSES){const b=document.createElement('button'); b.textContent=k; b.onclick=()=>pose(k); $('poses').append(b);}
 let selected='upperL';
 const CT=Object.values(J);
 $('joint').append(...CT.map(j=>new Option(j.label,j.id))); $('joint').onchange=()=>select($('joint').value);
-function select(id){selected=id; $('joint').value=id; for(const n of order){const on=n===id?mat.sel:mat.part; N[n].mesh.material=on; const x=N[n].extra?.[0]; if(x)x.material=n===id?mat.sel:x.userData.mat;} drawSliders(); dirty=true;}
+function select(id){selected=id; $('joint').value=id; for(const n of order){const on=n===id?mat.sel:mat.bone; N[n].mesh.material=on; const x=N[n].extra?.[0]; if(x)x.material=n===id?mat.sel:x.userData.mat;} drawSliders(); dirty=true;}
 function drawSliders(){
   const j=J[selected],sh=j.kind==='arm',ft=j.kind==='foot',turn=j.kind==='turn',lim=sh||turn?0:maxTilt(ft?j.tilt:j.bend);
   const defs=turn?[['twist','Turn',-j.max,j.max]]:sh?[['bend','Forward',-180,180],['tilt',j.raise<180?'Out':'Raise',0,top(j)]]:ft?[['bend','Toes up',-lim,lim],['tilt','Roll out',-roll(),roll()],['twist','Twist',-180,180]]:[['bend','Bend',low(j),high(j)],['tilt',j.side?'Out':'Tilt',-lim,lim],['twist','Twist',-180,180]];
@@ -318,7 +319,7 @@ const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float3
 function label(y){const c=document.createElement('canvas'); c.width=128;c.height=64; const x=c.getContext('2d'); x.font='500 38px "Barlow Condensed","Arial Narrow",sans-serif'; x.fillStyle=css('--muted'); x.textAlign='right'; x.textBaseline='middle'; x.fillText(y,120,34);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false})); s.scale.set(22,11,1); s.position.set(-109,y,0); return s;}
 // the skeleton follows the page's light or dark theme until a color is picked
-let boneSet=false; const bones=()=>{mat.part.color.set($('c3').value); mat.sel.color.set($('c3').value).lerp(new THREE.Color(css('--port')),.45); dirty=true;};
+let boneSet=false; const bones=()=>{mat.bone.color.set($('c3').value); mat.sel.color.set($('c3').value).lerp(new THREE.Color(css('--port')),.45); dirty=true;};
 function theme(){
   scene.background=new THREE.Color(css('--sheet')); mat.face.color.set(css('--part')); if(!boneSet)$('c3').value=css('--part'); bones(); mat.port.color.set(css('--port')); lineMat.color.set(css('--muted'));
   labels.forEach(l=>rule.remove(l)); labels=[0,50,100,150,200].map(label); rule.add(...labels); dirty=true;
@@ -364,13 +365,13 @@ const drop=()=>{if(!drag)return; drag=null; orbit.enabled=true; save();}; render
 
 /* ---------- start ---------- */
 const KEY='mech-armature-6',OLD='mech-armature-5'; let ready=false,dirty=true;
-const stats=()=>$('stats').textContent=`${Object.values(D.parts).reduce((a,p)=>a+p.n,0)+4+(ENDS.head[picked.head['']]?.pieces.length||1)} printed parts without armor, 11 ball joints, 3 clicking swivels`;
+const stats=()=>$('stats').textContent=`${Object.values(D.bones).reduce((a,p)=>a+p.n,0)+4+(ENDS.head[picked.head['']]?.pieces.length||1)} printed parts without armor, 11 ball joints, 3 clicking swivels`;
 function save(){if(!ready)return; stats(); try{localStorage.setItem(KEY,JSON.stringify({p:Object.fromEntries(CT.map(j=>[j.id,[j.bend,j.tilt,j.twist]])),a:SITES.filter(s=>armorState[s[0]]==='example').map(s=>s[0]),c:[$('c1').value,$('c2').value,boneSet?$('c3').value:null],e:picked,s:kit}))}catch{}}
 const size=()=>{const r=$('stage').getBoundingClientRect(); renderer.setPixelRatio(Math.min(2,devicePixelRatio)); renderer.setSize(r.width,r.height); cam.aspect=r.width/Math.max(1,r.height); cam.updateProjectionMatrix(); dirty=true;};
 new ResizeObserver(size).observe($('stage')); size(); theme(); drawSites(); for(const w in picked)for(const i in picked[w])setEnd(w,i,picked[w][i]); pose('Stand');
 let old=null; try{old=JSON.parse(localStorage.getItem(KEY)); if(!old){old=JSON.parse(localStorage.getItem(OLD)); if(old){delete old.p;delete old.e;}}}catch{}   // joints changed meaning, so old poses are dropped
-if(old){if(SETS[old.s])useSet(old.s); for(const id in old.p||{})if(J[id])set(J[id],old.p[id]); if(old.c){$('c1').value=old.c[0];$('c2').value=old.c[1]; if(old.c[2]){boneSet=true;$('c3').value=old.c[2];bones();}} (old.a||[]).forEach(k=>D.armor[k]&&setSite(k,'example')); for(const w in old.e||{})for(const i in old.e[w])if(ENDS[w]?.[old.e[w][i]]||['none','standard'].includes(old.e[w][i]))setEnd(w,i,old.e[w][i]); update();}
-colors(); select('upperL'); for(const n of order)N[n].mesh.material=mat.part; view('3/4'); ready=true;
+if(old){if(SETS[old.s])useSet(old.s); for(const id in old.p||{})if(J[id])set(J[id],old.p[id]); if(old.c){$('c1').value=old.c[0];$('c2').value=old.c[1]; if(old.c[2]){boneSet=true;$('c3').value=old.c[2];bones();}} (old.a||[]).forEach(k=>D.sites[k]&&setSite(k,'example')); for(const w in old.e||{})for(const i in old.e[w])if(ENDS[w]?.[old.e[w][i]]||['none','standard'].includes(old.e[w][i]))setEnd(w,i,old.e[w][i]); update();}
+colors(); select('upperL'); for(const n of order)N[n].mesh.material=mat.bone; view('3/4'); ready=true;
 stats();
 renderer.setAnimationLoop(()=>{orbit.update(); if(dirty){dirty=false; renderer.render(scene,cam);}});
 </script>

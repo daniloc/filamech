@@ -1,0 +1,187 @@
+"""The bones: what every armor set is built on. Change a size here and every set has to be checked again.
+
+Every bone is modelled flat in its print orientation: +y is up the figure, +z is off the bed.
+The torso carries balls and the limbs cup onto them. A limb bone has its cup at the origin, opening up,
+and a ball at (0, -length) for the next bone, so any limb fits any ball.
+Armor ports are 5 mm round through-holes along z, except in the thigh, where they run front to back.
+"""
+from math import atan2, radians, sin, tan
+
+import numpy as np
+from manifold3d import CrossSection, JoinType, Manifold
+
+from .joint import BED, TOP, ball_end, cap_radius, cup_end
+from .solids import box, mirrored, rod, rounded, union
+
+CHEST_ROUND = 2.6                     # radius along the edges of the chest
+PORT_D, PORT_FIT, PEG_D = 5.0, 0.15, 4.8
+LEG, UPPER_ARM, FOREARM = 44.0, 36.0, 35.5
+CHEST_W, CHEST_Y1 = 32.0, 42.0        # chest y = 0 is where it meets the pelvis
+WAIST_HALF, SOCKET_TOP = 8.0, 12.3    # half width at the waist, and the front face over the waist socket
+WEDGE_Y0, WEDGE_Y1 = 11.5, 25.4       # that face slopes back to the shoulder plane between these
+NECK_STEM = 10.0                      # ball centre to the body it is mounted on
+SHOULDER_Y = 33.0
+HIP_X, WAIST_Y, NECK_Y = 15.0, 11.0, CHEST_Y1 + NECK_STEM
+
+# Waist: a post on the pelvis with two lugs, twist-locked into the chest. Turns only.
+POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, 0.20, 4.3
+POST_Z = BED + POST_FLAT              # post axis in the pelvis; it lies on the bed on a flat
+BORE_Z = 3.4                          # the same axis in the chest
+LUG_R, LUG_HALF, LUG_Y0, LUG_Y1 = 6.6, 2.4, 8.5, 12.5
+WAIST_CLICKS, WAIST_MAX = 24, 60      # 15 degree clicks; it unlocks only at 90
+
+# Wrist: a split shaft on the hand, in a recess in the forearm ringed with dimples.
+SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, 0.15, 2.9
+SHAFT_BUMP_Y, SHAFT_BUMP_H, SHAFT_BUMP_W = 12.0, 0.55, 1.4
+WRIST_GROOVE, WRIST_DIMPLE, WRIST_CLICKS = 0.20, 0.45, 12
+ANKLE_H = 20.0
+FOOT_BED, HEAD_BED = -9.0, -11.0      # how far feet and heads reach below their joint, on the print bed
+
+CHEST_PORTS = [(-9.5, 35), (9.5, 35), (0, 29)]
+PELVIS_PORTS = [(0, 0)]
+ARM_PORTS, FOREARM_PORTS, LEG_PORTS = [(0, -19)], [(0, -14.9)], [(0, -18), (0, -28)]
+
+
+def port(x, y):
+    return rod(PORT_D / 2 + PORT_FIT / 2, (x, y, -20), "z", 50)
+
+
+def down(m, y=0.0, x=0.0):   # +x of the joint frame points down the figure
+    return m.rotate((0, 0, -90)).translate((x, y, 0))
+
+
+def up(m, y=0.0, x=0.0):
+    return m.rotate((0, 0, 90)).translate((x, y, 0))
+
+
+def bone(length, ports, roll=0.0, front=False):
+    """front=True turns the ports a quarter turn: a limb on a sideways ball hangs with its open face outward."""
+    b = up(cup_end(17)) + up(ball_end(length - 11, roll=roll), -length)   # stems overlap, so no seam
+    return b - union(port(0, y).rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2)) if front else port(0, y) for y in ports)
+
+
+def wedge(points):
+    """Lower chest: a V from the waist out to the shoulders, its front sloping back to the shoulder plane.
+    points(x, y, z) gives the points to hull for each corner, so the same shape makes the part and armor clearance."""
+    w = CHEST_W / 2
+    out = []
+    for y, z in ((0, SOCKET_TOP), (WEDGE_Y0, SOCKET_TOP), (WEDGE_Y1, TOP)):
+        x = WAIST_HALF + (w - WAIST_HALF) * y / WEDGE_Y1
+        out += [points(k * x, y, z) for k in (1, -1)]
+    return Manifold.hull_points(np.vstack(out))
+
+
+def yoke():
+    w = CHEST_W / 2
+    return mirrored([(w, WEDGE_Y1 - 2), (w, SHOULDER_Y + 5), (6, CHEST_Y1)])
+
+
+def chest():
+    w, r = CHEST_W / 2, CHEST_ROUND
+    low = r * sin(radians(50))
+    tuck = r * tan(atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0) / 2)     # keeps the rounded slope inside wedge()
+    ball = Manifold.sphere(r, 24).to_mesh().vert_properties[:, :3]
+    cut = Manifold.sphere(r, 24).trim_by_plane((0, 0, 1), -low).to_mesh().vert_properties[:, :3]
+
+    def corner(x, y, z):
+        c = np.array([x - r * np.sign(x), y - (tuck if y else 0), 0])
+        return np.vstack([ball + c + (0, 0, z - r), cut + c + (0, 0, BED + low)])
+    c = (wedge(corner) ^ box(-60, 60, .3, 60, BED, 60)) + rounded(yoke(), BED, TOP)
+    c += down(ball_end(NECK_STEM + 7), NECK_Y)
+    c += ball_end(NECK_STEM + 7).translate((-w - NECK_STEM, SHOULDER_Y, 0))
+    c += ball_end(NECK_STEM + 7).rotate((0, 0, 180)).translate((w + NECK_STEM, SHOULDER_Y, 0))
+    return c - waist_socket() - union(port(*p) for p in CHEST_PORTS)
+
+
+def chest_space(g=.35):
+    """Cutter: room for the chest inside armor that slides on from the front."""
+    w = wedge(lambda x, y, z: np.array([(x + i * g, y + j * g, k) for i in (1, -1) for j in (1, -1) for k in (-60, z + g)]))
+    return w + Manifold.extrude(CrossSection([yoke()]).offset(g, JoinType.Miter), 60 + TOP + .2).translate((0, 0, -60))
+
+
+def ring(count, r, y, sphere_r):
+    """Spheres spaced evenly round the y axis."""
+    return union(Manifold.sphere(sphere_r, 20).translate((r, y, 0)).rotate((0, 360 / count * i, 0)) for i in range(count))
+
+
+def waist_post():
+    """Post up the y axis from y = 0. The slit lets the two lugs spring in as they click round."""
+    r = POST_D / 2
+    p = rod(r, (0, -4, 0), "y", POST_LEN + 4, 64) + Manifold.cylinder(1, r + 1, r, 64).rotate((-90, 0, 0))
+    p += rod(LUG_R, (0, LUG_Y0, 0), "y", LUG_Y1 - LUG_Y0, 64) ^ box(-9, 9, 0, 30, -LUG_HALF, LUG_HALF)
+    rb = cap_radius(1.1, .3)
+    p += union(Manifold.sphere(rb, 20).translate((s * (LUG_R + .3 - rb), (LUG_Y0 + LUG_Y1) / 2, 0)) for s in (1, -1))
+    p -= box(-.7, .7, 1, 30, -9, 9)
+    return p ^ box(-9, 9, -4, 30, -POST_FLAT, 9)
+
+
+def waist_socket():
+    """Cutter for the chest: bore, two entry slots at front and back, and the chamber the lugs turn in."""
+    r, rc = POST_D / 2 + POST_FIT, LUG_R + .15
+    s = rod(r, (0, -1, 0), "y", POST_LEN + 1.4, 64) + Manifold.cylinder(1.5, r + 1.5, r, 64).rotate((-90, 0, 0))
+    s += rod(rc + .25, (0, -1, 0), "y", LUG_Y1 + 1.2, 64) ^ box(-LUG_HALF - .3, LUG_HALF + .3, -2, 30, -9, 9)
+    s += rod(rc, (0, LUG_Y0 - .2, 0), "y", LUG_Y1 - LUG_Y0 + .4, 64)
+    rd = cap_radius(1.4, .3)
+    s += ring(WAIST_CLICKS, rc + .3 - rd, (LUG_Y0 + LUG_Y1) / 2, rd)
+    return s.translate((0, 0, BORE_Z))
+
+
+def wrist_shaft():
+    """Split shaft up the y axis from y = 0, with a bump on each leg."""
+    r = SHAFT_D / 2
+    s = rod(r, (0, -4, 0), "y", SHAFT_LEN + 3.2, 48) + Manifold.cylinder(.8, r, r - .7, 48).rotate((-90, 0, 0)).translate((0, SHAFT_LEN - .8, 0))
+    rb = cap_radius(SHAFT_BUMP_W, SHAFT_BUMP_H)
+    s += union(Manifold.sphere(rb, 24).translate((k * (r + SHAFT_BUMP_H - rb), SHAFT_BUMP_Y, 0)) for k in (1, -1))
+    return (s - box(-.8, .8, 2, 30, -9, 9)) ^ box(-9, 9, -4, 30, -SHAFT_FLAT, 9)
+
+
+def wrist_socket():
+    """Cutter for the forearm: recess, a shallow groove that holds the hand in, and the dimples that click."""
+    r = SHAFT_D / 2 + SHAFT_FIT
+    s = rod(r, (0, -1, 0), "y", SHAFT_LEN + 1.4, 48) + Manifold.cylinder(.8, r + .8, r, 48).rotate((-90, 0, 0))
+    g = r + WRIST_GROOVE
+    s += rod(g, (0, SHAFT_BUMP_Y - .5, 0), "y", 1, 48)
+    for k in (1, -1):   # sloped sides, so the hand pulls out on purpose and not by itself
+        s += Manifold.cylinder(.3, g, r, 48).rotate((-90 * k, 0, 0)).translate((0, SHAFT_BUMP_Y + .5 * k, 0))
+    rd = .8
+    return s + ring(WRIST_CLICKS, r + WRIST_DIMPLE - rd, SHAFT_BUMP_Y, rd)
+
+
+def forearm():
+    end = -FOREARM
+    b = up(cup_end(20)) + rounded([(-6.5, end), (6.5, end), (6.5, end + 17), (5, end + 21), (-5, end + 21), (-6.5, end + 17)], BED, 5.3)
+    return b - union(port(*p) for p in FOREARM_PORTS) - wrist_socket().translate((0, end, 0))
+
+
+def pelvis_outline():
+    return mirrored([(3.5, -7), (HIP_X - 9.4, -5), (HIP_X - 9.4, 5), (WAIST_HALF, WAIST_Y)])
+
+
+def pelvis():
+    """Hip balls point straight out, like the shoulders, so a leg kicks by spinning round its ball's neck."""
+    p = rounded(pelvis_outline(), BED, TOP) + waist_post().translate((0, WAIST_Y, POST_Z))
+    p += ball_end(HIP_X - .5).translate((-HIP_X, 0, 0)) + ball_end(HIP_X - .5).rotate((0, 0, 180)).translate((HIP_X, 0, 0))
+    return p - union(port(*q) for q in PELVIS_PORTS)
+
+
+def upper_arm():
+    return bone(UPPER_ARM, [y for _, y in ARM_PORTS], roll=90)
+
+
+def thigh():
+    return bone(LEG, [y for _, y in LEG_PORTS], roll=90, front=True)
+
+
+def shin():
+    return bone(LEG, [y for _, y in LEG_PORTS], roll=90)
+
+
+# name: (label, build, ports, how many, do the ports run front to back?)
+BONES = {
+    "pelvis": ("Pelvis", pelvis, PELVIS_PORTS, 1, False),
+    "chest": ("Chest", chest, CHEST_PORTS, 1, False),
+    "upper_arm": ("Upper arm", upper_arm, ARM_PORTS, 2, False),
+    "forearm": ("Forearm", forearm, FOREARM_PORTS, 2, False),
+    "thigh": ("Thigh", thigh, LEG_PORTS, 2, True),
+    "shin": ("Shin", shin, LEG_PORTS, 2, False),
+}

@@ -7,7 +7,7 @@ bend it sideways and it comes away.
 import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold
 
-from ball_joint import box, union
+from .solids import box, union
 
 PLUG_R, FLAT, RIB = 2.4, 2.0, .3      # FLAT: the underside is cut flat this far below the middle
 WEB, TOOTH, AIR, WALL_AIR = .9, .6, .2, .4   # web thickness, tooth length, gap under the plug, gap to the wall

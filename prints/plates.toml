@@ -1,0 +1,61 @@
+# Print plates. `armature slice` turns each into out/plates/<name>.3mf for a Bambu Lab A1, in PETG without supports.
+# parts are names from `armature list`; "name x2" puts two on the plate. layer is 0.20 unless a plate says otherwise.
+
+# ---- tests: print these first with a new printer or filament
+[joint_test]
+about = "One ball and cup"
+parts = ["coupons/joint_ball", "coupons/joint_cup"]
+
+[plug_test]
+about = "One thigh with its armor: plug grip and snap-off webs"
+parts = ["skeleton/thigh", "hero/thigh_front_left", "hero/thigh_back_left"]
+
+# ---- shared by every set
+[skeleton]
+about = "All bones, fists, and the cup for an arm cannon"
+parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
+         "hands/fist_left", "hands/fist_right", "connectors/elbow_adapter"]
+
+# ---- Sleek
+[sleek_upper]
+about = "Head, torso, shoulders, both sleeves and the cannon"
+parts = ["sleek/head_for_visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet x2", "sleek/buster"]
+
+[sleek_lower]
+about = "Hips, legs and boots"
+parts = ["sleek/pelvis_front", "sleek/pelvis_back", "sleek/thigh_front_left", "sleek/thigh_front_right", "sleek/thigh_back_left", "sleek/thigh_back_right",
+         "sleek/shin_front x2", "sleek/shin_back x2", "sleek/boot_left", "sleek/boot_right"]
+
+[sleek_visor]
+about = "The visor, in a second color"
+layer = 0.12
+parts = ["sleek/visor"]
+
+[sleek_head]
+about = "Just the head, with its visor slot"
+parts = ["sleek/head_for_visor"]
+
+# ---- Hero: main color, face, trim color
+[hero_upper]
+about = "Torso, both sleeves and the cannon"
+parts = ["hero/chest_front", "hero/chest_back", "hero/gauntlet x2", "hero/buster"]
+
+[hero_lower]
+about = "Hips, legs and boots"
+parts = ["hero/pelvis_front", "hero/pelvis_back", "hero/thigh_front_left", "hero/thigh_front_right", "hero/thigh_back_left", "hero/thigh_back_right",
+         "hero/shin_front x2", "hero/shin_back x2", "hero/boot_left", "hero/boot_right"]
+
+[hero_helmet]
+about = "Helmet"
+parts = ["hero/head_helmet"]
+
+[hero_face]
+about = "Face, in its own color"
+layer = 0.12
+parts = ["hero/head_face"]
+
+[hero_trim]
+about = "Everything in the trim color"
+layer = 0.12
+parts = ["hero/head_eyes", "hero/head_crest", "hero/chest_gem_and_vents", "hero/chest_thrusters", "hero/pelvis_trim",
+         "hero/thigh_trim_left", "hero/thigh_trim_right", "hero/shin_trim x2"]
