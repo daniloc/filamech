@@ -242,11 +242,42 @@ export function clearAt(d) {
   return 60;
 }
 
-// ---------------------------------------------------------------- editing
+// ---------------------------------------------------------------- shaping the whole cannon
+
+/** Half width at any y. */
+export function widthAt(d, y) {
+  const ys = rings(d); let i = 0; while (i < d.bands.length - 1 && y > ys[i + 1]) i++;
+  const b = d.bands[i]; return b.stagger ? b.w0 + (b.w1 - b.w0) * (y - ys[i]) / b.len : widths(d)[i](y);
+}
+
+/** Scale the width by k at the muzzle (at 0), the middle (.5) or the elbow end (1), fading out toward the other two. Every band keeps its character. */
+export function swell(design, at, k) {
+  const d = structuredClone(at === .5 && design.bands.length < 2 ? split(design, 0) : design), L = length(d), ys = rings(d), mid = ys[0] + L / 2;
+  const pull = u => at === 0 ? 1 - ease(2 * u) : at === 1 ? ease(2 * u - 1) : u < .5 ? ease(2 * u) : 1 - ease(2 * u - 1);
+  const scaled = k => { const e = structuredClone(d); e.bands.forEach((b, i) => { b.w0 *= 1 + (k - 1) * pull((ys[i] - ys[0]) / L); b.w1 *= 1 + (k - 1) * pull((ys[i + 1] - ys[0]) / L); }); return e; };
+  // the middle may fall between rings, so pull them hard enough that the middle itself goes where it was asked
+  const share = at === .5 ? clamp((widthAt(scaled(1.1), mid) / widthAt(d, mid) - 1) / .1, .3, 1) : 1;
+  return clean(scaled(Math.max(.1, 1 + (k - 1) / share)));
+}
+
+/** Stretch or squash the whole cannon to a length. */
+export function stretch(design, to) {
+  const d = structuredClone(design), k = clamp(to, SHORTEST, LONGEST) / length(d);
+  for (const b of d.bands) b.len *= k;
+  return clean(d);
+}
+
+/** Cover the same silhouette with n even rows of gem facets. */
+export function facet(design, n) {
+  const L = length(design), lo = RIM - L, main = design.bands.reduce((a, b) => b.len > a.len ? b : a), w = Array.from({length: n + 1}, (_, i) => widthAt(design, lo + L * i / n));
+  return clean({...design, bands: Array.from({length: n}, (_, i) => ({len: L / n, w0: w[i], w1: w[i + 1], boxy: main.boxy, sides: main.sides || 8, twist: 0, stagger: true, join: "crisp"}))});
+}
+
+// ---------------------------------------------------------------- editing one band
 
 /** Cut band i at fraction u of its length. The shape doesn't change until something is dragged. */
 export function split(design, i, u = .5) {
-  const d = structuredClone(design), b = d.bands[i], y = rings(d)[i] + b.len * u, w = b.stagger ? b.w0 + (b.w1 - b.w0) * u : widths(d)[i](y);
+  const d = structuredClone(design), b = d.bands[i], w = widthAt(d, rings(d)[i] + b.len * u);
   if (b.len < 2 * MIN_LEN || d.bands.length >= 40) return design;
   u = clamp(u, MIN_LEN / b.len, 1 - MIN_LEN / b.len);
   const inFlow = b.join === "flow" && i < d.bands.length - 1 || d.bands[i - 1]?.join === "flow";

@@ -54,7 +54,7 @@ function rebuild() {
     lines.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
   }
   const grams = m.volume() * 1.27e-3 * .72;         // walls and 15% infill come to about this share of solid
-  $("stats").textContent = `${design.bands.length} ${design.bands.length === 1 ? "band" : "bands"}, ${C.length(design).toFixed(0)} mm long, roughly ${grams.toFixed(0)} g. Hold the arm ${C.clearAt(design)}° out to clear the hip.`;
+  $("stats").textContent = `${C.length(design).toFixed(0)} mm long, roughly ${grams.toFixed(0)} g. Hold the arm ${C.clearAt(design)}° out to clear the hip.`;
   dirty = true;
 }
 
@@ -91,8 +91,10 @@ function segments(id, name, options, pick) {
 }
 segments("sides", "sides", C.SIDES.map(n => [n, n || "Smooth"]), n => change(edit(d => each(d, b => { b.sides = n; }))));
 segments("join", "join", [["flow", "Flow"], ["crisp", "Crisp"], ["step", "Step"]], j => change(edit(d => { d.bands[chosen].join = j; })));
-$("which").onchange = e => { chosen = +e.target.value; sync(); };
-$("stagger").onchange = e => change(edit(d => each(d, b => { b.stagger = e.target.checked; if (b.stagger && !b.sides) b.sides = 8; })));
+segments("scope", "scope", [["whole", "Whole cannon"], ["band", "One band"]], v => { chosen = v === "whole" ? -1 : design.bands.reduce((m, b, i, all) => b.len > all[m].len ? i : m, 0); sync(); });
+$("prev").onclick = () => { chosen--; sync(); }; $("next").onclick = () => { chosen++; sync(); };
+$("rows").oninput = e => change(C.facet(before ?? design, +e.target.value), true);
+$("stagger").onchange = e => change(chosen < 0 && e.target.checked ? C.facet(design, 6) : edit(d => each(d, b => { b.stagger = e.target.checked; if (b.stagger && !b.sides) b.sides = 8; })));
 
 const sliders = {
   boxy: {get: b => b.boxy, show: v => Math.round(v * 100) + "%", set: (b, v) => { b.boxy = v; }},
@@ -101,7 +103,7 @@ const sliders = {
   w1: {get: b => 2 * b.w1, show: mm, whole: null, apply: v => C.widen(design, chosen + 1, v / 2, -1)},
 };
 for (const [id, s] of Object.entries(sliders)) $(id).oninput = e => { const v = +e.target.value; change(s.apply ? s.apply(v) : edit(d => each(d, b => s.set(b, v))), true); };
-$("len").oninput = e => { const v = +e.target.value; change(edit(d => { if (chosen >= 0) d.bands[chosen].len = v; else { const k = v / C.length(d); d.bands.forEach(b => { b.len *= k; }); } }), true); };
+$("len").oninput = e => { const v = +e.target.value; change(chosen < 0 ? C.stretch(before ?? design, v) : edit(d => { d.bands[chosen].len = v; }), true); };
 $("bore").oninput = e => change(edit(d => { d.bore = e.target.value / 2; }), true); $("depth").oninput = e => change(edit(d => { d.depth = +e.target.value; }), true);
 for (const i of document.querySelectorAll("input[type=range]")) i.addEventListener("change", settle);
 $("split").onclick = () => change(C.split(design, chosen)); $("remove").onclick = () => change(C.remove(design, chosen));
@@ -112,7 +114,10 @@ $("color").oninput = () => { metal.color.set($("color").value); remember(C.encod
 /** Make every control say what the design says. */
 function sync() {
   const B = design.bands, whole = chosen < 0, b = whole ? B[0] : B[chosen], same = f => B.every(x => f(x) === f(B[0]));
-  $("which").replaceChildren(new Option("Whole cannon", -1), ...B.map((_, i) => new Option(`Band ${i + 1} of ${B.length}${i === 0 ? ", at the muzzle" : i === B.length - 1 ? ", at the elbow" : ""}`, i))); $("which").value = chosen;
+  $("scope-whole").checked = whole; $("scope-band").checked = !whole; lines.visible = !whole;
+  $("which").textContent = `Band ${chosen + 1} of ${B.length}`; $("prev").disabled = chosen < 1; $("next").disabled = chosen > B.length - 2;
+  $("hint").textContent = whole ? "Drag a grip to reshape the barrel. Pull the muzzle forward to lengthen it. Click the cannon to work on one band." : "Drag a ring out to widen it, or along the barrel to move it. Double-click to split. Click outside the cannon to go back to all of it.";
+  $("rows-f").hidden = !whole || !B.some(x => x.stagger); $("rows").value = B.length; $("rows-v").textContent = B.length;
   for (const [id, s] of Object.entries(sliders)) { const mixed = whole && !same(s.get); $(id).value = s.get(b); $(id + "-v").textContent = mixed ? "mixed" : s.show(s.get(b)); }
   for (const i of document.querySelectorAll("#sides input")) i.checked = (!whole || same(x => x.sides)) && +i.value === b.sides;
   for (const i of document.querySelectorAll("#join input")) i.checked = i.value === b.join;
@@ -128,24 +133,32 @@ function sync() {
 
 // ---------------------------------------------------------------- grips
 
-// one per ring, or two where a step gives a ring two lips
+// three on the whole cannon (muzzle, middle, elbow end), or the two ends of the chosen band
 let grips = [];
+const wanted = () => {
+  const L = C.length(design), ys = C.rings(design), b = design.bands[chosen];
+  if (!b) return [[0, "Muzzle"], [.5, "Middle"], [1, "Elbow end"]].map(([at, name]) => ({at, name, slides: at === 0, side: 0, y: ys[0] + at * L, w: C.widthAt(design, ys[0] + at * L)}));
+  return [{i: chosen, side: 1, w: b.w0}, {i: chosen + 1, side: b.join === "step" && chosen < design.bands.length - 1 ? -1 : 0, w: b.w1}]
+    .map(g => ({...g, at: null, y: ys[g.i], slides: g.i < design.bands.length, name: g.i === 0 ? "Muzzle" : g.i === design.bands.length ? "Elbow end" : `Ring ${g.i}`}));
+};
+const wider = (d, g, w, k) => g.at === null ? C.widen(d, g.i, w * k, g.side) : C.swell(d, g.at, k);
+const along = (d, g, by) => g.at === null ? C.slide(d, g.i, C.rings(d)[g.i] + by) : C.stretch(d, C.length(d) - by);
 function layGrips() {
-  const want = []; design.bands.forEach((b, i) => { if (!i) want.push([0, 1]); b.join === "step" && i < design.bands.length - 1 ? want.push([i + 1, -1], [i + 1, 1]) : want.push([i + 1, 0]); });
+  const want = wanted();
   while (grips.length > want.length) grips.pop().el.remove();
   while (grips.length < want.length) {
     const el = document.createElement("button"), tag = document.createElement("span"), g = {el, tag}; el.className = "grip"; el.type = "button"; el.append(tag); $("grips").append(el); grips.push(g);
-    el.onpointerdown = e => { e.preventDefault(); el.focus({preventScroll: true}); el.setPointerCapture(e.pointerId); el.classList.add("on"); g.drag = {x: e.clientX, y: e.clientY, from: design, at: aim(e, g), way: null}; };
+    el.onpointerdown = e => { e.preventDefault(); el.focus({preventScroll: true}); el.setPointerCapture(e.pointerId); el.classList.add("on"); g.drag = {x: e.clientX, y: e.clientY, from: design, w: g.w, at: aim(e), way: null}; };
     el.onpointermove = e => { if (g.drag) pull(e, g); };
     el.onpointerup = el.onpointercancel = () => { if (g.drag) { g.drag = null; el.classList.remove("on"); settle(); } };
     el.onkeydown = e => {
       const w = {ArrowUp: .25, ArrowDown: -.25}[e.key], y = {ArrowLeft: -.5, ArrowRight: .5}[e.key];
-      if (w) change(C.widen(design, g.i, g.w + w, g.side)); else if (y) change(C.slide(design, g.i, C.rings(design)[g.i] + y)); else return; e.preventDefault();
+      if (w) change(wider(design, g, g.w, 1 + w / g.w)); else if (y && g.slides) change(along(design, g, y)); else return; e.preventDefault();
     };
   }
-  want.forEach(([i, side], k) => {
-    const g = grips[k], b = i && side <= 0 ? design.bands[i - 1] : design.bands[i]; Object.assign(g, {i, side, w: i && side <= 0 ? b.w1 : b.w0});
-    const name = i === 0 ? "Muzzle" : i === design.bands.length ? "Elbow end" : `Ring ${i}`; g.tag.textContent = `${mm(2 * g.w)} wide`; g.el.setAttribute("aria-label", `${name}, ${mm(2 * g.w)} wide. Arrow keys up and down change the width, left and right move it.`);
+  want.forEach((w, k) => {
+    const g = Object.assign(grips[k], w); g.tag.textContent = `${mm(2 * g.w)} wide`;
+    g.el.setAttribute("aria-label", `${g.name}, ${mm(2 * g.w)} wide. Arrow keys up and down change the width${g.slides ? ", left and right move it" : ""}.`);
   });
 }
 
@@ -157,17 +170,16 @@ function point(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.s
 function aim(e) { const out = outward().clone(); plane.setFromNormalAndCoplanarPoint(tmp.crossVectors(AXIS, out), new THREE.Vector3()); point(e); const p = ray.ray.intersectPlane(plane, new THREE.Vector3()); return p && {along: p.x, out: p.dot(out)}; }
 function pull(e, g) {
   const d = g.drag, now = aim(e); if (!now || !d.at) return;
-  d.way ??= Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5 ? null : g.i === design.bands.length || Math.abs(now.out - d.at.out) >= Math.abs(now.along - d.at.along) ? "out" : "along"; if (!d.way) return;
-  if (d.way === "out") { const b = g.i && g.side <= 0 ? d.from.bands[g.i - 1] : d.from.bands[g.i], w = g.i && g.side <= 0 ? b.w1 : b.w0; change(C.widen(d.from, g.i, w * Math.max(.1, now.out / d.at.out), g.side), true); }
-  else change(C.slide(d.from, g.i, C.rings(d.from)[g.i] + now.along - d.at.along), true);
+  d.way ??= Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5 ? null : !g.slides || Math.abs(now.out - d.at.out) >= Math.abs(now.along - d.at.along) ? "out" : "along"; if (!d.way) return;
+  change(d.way === "out" ? wider(d.from, g, d.w, Math.max(.1, now.out / d.at.out)) : along(d.from, g, now.along - d.at.along), true);
 }
 function placeGrips() {
-  const out = outward(), ys = C.rings(design), r = renderer.domElement, list = C.stack(design), gap = 1.1;
+  const out = outward(), r = renderer.domElement, list = C.stack(design), gap = 1.1;
   for (const g of grips) {
-    const y = ys[g.i], near = list.filter(o => Math.abs(o.y - y) < .02), o = (g.side < 0 ? near[0] : near.at(-1)) || list.reduce((a, b) => Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a);
+    const y = g.y, near = list.filter(o => Math.abs(o.y - y) < .02), o = (g.side < 0 ? near[0] : near.at(-1)) || list.reduce((a, b) => Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a);
     // the outline's reach in that direction; bench turns the elbow's (x, z) into the world's (-y, z)
     let reach = 0; o.r.forEach((v, k) => { const a = k * 2 * Math.PI / o.r.length + o.turn; reach = Math.max(reach, v * (-Math.cos(a) * out.y + Math.sin(a) * out.z)); });
-    tmp.copy(out).multiplyScalar(reach + .4); tmp.x = y + (g.i === 0 || g.i === design.bands.length ? 0 : g.side * gap); tmp.project(cam);
+    tmp.copy(out).multiplyScalar(reach + .4); tmp.x = y + (g.i > 0 && g.i < design.bands.length && g.side && design.bands[g.i - 1].join === "step" ? g.side * gap : 0); tmp.project(cam);
     g.el.style.transform = `translate(${((tmp.x + 1) / 2 * r.clientWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * r.clientHeight).toFixed(1)}px)`;
   }
 }

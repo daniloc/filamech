@@ -37,11 +37,13 @@ aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;
 section{display:flex;flex-direction:column;gap:10px}
 h2{font:600 21px/1.1 var(--display);margin:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button.b,select,textarea{font:500 14px/1.2 var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:8px 11px;cursor:pointer}
+button.b,textarea{font:500 14px/1.2 var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:8px 11px;cursor:pointer}
 button.b:hover:not(:disabled){border-color:var(--ink)}
 button.b:disabled{opacity:.45;cursor:default}
 button.main{background:var(--ink);border-color:var(--ink);color:var(--panel)}
-select{width:100%;background:var(--panel)}
+summary{cursor:pointer}
+details[open] summary{margin-bottom:8px}
+#which{min-width:92px;text-align:center;font-variant-numeric:tabular-nums}
 textarea{width:100%;height:58px;resize:none;cursor:text;font-weight:400;word-break:break-all}
 :focus-visible{outline:2px solid var(--grip);outline-offset:2px}
 .slide{display:grid;grid-template-columns:96px minmax(0,1fr) 58px;gap:10px;align-items:center}
@@ -74,7 +76,7 @@ legend{padding:0;margin-bottom:6px}
 <main id="stage">
   <header><h1>Cannon forge</h1><p id="stats">Warming up…</p></header>
   <div id="grips"></div>
-  <p id="hint">Drag a ring out to widen it, or along the barrel to move it. Double-click the cannon to split it there.</p>
+  <p id="hint"></p>
 </main>
 <aside>
   <section aria-labelledby="h-start">
@@ -84,10 +86,12 @@ legend{padding:0;margin-bottom:6px}
   </section>
   <section aria-labelledby="h-shape">
     <h2 id="h-shape">Shape</h2>
-    <select id="which" aria-label="What to shape"></select>
+    <div class="seg" id="scope" role="radiogroup" aria-label="What to shape"></div>
+    <div class="row one"><button class="b" id="prev" aria-label="Next band toward the muzzle">‹</button><span id="which"></span><button class="b" id="next" aria-label="Next band toward the elbow">›</button></div>
     <div class="slide"><label for="boxy">Round to boxy</label><input type="range" id="boxy" min="0" max="1" step="0.01"><output id="boxy-v"></output></div>
     <fieldset><legend>Sides</legend><div class="seg" id="sides"></div></fieldset>
-    <label class="check"><input type="checkbox" id="stagger">Gem facets (turn each end half a side)</label>
+    <label class="check"><input type="checkbox" id="stagger">Gem facets</label>
+    <div class="slide" id="rows-f"><label for="rows">Facet rows</label><input type="range" id="rows" min="2" max="12" step="1"><output id="rows-v"></output></div>
     <div class="slide"><label for="twist">Twist</label><input type="range" id="twist" min="-40" max="40" step="1"><output id="twist-v"></output></div>
     <div class="slide"><label for="len" id="len-l">Length</label><input type="range" id="len" step="0.5"><output id="len-v"></output></div>
     <div class="slide one"><label for="w0">Muzzle end</label><input type="range" id="w0" min="14" max="36" step="0.2"><output id="w0-v"></output></div>
@@ -110,8 +114,7 @@ legend{padding:0;margin-bottom:6px}
     <h2 id="h-keep">Keep it</h2>
     <div class="row"><button class="b main" id="save">Save STL</button><button class="b" id="cup">Save elbow cup</button><button class="b" id="copy">Copy design code</button></div>
     <p class="note" id="msg" role="status">Print it standing on its muzzle, with supports off. Every cannon also needs one elbow cup, which prints lying flat and clicks in for good.</p>
-    <label for="code">Open a design code</label>
-    <textarea id="code" placeholder="cannon1:…" spellcheck="false"></textarea>
+    <details><summary>Open a design code</summary><textarea id="code" aria-label="Design code" placeholder="cannon1:…" spellcheck="false"></textarea></details>
   </section>
 </aside>
 <script type="module" src="app.js"></script>

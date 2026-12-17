@@ -56,7 +56,7 @@ Part("thigh_front", shell.solid, pull=(0, 0, .8), lay="stand", supports=shell.su
 
 ## Cannon forge
 
-`forge/cannon.js` holds the shape: a cannon is a stack of bands, each with its own length, widths, roundness, sides and twist. It knows nothing about the page, so the tests run it under [Node](https://nodejs.org) and check its presets and 40 random cannons for fit, elbow travel and steep overhangs. `forge/app.js` is the page: grips, sliders, undo and saving. The elbow's cutouts come from the Python side through `parts.js`, so there is one set of fit rules.
+`forge/cannon.js` holds the shape: a cannon is a stack of bands, each with its own length, widths, roundness, sides and twist. It knows nothing about the page, so the tests run it under [Node](https://nodejs.org) and check its presets, 40 random cannons and some hard-pulled edits for fit, elbow travel and steep overhangs. `forge/app.js` is the page: grips, sliders, undo and saving. It opens on the whole cannon, with three grips that scale every band underneath them; clicking a band shows that band's own controls. The elbow's cutouts come from the Python side through `parts.js`, so there is one set of fit rules.
 
 It cuts solids with [Manifold](https://github.com/elalish/manifold), the same library the Python code uses, bundled in `forge/vendor/` under its Apache 2.0 license.
 

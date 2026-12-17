@@ -12,7 +12,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 | Plugs and snap-off webs | Modelled | Unknown: how cleanly PETG webs come away. `plug_test` answers it |
 | Press-in trim, face snap, visor | Modelled | Grip is set by 0.3 mm ribs and a 0.3 mm bump |
 | Both armor sets | Modelled | |
-| Cannon forge | Modelled | Presets and 40 random cannons pass the tests; none printed |
+| Cannon forge | Modelled | Presets, 40 random cannons and 42 hard-pulled edits pass the tests; none printed |
 | Hero shoulder pads | Stand-in | No printable plug yet; the Sleek pads have one |
 
 ## Numbers to turn when a print disagrees

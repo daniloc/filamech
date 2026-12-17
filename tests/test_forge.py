@@ -16,6 +16,7 @@ from armature.reach import BACK_BEND
 
 PRESETS = ["sleek", "hero", "brick", "gem", "drill"]
 RANDOM = [str(i) for i in range(40)]
+EDITED = [f"{n}:{how}" for n in [*PRESETS, "3", "11"] for how in ("fat", "thin", "flare", "stub", "facet", "rows")]   # the whole-cannon grips and sliders, pulled hard
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs Node to run the page's code")
 
 
@@ -23,9 +24,9 @@ pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs Node to 
 def cannons(tmp_path_factory):
     folder = tmp_path_factory.mktemp("cannons")
     build.forge()
-    run = subprocess.run(["node", build.FORGE / "bake.mjs", folder, *PRESETS, *RANDOM], capture_output=True, text=True, check=True)
+    run = subprocess.run(["node", build.FORGE / "bake.mjs", folder, *PRESETS, *RANDOM, *EDITED], capture_output=True, text=True, check=True)
     facts = {f["name"]: f for f in map(json.loads, run.stdout.splitlines())}
-    return {n: (load(folder / f"{n}.stl"), facts[n]) for n in PRESETS + RANDOM}
+    return {n: (load(folder / f"{n.replace(':', '-')}.stl"), facts[n]) for n in PRESETS + RANDOM + EDITED}
 
 
 def load(path):
@@ -34,7 +35,7 @@ def load(path):
     return Manifold(Mesh(points.astype(np.float32), index.reshape(-1, 3).astype(np.uint32)))
 
 
-@pytest.mark.parametrize("name", PRESETS + RANDOM)
+@pytest.mark.parametrize("name", PRESETS + RANDOM + EDITED)
 def test_cannon(cannons, name):
     standing, facts = cannons[name]
     assert standing.volume() > 5000 and len(standing.decompose()) == 1
