@@ -4,7 +4,7 @@ Read `README.md` for the layout and `docs/STATUS.md` for what has really been pr
 
 ## Every change
 
-1. Edit, then `uv run pytest` (about 8 s). It covers joint travel, seating, plug clearance and printing without supports, for every set.
+1. Edit, then `uv run pytest` (about 30 s). It covers joint travel, seating, plug clearance and printing without supports, for every set.
 2. `uv run armature build`, and look at it in the viewer. Passing tests don't mean it looks right.
 3. `uv run armature slice <plates>` for any plate whose parts changed.
 4. Commit source only. `out/` and `viewer/parts.js` are generated.
@@ -28,4 +28,5 @@ If a test fails, fix the shape. Change a tolerance or a limit only when the user
 ## Outside this folder
 
 - The viewer is also a private claude.ai artifact, "Mech armature viewer", slug `ab08188e-55eb-4511-a6e4-6555a6ae407b`. Update it with `viewer/index.html` and `viewer/parts.js` after a visible change.
+- The cannon forge is a second private artifact, "Cannon forge", slug `8775493b-a6cc-4a96-b0b3-726a3a823f13`. Files: `forge/index.html`, `app.js`, `cannon.js`, `parts.js` and `vendor/`. It needs the `downloads` capability.
 - `.mcp.json` holds a secret connector URL. It is ignored by git. Never print it or commit it.

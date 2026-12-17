@@ -10,7 +10,7 @@ Needs [uv](https://docs.astral.sh/uv/). Slicing also needs [Bambu Studio](https:
 
 ```bash
 uv run armature build           # every STL into out/stl/, and the viewer's data
-uv run armature view            # the viewer, at http://127.0.0.1:8791
+uv run armature view            # the viewer and the cannon forge, on this computer
 uv run pytest                   # does everything still move, seat and print?
 uv run armature slice           # every plate into out/plates/, or name the ones you want
 ```
@@ -30,11 +30,12 @@ Print `joint_test` first, then `plug_test`. Between them they try the snap joint
 | `armature/fit.py`, `tests/` | Poses the figure and measures what touches |
 | `prints/` | Plates and printer settings |
 | `viewer/` | The viewer page. `parts.js` next to it is generated |
+| `forge/` | The cannon forge: drag an arm cannon into shape in the browser and save an STL |
 | `docs/SYSTEM.md` | The connector rules, for making parts in any CAD program |
 | `docs/STATUS.md` | What has really been printed, and what is still a guess |
 | `archive/` | Early hinge and ball tests, kept for reference |
 
-`out/` and `viewer/parts.js` are rebuilt from source and aren't in git.
+`out/`, `viewer/parts.js` and `forge/parts.js` are rebuilt from source and aren't in git.
 
 ## Add an armor set
 
@@ -52,6 +53,12 @@ Part("thigh_front", shell.solid, pull=(0, 0, .8), lay="stand", supports=shell.su
 ```
 
 `pull` is how it comes off in the viewer, `lay` is how it goes on the bed, and `side` makes the mirrored twin.
+
+## Cannon forge
+
+`forge/cannon.js` holds the shape: a cannon is a stack of bands, each with its own length, widths, roundness, sides and twist. It knows nothing about the page, so the tests run it under [Node](https://nodejs.org) and check its presets and 40 random cannons for fit, elbow travel and steep overhangs. `forge/app.js` is the page: grips, sliders, undo and saving. The elbow's cutouts come from the Python side through `parts.js`, so there is one set of fit rules.
+
+It cuts solids with [Manifold](https://github.com/elalish/manifold), the same library the Python code uses, bundled in `forge/vendor/` under its Apache 2.0 license.
 
 ## Profiles
 

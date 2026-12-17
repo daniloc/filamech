@@ -5,6 +5,7 @@
 # Everything here is rebuilt from source: `uv run armature build` and `uv run armature slice`
 /out/
 /viewer/parts.js
+/forge/parts.js
 
 .venv/
 __pycache__/

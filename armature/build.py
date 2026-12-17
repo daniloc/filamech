@@ -5,13 +5,13 @@ from pathlib import Path
 
 import numpy as np
 
-from . import catalog, joint, reach, sets
+from . import catalog, connectors, joint, reach, sets
 from . import skeleton as K
 from .parts import SITES, TURN
 from .solids import write_stl
 
 ROOT = Path(__file__).resolve().parent.parent
-STL, VIEWER = ROOT / "out" / "stl", ROOT / "viewer"
+STL, VIEWER, FORGE = ROOT / "out" / "stl", ROOT / "viewer", ROOT / "forge"
 
 
 def stls():
@@ -79,4 +79,14 @@ def viewer_data():
 def viewer():
     path = VIEWER / "parts.js"
     path.write_text("window.ARMATURE=" + json.dumps(viewer_data(), separators=(",", ":")) + ";\n")
+    return path
+
+
+def forge():
+    """The fixed shapes the cannon forge works around: what the elbow needs cut out, and an arm to try it on."""
+    sleek = sets.load("sleek")
+    data = {"cutter": _pack((connectors.elbow_pocket() + reach.elbow_bowl(-connectors.TONGUE_Y0)).simplify(.02)), "adapter": _pack(connectors.elbow_adapter()),
+            "arm": _pack(K.upper_arm()), "pad": _pack(sleek.on("upper_arm")), "upperArm": K.UPPER_ARM}
+    path = FORGE / "parts.js"
+    path.write_text("window.FORGE=" + json.dumps(data, separators=(",", ":")) + ";\n")
     return path

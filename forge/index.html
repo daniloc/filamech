@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cannon forge</title>
+<meta name="claude:search" content="Shape a 3D-printable arm cannon for a toy robot by dragging rings on a live 3D model. Split the barrel into stacked bands, morph each from boxy to round or faceted, twist it, set the muzzle, try it on a bending arm and save an STL. A parametric model-kit part editor, like a spaceship creator for one weapon.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: the cannon lies across the whole stage with its grips on it; one tool column beside it. Same kit-sheet look as the armature viewer. */
+:root{
+  --sheet:#d9e0e4; --panel:#f3f6f7; --ink:#1b2933; --muted:#566973; --line:#b7c3ca; --grip:#d8431f; --on-grip:#fff; --bone:#f7f7f2;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"Barlow","Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --sheet:#1d272e; --panel:#26323a; --ink:#e6edf0; --muted:#9fb0b9; --line:#41515b; --grip:#ff7650; --on-grip:#1b1512; --bone:#e9ebe6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --sheet:#1d272e; --panel:#26323a; --ink:#e6edf0; --muted:#9fb0b9; --line:#41515b; --grip:#ff7650; --on-grip:#1b1512; --bone:#e9ebe6; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sheet);color:var(--ink);font:15px/1.45 var(--body);display:grid;grid-template-columns:minmax(0,1fr) 330px}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#stage canvas{position:absolute;inset:0;display:block;touch-action:none}
+header{position:absolute;left:24px;top:20px;pointer-events:none;max-width:calc(100% - 48px)}
+h1{font:600 34px/1 var(--display);margin:0 0 6px}
+header p,.note{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.note{font-size:14px}
+#hint{position:absolute;left:24px;bottom:18px;margin:0;color:var(--muted);pointer-events:none;max-width:calc(100% - 48px)}
+.grip{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;cursor:grab;touch-action:none}
+.grip::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--panel);border:3px solid var(--grip);transition:transform .12s}
+.grip:hover::before,.grip.on::before{transform:scale(1.35);background:var(--grip)}
+.grip.on{cursor:grabbing}
+.grip span{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);white-space:nowrap;font:500 14px/1 var(--body);font-variant-numeric:tabular-nums;background:var(--ink);color:var(--panel);padding:5px 8px;border-radius:3px;display:none}
+.grip:hover span,.grip.on span,.grip:focus-visible span{display:block}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:24px}
+section{display:flex;flex-direction:column;gap:10px}
+h2{font:600 21px/1.1 var(--display);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b,select,textarea{font:500 14px/1.2 var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:8px 11px;cursor:pointer}
+button.b:hover:not(:disabled){border-color:var(--ink)}
+button.b:disabled{opacity:.45;cursor:default}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+select{width:100%;background:var(--panel)}
+textarea{width:100%;height:58px;resize:none;cursor:text;font-weight:400;word-break:break-all}
+:focus-visible{outline:2px solid var(--grip);outline-offset:2px}
+.slide{display:grid;grid-template-columns:96px minmax(0,1fr) 58px;gap:10px;align-items:center}
+.slide output{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--grip);margin:0}
+input[type=checkbox]{accent-color:var(--grip);width:17px;height:17px;margin:0;flex:none}
+input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer}
+label.check{display:flex;gap:9px;align-items:center;cursor:pointer}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;min-width:34px;text-align:center;padding:7px 9px;border:1px solid var(--line);border-radius:4px;font-weight:500;font-size:14px;line-height:1.2}
+.seg label:hover span{border-color:var(--ink)}
+.seg input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.seg input:focus-visible+span{outline:2px solid var(--grip);outline-offset:2px}
+[hidden]{display:none!important}
+@media (max-width:760px){
+  body{grid-template-columns:1fr;grid-template-rows:50% 50%}
+  aside{border-left:0;border-top:1px solid var(--line);padding:16px}
+  header{left:16px;top:14px} h1{font-size:27px} #hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){.grip::before{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="parts.js"></script>
+</head>
+<body>
+<main id="stage">
+  <header><h1>Cannon forge</h1><p id="stats">Warming up…</p></header>
+  <div id="grips"></div>
+  <p id="hint">Drag a ring out to widen it, or along the barrel to move it. Double-click the cannon to split it there.</p>
+</main>
+<aside>
+  <section aria-labelledby="h-start">
+    <h2 id="h-start">Start from</h2>
+    <div class="row" id="presets"></div>
+    <div class="row"><button class="b" id="surprise">Surprise me</button><button class="b" id="undo">Undo</button><button class="b" id="redo">Redo</button></div>
+  </section>
+  <section aria-labelledby="h-shape">
+    <h2 id="h-shape">Shape</h2>
+    <select id="which" aria-label="What to shape"></select>
+    <div class="slide"><label for="boxy">Round to boxy</label><input type="range" id="boxy" min="0" max="1" step="0.01"><output id="boxy-v"></output></div>
+    <fieldset><legend>Sides</legend><div class="seg" id="sides"></div></fieldset>
+    <label class="check"><input type="checkbox" id="stagger">Gem facets (turn each end half a side)</label>
+    <div class="slide"><label for="twist">Twist</label><input type="range" id="twist" min="-40" max="40" step="1"><output id="twist-v"></output></div>
+    <div class="slide"><label for="len" id="len-l">Length</label><input type="range" id="len" step="0.5"><output id="len-v"></output></div>
+    <div class="slide one"><label for="w0">Muzzle end</label><input type="range" id="w0" min="14" max="36" step="0.2"><output id="w0-v"></output></div>
+    <div class="slide one"><label for="w1">Elbow end</label><input type="range" id="w1" min="14" max="36" step="0.2"><output id="w1-v"></output></div>
+    <fieldset class="one" id="join-f"><legend>Into the next band</legend><div class="seg" id="join"></div></fieldset>
+    <div class="row one"><button class="b" id="split">Split in two</button><button class="b" id="remove">Remove band</button></div>
+  </section>
+  <section aria-labelledby="h-muzzle">
+    <h2 id="h-muzzle">Muzzle</h2>
+    <div class="slide"><label for="bore">Opening</label><input type="range" id="bore" min="0" max="32" step="0.5"><output id="bore-v"></output></div>
+    <div class="slide"><label for="depth">Depth</label><input type="range" id="depth" min="1" max="40" step="0.5"><output id="depth-v"></output></div>
+  </section>
+  <section aria-labelledby="h-arm">
+    <h2 id="h-arm">On the arm</h2>
+    <label class="check"><input type="checkbox" id="arm" checked>Show the upper arm</label>
+    <div class="slide"><label for="bend">Elbow bend</label><input type="range" id="bend" min="0" max="90" step="1" value="0"><output id="bend-v">0°</output></div>
+    <label class="check"><input type="color" id="color" value="#2c62b8">Color</label>
+  </section>
+  <section aria-labelledby="h-keep">
+    <h2 id="h-keep">Keep it</h2>
+    <div class="row"><button class="b main" id="save">Save STL</button><button class="b" id="cup">Save elbow cup</button><button class="b" id="copy">Copy design code</button></div>
+    <p class="note" id="msg" role="status">Print it standing on its muzzle, with supports off. Every cannon also needs one elbow cup, which prints lying flat and clicks in for good.</p>
+    <label for="code">Open a design code</label>
+    <textarea id="code" placeholder="cannon1:…" spellcheck="false"></textarea>
+  </section>
+</aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

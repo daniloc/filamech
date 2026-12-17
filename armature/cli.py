@@ -13,13 +13,13 @@ def main():
     sub.add_parser("list", help="names of everything printable")
     s = sub.add_parser("slice", help="make 3MF plates for an A1 with Bambu Studio")
     s.add_argument("plates", nargs="*", help="plates from prints/plates.toml; all of them if none are named")
-    v = sub.add_parser("view", help="open the viewer on this computer")
+    v = sub.add_parser("view", help="serve the viewer and the cannon forge on this computer")
     v.add_argument("--port", type=int, default=8791)
     a = ap.parse_args()
 
     if a.do == "build":
         files = build.stls()
-        print(f"{len(files)} STLs in {build.STL.relative_to(build.ROOT)}/, viewer data in {build.viewer().relative_to(build.ROOT)}")
+        print(f"{len(files)} STLs in {build.STL.relative_to(build.ROOT)}/, viewer data in {build.viewer().relative_to(build.ROOT)} and {build.forge().relative_to(build.ROOT)}")
     elif a.do == "list":
         from . import catalog
         print(*catalog.printables(), sep="\n")
@@ -32,8 +32,10 @@ def main():
             minutes, grams = slicing.cut(name, every[name])
             print(f"{name:14} {minutes // 60}h {minutes % 60:02}m  {grams:5.1f} g  {every[name]['about']}", flush=True)
     elif a.do == "view":
-        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=build.VIEWER)
-        print(f"http://127.0.0.1:{a.port}  (Ctrl-C to stop)")
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *_): pass
+        handler = functools.partial(Quiet, directory=build.ROOT)
+        print(f"Viewer  http://127.0.0.1:{a.port}/viewer/\nForge   http://127.0.0.1:{a.port}/forge/\nCtrl-C to stop", flush=True)
         try:
             http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler).serve_forever()
         except KeyboardInterrupt:
