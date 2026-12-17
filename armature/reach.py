@@ -9,6 +9,7 @@ from .skeleton import up
 from .solids import hull, rod, union
 
 SHROUD_R, BACK_BEND = 9.6, 25     # room for the jaws to spread inside a shroud; how far back a shrouded elbow bends
+BONE_REACH = 6.95                 # a bone's corners swing 6.75 from its axis as it twists
 KNEE_BACK = 10                    # how far an armored knee bends the wrong way
 
 # The shoulder socket. An arm in any pose stays outside this round shape about the shoulder axis:
@@ -41,7 +42,7 @@ def side_limits():
 def elbow_sweep():
     """Cutter: everywhere the upper arm goes in the forearm's frame, bending toward +z, with a little clearance.
     Cut it from anything that wraps the elbow and the shroud hides the joint without blocking it."""
-    neck, body = [m.rotate((0, 90, 0)) for m in (Manifold.cylinder(9.4, 3.5, 3.5, 24), hull(Manifold.cylinder(2.9, 3.5, 6.5, 32).translate((0, 0, 6.4)), Manifold.cylinder(30, 6.5, 6.5, 32).translate((0, 0, 9.3))))]
+    neck, body = [m.rotate((0, 90, 0)) for m in (Manifold.cylinder(9.4, 3.5, 3.5, 24), hull(Manifold.cylinder(2.9, 3.5, BONE_REACH, 32).translate((0, 0, 6.4)), Manifold.cylinder(30, BONE_REACH, BONE_REACH, 32).translate((0, 0, 9.3))))]
     limits, out = side_limits(), []
     tilt = lambda a: max(0, float(np.interp(abs(a), range(0, 101, 10), limits)))
     at = lambda m, a, t: m.rotate((0, 0, t)).rotate((0, -a, 0))

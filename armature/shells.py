@@ -85,7 +85,8 @@ def shin(m):
     # behind the kneecap the wall runs on to the foot of the front plug's web, sloped so it prints
     m += Manifold.hull_points(np.array([(x, y, z) for x in (-2.4, 2.4) for y, z in ((-9.6, TOP + .3), (-5.2, TOP + .3), (-.8, 9.7), (-.8, 10.4), (-9.6, 10.4))], float))
     f, b = split(m, MID)
-    b ^= box(-60, 60, -90, 3, -60, 60)         # beside the knee's opening the back would taper to points; this leaves feet to print on
+    # the rims taper to points round the knee's opening; cut them back to where there is enough to stand on
+    f, b = f ^ box(-60, 60, -90, 5.2, -60, 60), b ^ box(-60, 60, -90, 3, -60, 60)
     (pf, wf), (pb, wb) = plug(0, LEG_PORTS[0][1], TOP + .3, BED + .2, -1), plug(0, LEG_PORTS[1][1], BED - .3, TOP - .2, -1)
     return Shell(f + pf, wf + brim(f, -1)), Shell(b + pb, wb + brim(b, -1))
 
