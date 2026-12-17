@@ -1,0 +1,174 @@
+"""Does everything still move, seat and print? These run for every armor set in armature/sets, so a new set is covered as it is added.
+
+Tolerances are overlap volumes in mm3. A failure names the pose: look there first.
+"""
+import pytest
+
+from armature import catalog, connectors, joint, sets
+from armature import skeleton as K
+from armature.fit import Figure, bone, overlap, printability, squeeze, tilt_limit, tip_gaps
+from armature.joint import ball_end, cup_end
+from armature.reach import KNEE_BACK
+
+CLEAR = 0.3            # surfaces brushing; nothing you could feel
+BRUSH = 1.5            # touching at the very end of a range
+RIBS = 3.0             # crush ribs biting on purpose
+
+FIGURES = {s.key: Figure(s) for s in sets.all_sets()}
+
+
+@pytest.fixture(params=FIGURES, scope="module")
+def fig(request):
+    return FIGURES[request.param]
+
+
+def ends(kind):
+    return [pytest.param(FIGURES[s.key], e, id=e.key) for s in sets.all_sets() for e in s.ends if e.kind == kind]
+
+
+# ---------------------------------------------------------------- bare skeleton
+
+
+@pytest.mark.parametrize("raised", [0, 10, 45, 90, 135, 180])
+def test_shoulder_is_free(raised):
+    at = (K.CHEST_W / 2 + K.NECK_STEM, K.SHOULDER_Y, 0)
+    for forward in (0, 45, 90, 180, 270):
+        arm = bone("upper_arm").rotate((0, 90, 0)).rotate((0, 0, raised)).rotate((-forward, 0, 0)).translate(at)
+        assert overlap(arm, bone("chest")) < squeeze() + CLEAR, f"forward {forward}"
+
+
+@pytest.mark.parametrize("out", [0, 45, 90])
+def test_hip_is_free(out):
+    for kicked in (-90, 0, 90, 135):
+        leg = bone("thigh").rotate((0, 90, 0)).rotate((0, 0, out)).rotate((-kicked, 0, 0)).translate((K.HIP_X, 0, 0))
+        assert overlap(leg, bone("pelvis")) < squeeze() + CLEAR, f"kicked {kicked}"
+
+
+def waist(turn, lift):
+    chest = bone("chest").translate((0, 0, -K.BORE_Z)).rotate((0, turn, 0)).translate((0, lift, K.BORE_Z))
+    return overlap(chest, bone("pelvis").translate((0, -K.WAIST_Y, K.BORE_Z - K.POST_Z)))
+
+
+def test_waist_clicks_locks_and_releases():
+    assert all(waist(a, 0) < CLEAR for a in range(0, K.WAIST_MAX + 1, 15)), "binds while turning"
+    assert all(waist(a, 1) > 3 for a in range(0, K.WAIST_MAX + 1, 15)), "chest lifts off while in use"
+    assert all(waist(90, d) < CLEAR for d in (0, 1, 2, 5, 10, 14)), "can't be taken apart at a quarter turn"
+
+
+def test_wrist_clicks_and_holds():
+    forearm, hand = bone("forearm").translate((0, K.FOREARM, 0)), K.wrist_shaft()
+    at = lambda turn, out: overlap(forearm, hand.rotate((0, turn, 0)).translate((0, -out, 0)))
+    assert all(at(a, 0) < .05 for a in range(0, 360, 30)), "bumps miss their dimples"
+    assert at(15, 0) > .1, "no click between stops"
+    assert at(0, 1) > .3, "pulls straight out"
+
+
+# ---------------------------------------------------------------- armor
+
+
+def test_shells_seat_on_their_bones(fig):
+    for site, name in (("chest", "chest"), ("chest_back", "chest"), ("pelvis", "pelvis"), ("thigh", "thigh"), ("shin", "shin"), ("forearm", "forearm"), ("upper_arm", "upper_arm")):
+        assert overlap(fig.armor.on(site), bone(name)) < RIBS, site
+
+
+def test_shells_do_not_overlap_each_other(fig):
+    for site, parts in fig.armor.worn.items():
+        shells = [p for p in parts if p.color == "armor"]
+        for a, b in zip(shells, shells[1:]):
+            assert overlap(a.solid, b.solid) < .01, f"{a.name} and {b.name}"
+    assert overlap(fig.armor.on("chest"), fig.armor.on("chest_back")) < .01
+
+
+def test_plugs_never_meet(fig):
+    part = {p.name: p.solid for p in fig.armor.parts()}
+    for name, ports in (("chest", K.CHEST_PORTS), ("pelvis", K.PELVIS_PORTS)):
+        gaps = tip_gaps(part[f"{name}_front"], part[f"{name}_back"], ports)
+        assert len(gaps) == len(ports) and min(gaps) > 1.0, f"{name}: {gaps}"
+    for name in ("thigh", "shin"):
+        assert not tip_gaps(part[f"{name}_front"], part[f"{name}_back"], K.LEG_PORTS), f"two {name} plugs share a hole"
+
+
+@pytest.mark.parametrize("raised", [0, 15, 30, 45, 60, 75, 90, 100, 135, 180])
+def test_arm_swings_past_the_torso(fig, raised):
+    for forward in range(0, 360, 45):
+        assert fig.arm(raised, forward, padded=False) < CLEAR, f"bare arm, forward {forward}"
+        if raised <= fig.armor.limits["arm_raise"]:
+            assert fig.arm(raised, forward, padded=True) < CLEAR, f"with its pad, forward {forward}"
+
+
+@pytest.mark.parametrize("out", [0, 45, 90])
+def test_leg_kicks_past_the_hips_and_torso(fig, out):
+    for kicked in (-60, -30, 0, 30, 60, 90, 100, 120):
+        hips, torso = fig.leg(out, kicked)
+        assert hips < CLEAR, f"hips, kicked {kicked}"
+        assert kicked > 100 or torso < CLEAR, f"torso, kicked {kicked}"
+
+
+def test_legs_clear_each_other(fig):
+    for m in (fig.thigh, fig.shin):
+        assert overlap(m.translate((K.HIP_X, 0, 0)), m.mirror((1, 0, 0)).translate((-K.HIP_X, 0, 0))) < CLEAR
+
+
+@pytest.mark.parametrize("turn", [0, 30, K.WAIST_MAX])
+def test_waist_turns_over_the_hips(fig, turn):
+    assert overlap(fig.torso_over_hips(turn), fig.hips) < CLEAR
+
+
+@pytest.mark.parametrize("bend", [-KNEE_BACK, 0, 30, 60, 90])
+def test_knee_bends(fig, bend):
+    for twist in (0, 30):
+        assert fig.knee(bend, twist) < CLEAR, f"twist {twist}"
+
+
+@pytest.mark.parametrize("fig,foot", ends("foot"))
+def test_ankle_moves(fig, foot):
+    roll = fig.armor.limits["ankle_roll"]
+    for pitch, r in ((-27, 0), (-15, 0), (0, 0), (15, 0), (27, 0), (0, -roll), (0, roll)):
+        assert fig.ankle(foot, pitch, r) < BRUSH, f"pitch {pitch}, roll {r}"
+
+
+@pytest.mark.parametrize("fig,arm", ends("fore"))
+def test_cannon_shrouds_the_elbow_without_blocking_it(fig, arm):
+    elbow_moves(fig, arm.solid(), arm.bend_back)
+    adapter = connectors.elbow_adapter()
+    assert overlap(adapter, arm.solid()) < CLEAR, "adapter doesn't seat"
+    assert overlap(adapter.translate((0, 1, 0)), arm.solid()) > 1, "adapter isn't held in"
+
+
+def test_sleeve_shrouds_the_elbow_without_blocking_it(fig):
+    elbow_moves(fig, fig.armor.on("forearm"), 25)
+
+
+def elbow_moves(fig, forearm, back):
+    for bend in (-back, 0, 20, 45, 75, 90):
+        for twist in (0, 45, 90):
+            for side in (-1, 0, 1):
+                assert fig.elbow(forearm, bend, twist, side * tilt_limit(bend), padded=False) < CLEAR, f"bend {bend}, twist {twist}, tilt {side}"
+        assert fig.elbow(forearm, bend, 90, 0, padded=True) < CLEAR, f"with its pad, bend {bend}"
+
+
+@pytest.mark.parametrize("fig,head", ends("head"))
+def test_head_looks_around(fig, head):
+    low, high = head.nod
+    for pose in [dict(nod=a) for a in (low, -15, 0, 15, high)] + [dict(turn=a) for a in (45, 90, 180)] + [dict(tilt=a) for a in (-20, 20)] + [dict(nod=15, turn=45)]:
+        assert fig.head(head, **pose) < BRUSH, pose
+
+
+# ---------------------------------------------------------------- printing
+
+PRINTS = catalog.printables()
+
+
+@pytest.mark.parametrize("name", PRINTS)
+def test_prints_without_slicer_supports(name):
+    floating, islands = printability(PRINTS[name])
+    assert not floating, f"{floating} pieces hang above the bed"
+    assert not islands, f"something starts in mid-air at {islands} mm"
+
+
+def test_joint_grip_is_the_proven_one():
+    """The rev 3 cup releases the ball at about 1.3 mm of opening per jaw. Print a coupon before changing this on purpose."""
+    assert joint.SQUEEZE == .15 and joint.BALL_D == 12.0
+    assert 20 < squeeze() < 24
+    ball, cup = ball_end(20), cup_end(14)
+    assert overlap(ball.translate((3, 0, 0)), cup) > 5, "nothing holds the ball in"

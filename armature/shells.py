@@ -82,6 +82,8 @@ def shin(m):
     length = LEG
     m -= box(-5.3, 5.3, -60, 0, BED - .3, TOP + .3) + rod_y(9.6, -5, 40) + Manifold.cylinder(4.4, 5.2, 9.6, 64).rotate((-90, 0, 0)).translate((0, -9.4, 0)) + elbow_sweep().mirror((0, 0, 1))
     m -= Manifold.sphere(11.2, 64).translate((0, -length, 0)) + rod_y(10.9, -length - 20, -length)
+    # behind the kneecap the wall runs on to the foot of the front plug's web, sloped so it prints
+    m += Manifold.hull_points(np.array([(x, y, z) for x in (-2.4, 2.4) for y, z in ((-9.6, TOP + .3), (-5.2, TOP + .3), (-.8, 9.7), (-.8, 10.4), (-9.6, 10.4))], float))
     f, b = split(m, MID)
     b ^= box(-60, 60, -90, 3, -60, 60)         # beside the knee's opening the back would taper to points; this leaves feet to print on
     (pf, wf), (pb, wb) = plug(0, LEG_PORTS[0][1], TOP + .3, BED + .2, -1), plug(0, LEG_PORTS[1][1], BED - .3, TOP - .2, -1)
