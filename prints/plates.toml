@@ -10,6 +10,10 @@ parts = ["coupons/joint_ball", "coupons/joint_cup"]
 about = "One thigh with its armor: plug grip and snap-off webs"
 parts = ["skeleton/thigh", "hero/thigh_front_left", "hero/thigh_back_left"]
 
+[ring_test]
+about = "An arm cannon that comes apart: rings on a forearm bone, a muzzle that clicks and a drill that spins"
+parts = ["skeleton/forearm", "connectors/wrist_adapter", "connectors/spinner_adapter", "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle", "rings/drill"]
+
 # ---- shared by every set
 [skeleton]
 about = "All bones, fists, and the cup for an arm cannon"

@@ -1,7 +1,7 @@
 """Everything that can be printed, as {"folder/name": solid lying on the bed}."""
 from functools import lru_cache
 
-from . import connectors, joint, sets
+from . import connectors, joint, rings, sets
 from .hands import HANDS
 from .parts import End, Part
 from .reach import elbow_sweep
@@ -23,11 +23,15 @@ def printables():
         for p in s.parts():
             if p.printable:
                 out |= {f"{s.key}/{n}": m for n, m in p.prints().items()}
+    for end in rings.arms():
+        for p in end.parts:
+            out |= {f"rings/{n}": m for n, m in p.prints().items()}
     ball, cup = joint.coupons()
     return out | {
         "coupons/joint_ball": ball, "coupons/joint_cup": cup,
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),
+        "connectors/spinner_adapter": connectors.spinner_adapter(),
         "connectors/elbow_adapter": connectors.elbow_adapter(), "connectors/armor_peg": rod(PEG_D / 2, (0, 0, 0), "z", 6)}
 
 

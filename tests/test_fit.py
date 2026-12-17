@@ -4,7 +4,7 @@ Tolerances are overlap volumes in mm3. A failure names the pose: look there firs
 """
 import pytest
 
-from armature import catalog, connectors, joint, sets
+from armature import catalog, connectors, joint, rings, sets
 from armature import skeleton as K
 from armature.fit import Figure, bone, overlap, printability, squeeze, tilt_limit, tip_gaps
 from armature.joint import ball_end, cup_end
@@ -137,6 +137,33 @@ def test_cannon_shrouds_the_elbow_without_blocking_it(fig, arm):
 
 def test_sleeve_shrouds_the_elbow_without_blocking_it(fig):
     elbow_moves(fig, fig.armor.on("forearm"), 25)
+
+
+# ---------------------------------------------------------------- arms built from rings
+
+
+@pytest.mark.parametrize("arm", rings.arms(), ids=lambda e: e.key)
+def test_stack_fits_its_bone(fig, arm):
+    forearm = bone("forearm")
+    *stack, front = arm.parts
+    for p in stack:
+        bite = overlap(p.solid, forearm)
+        for out in (0, 3, 8, 15, 25):
+            assert overlap(p.solid.translate((0, -out, 0)), forearm) < max(RIBS, bite + CLEAR), f"{p.name} jams {out} mm from home"
+    assert overlap(stack[0].solid.translate((0, 1, 0)), forearm) > overlap(stack[0].solid, forearm) + .5, "nothing stops the stack sliding up"
+    for a, b in zip(arm.parts, arm.parts[1:]):
+        assert overlap(a.solid, b.solid) < .01, f"{a.name} and {b.name}"
+    assert overlap(front.solid, forearm) < .01
+    adapter = arm.hidden[1].solid
+    assert .3 < overlap(adapter, front.solid) < RIBS, "the adapter doesn't grip"
+    assert overlap(adapter, forearm) < .05
+    elbow_moves(fig, arm.solid(), arm.bend_back)
+
+
+def test_spinner_turns_freely_and_holds():
+    forearm, shaft = bone("forearm").translate((0, K.FOREARM, 0)), connectors.spinner_adapter()
+    assert max(overlap(forearm, shaft.rotate((0, a, 0))) for a in range(0, 360, 5)) < .01, "catches while turning"
+    assert overlap(forearm, shaft.translate((0, -1, 0))) > .1, "falls out"
 
 
 def elbow_moves(fig, forearm, back):

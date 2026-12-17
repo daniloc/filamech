@@ -30,6 +30,7 @@ Print `joint_test` first, then `plug_test`. Between them they try the snap joint
 | `armature/fit.py`, `tests/` | Poses the figure and measures what touches |
 | `prints/` | Plates and printer settings |
 | `viewer/` | The viewer page. `parts.js` next to it is generated |
+| `armature/rings.py` | Arms that come apart: rings on the forearm bone, held by a muzzle |
 | `forge/` | The cannon forge: drag an arm cannon into shape in the browser and save an STL |
 | `docs/SYSTEM.md` | The connector rules, for making parts in any CAD program |
 | `docs/STATUS.md` | What has really been printed, and what is still a guess |

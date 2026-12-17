@@ -33,6 +33,7 @@ WAIST_CLICKS, WAIST_MAX = 24, 60      # 15 degree clicks; it unlocks only at 90
 # Wrist: a split shaft on the hand, in a recess in the forearm ringed with dimples.
 SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, 0.15, 2.9
 SHAFT_BUMP_Y, SHAFT_BUMP_H, SHAFT_BUMP_W = 12.0, 0.55, 1.4
+SPIN_BUMP_H = 0.33                    # stays inside the groove, under its rim
 WRIST_GROOVE, WRIST_DIMPLE, WRIST_CLICKS = 0.20, 0.45, 12
 ANKLE_H = 20.0
 FOOT_BED, HEAD_BED = -9.0, -11.0      # how far feet and heads reach below their joint, on the print bed
@@ -126,12 +127,12 @@ def waist_socket():
     return s.translate((0, 0, BORE_Z))
 
 
-def wrist_shaft():
-    """Split shaft up the y axis from y = 0, with a bump on each leg."""
+def wrist_shaft(bump=SHAFT_BUMP_H):
+    """Split shaft up the y axis from y = 0, with a bump on each leg. SPIN_BUMP_H clears the dimples' edges, so it turns freely."""
     r = SHAFT_D / 2
     s = rod(r, (0, -4, 0), "y", SHAFT_LEN + 3.2, 48) + Manifold.cylinder(.8, r, r - .7, 48).rotate((-90, 0, 0)).translate((0, SHAFT_LEN - .8, 0))
-    rb = cap_radius(SHAFT_BUMP_W, SHAFT_BUMP_H)
-    s += union(Manifold.sphere(rb, 24).translate((k * (r + SHAFT_BUMP_H - rb), SHAFT_BUMP_Y, 0)) for k in (1, -1))
+    rb = cap_radius(SHAFT_BUMP_W, bump)
+    s += union(Manifold.sphere(rb, 24).translate((k * (r + bump - rb), SHAFT_BUMP_Y, 0)) for k in (1, -1))
     return (s - box(-.8, .8, 2, 30, -9, 9)) ^ box(-9, 9, -4, 30, -SHAFT_FLAT, 9)
 
 

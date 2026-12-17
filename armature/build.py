@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import catalog, connectors, joint, reach, sets
+from . import catalog, connectors, joint, reach, rings, sets
 from . import skeleton as K
 from .parts import SITES, TURN
 from .solids import write_stl
@@ -66,6 +66,7 @@ def viewer_data():
             ends[e.kind][e.key] = _end(e, s.key)
         armor[s.key] = {"label": s.label, "limits": s.limits, "ends": {k: s.end(k).key for k in ("head", "fore", "foot")},
                         "worn": {site: _pieces(parts, TURN.get(site, (0, 0, 0))) for site, parts in s.worn.items()}}
+    ends["fore"] |= {e.key: _end(e) for e in rings.arms()}
     return {
         "bones": {k: {"label": label, "ports": ports, "n": n, "side": front, **_pack(make())} for k, (label, make, ports, n, front) in K.BONES.items()},
         "sites": SITES, "sets": armor, "ends": ends, "limits": reach.side_limits(),

@@ -12,6 +12,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 | Plugs and snap-off webs | Modelled | Unknown: how cleanly PETG webs come away. `plug_test` answers it |
 | Press-in trim, face snap, visor | Modelled | Grip is set by 0.3 mm ribs and a 0.3 mm bump |
 | Both armor sets | Modelled | |
+| Ring arms: Brick, drill, both wrist adapters | Modelled | `ring_test` answers: do the rings stay put, does the muzzle click and hold, does the drill spin? |
 | Cannon forge | Modelled | Presets, 40 random cannons and 42 hard-pulled edits pass the tests; none printed |
 | Hero shoulder pads | Stand-in | No printable plug yet; the Sleek pads have one |
 
@@ -25,6 +26,9 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 | Plugs loose or tight | `RIB` in `plugs.py` |
 | Webs won't come off | `TOOTH` or `AIR` in `plugs.py` |
 | Trim loose or tight | `PLUG_FIT` in `shells.py` |
+| Rings loose or tight on the bone | `RIB` in `rings.py` |
+| Muzzle falls off its adapter | `ADAPT_RIB` in `connectors.py` |
+| Drill pulls out or won't spin | `SPIN_BUMP_H` in `skeleton.py` |
 | Face falls out | `SNAP` in `sets/hero_head.py` |
 
 ## Decisions worth remembering
@@ -33,7 +37,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 - **Cup jaws are never rounded at the lip.** Rounding them cut away the part that holds the ball.
 - **Everything that bends, bends along its layers.** That decides how each part lies on the bed.
 - **The armor is the foot and the head.** There are no bones for them.
-- **A cannon replaces the forearm**, not the hand.
+- **A cannon replaces the forearm**, not the hand. A ring arm does it by covering the forearm bone: rings in place of the gauntlet, a muzzle in the wrist socket.
 - **One plug per shell where there are holes to spare.** Two plugs in a hole once stopped 0.3 mm apart. Where they must share, the gap is 1.2.
 - **Supports are part of the model**, so a beginner never has to set them up.
 - **Simple beats clever.** The hinge, the threaded pad and the plug elbow in `archive/` all worked and were all too much.

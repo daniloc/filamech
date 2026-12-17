@@ -9,7 +9,7 @@ All dimensions are millimetres, for PETG from a 0.4 mm nozzle at 0.20 mm layers 
 | Ball | The body side of every posable joint: chest, pelvis, and the lower end of each limb bone | 12 ball, 5 neck, 10 from ball centre to the body |
 | Cup | The limb side. Snaps over a ball | 15.6 wide, 10.1 thick, 0.15 squeeze per side, wraps the ball to 58 degrees from the neck |
 | Wrist shaft | Any hand, tool or weapon to a forearm | 6.5 round, 15 long, flat 2.9 below its axis, clicks every 30 degrees |
-| Wrist adapter | A wrist shaft that presses into a pocket in any other print | Pocket 8.16 x 5.96 x 10.5 deep |
+| Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 8.16 x 5.96 x 10.5 deep |
 | Elbow adapter | A cup that clicks for good into a pocket in any other print, making it a forearm | Pocket 10.24 x 10.34 x 17.5 deep, with a ridge groove |
 | Armor port | Shells to bones | 5 hole, 4.8 peg. Chest: three, at 9.5 either side and 35 above the waist, and one in the middle at 29. Pelvis: one, in the centre, so a belt must also wrap the pelvis sides to stop it turning. Thigh: two, running front to back while the cup's open face points outward |
 | Waist post | Pelvis to chest, twist-lock | 10 post, 14 long, 15 degree clicks |
@@ -29,6 +29,16 @@ A forearm is whatever snaps onto the elbow ball. The buster is one: it replaces 
 Add the wrist recess from `forearm.stl` only if you want it to take hands.
 
 To hide the elbow, wrap it in a shroud: leave a round space 9.6 in radius around the cup, then subtract `elbow_sweep_cutter.stl`, which is every position the upper arm can take. The elbow keeps its full forward bend, tilt and twist, and stops 25 degrees back from straight. Keep upper arm armor at least 14 from the elbow ball. The busters and gauntlets in both sets do this. The gauntlet slides up the forearm from the wrist before the hand goes in.
+
+## Making an arm from rings
+
+The standard forearm bone is the spindle. Rings slide up it from the wrist, and whatever is in the wrist socket keeps them on, so each piece can be its own color or material. Measured down from the elbow ball:
+
+1. **Elbow ring:** from 7 above the ball to at least 21.5 below. Cut it like any elbow shroud, with its floor 4.3 below the ball, where it stops against the cup.
+2. **Rings:** anything that fits between there and 35.2. The hole is 13.5 x 11 with 1.7 corner rounds, right through. Add 0.35 crush ribs where the bone is full width, below 19.
+3. **Muzzle:** anything, starting at 35.5. Subtract `wrist_pocket_cutter.stl` and press in `wrist_adapter.stl` to click round in 30 degree steps, or `spinner_adapter.stl` to spin freely.
+
+`armature/rings.py` does all of this to any solid shape: `elbow_ring()`, `ring()` and `muzzle()`. Its Brick and drill are the examples.
 
 ## Making chest and back armor
 

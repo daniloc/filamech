@@ -1,17 +1,23 @@
 """Adapters and cutters that turn any other print into a hand or a forearm. See docs/SYSTEM.md."""
 from .joint import BED, BONE_W, TOP, cup_end
-from .skeleton import SHAFT_FLAT, up, wrist_shaft
-from .solids import box, chamfered, prism
+from .skeleton import SHAFT_BUMP_H, SHAFT_FLAT, SPIN_BUMP_H, up, wrist_shaft
+from .solids import box, chamfered, prism, rod, union
 
-ADAPT_W, ADAPT_LEN, ADAPT_FIT = 8.0, 10.0, 0.08
+ADAPT_W, ADAPT_LEN, ADAPT_FIT, ADAPT_RIB = 8.0, 10.0, 0.08, 0.22
 TONGUE_Y0, TONGUE_LEN, TONGUE_FIT, RIDGE = 11.3, 17.0, 0.12, 0.5
 
 
-def wrist_adapter():
-    """Wrist shaft with a flat tongue that presses into a pocket in any other print."""
+def wrist_adapter(bump=SHAFT_BUMP_H):
+    """Wrist shaft with a flat tongue that presses into a pocket in any other print. Ribs down its sides make it bite."""
     f = SHAFT_FLAT
-    tongue = chamfered(-ADAPT_W / 2, ADAPT_W / 2, -ADAPT_LEN, .5, -f, f, .8)
-    return wrist_shaft() - box(-9, 9, -9, 0, -9, 9) + tongue
+    tongue = chamfered(-ADAPT_W / 2, ADAPT_W / 2, -ADAPT_LEN, 0, -f, f, .8)          # stops level with the wrist, so the print sits flush
+    tongue += union(rod(ADAPT_RIB, (k * ADAPT_W / 2, 1 - ADAPT_LEN, z), "y", ADAPT_LEN - 1.5, 12) for k in (1, -1) for z in (-1.2, 1.2))
+    return wrist_shaft(bump) - box(-9, 9, -9, -1, -9, 9) - box(-9, 9, -9, 0, f, 9) + tongue
+
+
+def spinner_adapter():
+    """The same, for something that should spin freely, such as a drill."""
+    return wrist_adapter(SPIN_BUMP_H)
 
 
 def wrist_pocket():
