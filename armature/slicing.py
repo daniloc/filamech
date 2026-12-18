@@ -10,6 +10,7 @@ from pathlib import Path
 from .build import ROOT, STL
 
 STUDIO = Path(os.environ.get("BAMBU_STUDIO", "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"))
+FILAMENTS = {"petg": "filament_petg_hf.json", "pla": "filament_pla_basic.json"}
 PROFILES, PLATES = ROOT / "prints" / "profiles", ROOT / "out" / "plates"
 
 
@@ -37,7 +38,7 @@ def cut(name, plate):
     with tempfile.TemporaryDirectory() as tmp:
         run = subprocess.run(
             [STUDIO, "--datadir", tmp, "--load-settings", f"{PROFILES / 'machine_a1_0.4.json'};{PROFILES / 'process_{:.2f}.json'.format(plate.get('layer', .2))}",
-             "--load-filaments", PROFILES / "filament_petg_hf.json", "--curr-bed-type", "Textured PEI Plate", "--orient", "0", "--arrange", "1",
+             "--load-filaments", PROFILES / FILAMENTS[plate.get("filament", "petg")], "--curr-bed-type", "Textured PEI Plate", "--orient", "0", "--arrange", "1",
              "--slice", "0", "--export-3mf", f"{name}.3mf", "--outputdir", tmp, *files(plate)],
             cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         made = Path(tmp) / f"{name}.3mf"
