@@ -18,15 +18,6 @@ about = "The same three bones in PLA, to see how the joints take it"
 filament = "pla"
 parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
 
-[grip_test]
-about = "PETG: two stiffer cups for the ball you have. One groove: thicker jaws. Two grooves: thicker jaws and bigger bumps"
-parts = ["coupons/grip_cup_1", "coupons/grip_cup_2"]
-
-[grip_test_pla]
-about = "The same two cups in PLA, with a ball to try them on"
-filament = "pla"
-parts = ["coupons/grip_cup_1", "coupons/grip_cup_2", "coupons/joint_ball"]
-
 [small_armor]
 about = "PLA, light walls: both thigh shells with the seam lip, and the Brick cannon with its twist-lock muzzle"
 filament = "pla"
@@ -41,6 +32,13 @@ parts = ["skeleton/thigh", "hero/thigh_front_left", "hero/thigh_back_left"]
 [ring_test]
 about = "An arm cannon that comes apart: rings on a forearm bone, a muzzle that clicks and a drill that spins"
 parts = ["skeleton/forearm", "connectors/wrist_adapter", "connectors/spinner_adapter", "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle", "rings/drill"]
+
+# ---- a whole figure in two plates: bones first, so there is something to pose while the armor prints
+[figure_bones]
+about = "Every bone, both fists and the reactor, in PLA"
+filament = "pla"
+parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
+         "hands/fist_left", "hands/fist_right", "extras/reactor"]
 
 # ---- shared by every set
 [skeleton]

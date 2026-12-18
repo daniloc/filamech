@@ -13,7 +13,7 @@ from .solids import box, hull, rect, rounded, union
 BALL_D = 12.0
 SQUEEZE = real(0.30)  # cup is this much smaller than the ball, per side. More = stiffer joint.
 MOUTH = 58            # the cup wraps the ball to this angle from the neck. Less = harder to pop out, less tilt.
-JAW, TAPER = 1.8, 0.5 # shell wall at the sides; the outside sits this far back, so the tips are thinner
+JAW, TAPER = real(1.47), 0.5 # shell wall at the sides; the outside sits this far back, so the tips are thinner
 SLOT_W, SLOT_BACK = 2.5, 11.0   # slot that lets the jaws spread. Longer = easier to snap on.
 NECK, NECK_ROUND = 5.0, 1.0
 CHANNEL, FLARE = 3.2, 0.25      # half width of the opening the neck folds into, and how fast it widens
@@ -24,7 +24,7 @@ BONE_W = 10.0
 TEXTURE = True
 DIMPLE_RINGS = round(pi * BALL_D / 2 * S / 2.1)      # rings of dimples from pole to pole, about 2.1 mm apart: a smaller ball carries fewer
 DIMPLE_W, DIMPLE_H = real(1.8), real(0.42)
-BUMP_W, BUMP_H = real(1.2), real(0.36)   # shallower than the dimple, so a seated joint grips like a smooth one
+BUMP_W, BUMP_H = real(1.5), real(0.40)   # shallower than the dimple, so a seated joint grips like a smooth one
 ROLL = 0.0            # turns the dimple pattern about the neck
 # Two bumps per jaw, as (x, y, z) on the ball's surface, in the thick middle of the jaw.
 # Each sits over a dimple of the middle ring when the joint is straight.
@@ -124,17 +124,3 @@ def coupons():
     return ball_end(31) - hole.translate((25, 0, 0)), cup_end(34) - hole.translate((-28, 0, 0))
 
 
-
-def grip_cups():
-    """Two stiffer cups for the same ball, to find more grip: {marks on the handle: cup}.
-    One groove: thicker jaws. Two grooves: thicker jaws and bigger bumps, for more click."""
-    global JAW, RO, BUMP_H, BUMP_W
-    keep, out = (JAW, RO, BUMP_H, BUMP_W), {}
-    try:
-        for marks, jaw, bump, wide in ((1, real(1.47), BUMP_H, BUMP_W), (2, real(1.47), real(.40), real(1.5))):
-            JAW, RO, BUMP_H, BUMP_W = jaw, R + jaw, bump, wide
-            cup = cup_end(34)
-            out[marks] = cup - union(box(-30 + 3 * i, -28.8 + 3 * i, -9, 9, TOP - real(.6), 9) for i in range(marks))
-    finally:
-        JAW, RO, BUMP_H, BUMP_W = keep
-    return out

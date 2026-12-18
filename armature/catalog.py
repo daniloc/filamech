@@ -30,7 +30,6 @@ def printables():
     ball, cup = joint.coupons()
     out |= {
         "coupons/joint_ball": ball, "coupons/joint_cup": cup,
-        **{f"coupons/grip_cup_{n}": m for n, m in joint.grip_cups().items()},
         "extras/reactor": reactor(),
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),

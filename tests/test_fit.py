@@ -216,9 +216,9 @@ def test_prints_without_slicer_supports(name):
 
 
 def test_joint_grip_is_the_proven_one():
-    """An 8 mm ball. Squeeze 0.25 mm a side printed and worked (the two-groove coupon); 0.30 with deeper clicks is the next try.
-    Print a coupon before changing this on purpose."""
-    assert joint.SQUEEZE == real(.30) and joint.BALL_D * S == 8.0
+    """An 8 mm ball squeezed 0.30 mm a side by jaws 1.47 mm thick, with 0.40 mm bumps: the two-groove cup of 2026-12-18,
+    which worked in PLA and PETG. Print a coupon before changing this on purpose."""
+    assert (joint.SQUEEZE, joint.JAW, joint.BUMP_H) == (real(.30), real(1.47), real(.40)) and joint.BALL_D * S == 8.0
     ball, cup = ball_end(20), cup_end(14)
     assert 60 < overlap(ball, cup) < 80
     assert overlap(ball.translate((3, 0, 0)), cup) > 5, "nothing holds the ball in"
