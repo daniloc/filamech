@@ -27,8 +27,9 @@ def printables():
         for p in end.parts:
             out |= {f"rings/{n}": m for n, m in p.prints().items()}
     ball, cup = joint.coupons()
+    small_ball, small_cup = joint.small_coupons()
     return out | {
-        "coupons/joint_ball": ball, "coupons/joint_cup": cup,
+        "coupons/joint_ball": ball, "coupons/joint_cup": cup, "coupons/small_joint_ball": small_ball, "coupons/small_joint_cup": small_cup,
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),
         "connectors/spinner_adapter": connectors.spinner_adapter(),

@@ -7,6 +7,10 @@
 about = "One ball and cup"
 parts = ["coupons/joint_ball", "coupons/joint_cup"]
 
+[small_joint_test]
+about = "The joint at two-thirds size: 8 mm ball, same dimples but fewer"
+parts = ["coupons/small_joint_ball", "coupons/small_joint_cup"]
+
 [plug_test]
 about = "One thigh with its armor: plug grip and snap-off webs"
 parts = ["skeleton/thigh", "hero/thigh_front_left", "hero/thigh_back_left"]

@@ -38,14 +38,14 @@ def cap_radius(w, h):
     return (w * w / 4 + h * h) / (2 * h)
 
 
-def dimple_dirs():
+def dimple_dirs(rings=DIMPLE_RINGS, roll=ROLL):
     """Unit vectors of the dimples: rings around the neck axis, alternate rings staggered."""
     out = []
-    for j in range(DIMPLE_RINGS + 1):
-        t = pi * j / DIMPLE_RINGS
-        m = max(1, round(pi * R * sin(t) / (pi * R / DIMPLE_RINGS)) * 2)
+    for j in range(rings + 1):
+        t = pi * j / rings
+        m = max(1, round(sin(t) * rings) * 2)
         for i in range(m):
-            a = 2 * pi * (i + (j % 2) / 2) / m + radians(ROLL)
+            a = 2 * pi * (i + (j % 2) / 2) / m + radians(roll)
             out.append((cos(t), sin(t) * cos(a), sin(t) * sin(a)))
     return out
 
@@ -121,3 +121,27 @@ def coupons():
     """The joint on two short handles, for testing a printer or filament: (ball, cup)."""
     hole = Manifold.cylinder(40, 1.65, 1.65, 32).translate((0, 0, -20))
     return ball_end(31) - hole.translate((25, 0, 0)), cup_end(34) - hole.translate((-28, 0, 0))
+
+
+def small_coupons(scale=2 / 3):
+    """The same joint shrunk, for finding out how small it can go: (ball, cup).
+    The shape shrinks. What the printer has to resolve doesn't: the squeeze, the dimples and the bumps stay
+    their real size, so a smaller ball simply carries fewer dimples."""
+    global RC
+    keep, RC = RC, R - SQUEEZE / scale
+    try:
+        ball, cup = ball_end(31, texture=False).scale(scale), cup_end(34, texture=False).scale(scale)
+    finally:
+        RC = keep
+    r, rc = R * scale, R * scale - SQUEEZE
+    dirs = [d for d in dimple_dirs(round(pi * r / 2.1), 0) if d[0] < .85]
+    rd, rb = cap_radius(DIMPLE_W, DIMPLE_H), cap_radius(BUMP_W, BUMP_H)
+    c = r - DIMPLE_H + rd
+    ball -= union(Manifold.sphere(rd, 24).translate((x * c, y * c, z * c)) for x, y, z in dirs)
+    # each bump goes over the dimple nearest to where the full-size joint has one, kept to the thick middle of the jaw
+    c = rc - BUMP_H + rb
+    thick = [d for d in dirs if abs(d[0]) < .2 and abs(d[2]) < .55]
+    for b in BUMPS:
+        x, y, z = max(thick, key=lambda d: sum(p * q for p, q in zip(d, b)))
+        cup += Manifold.sphere(rb, 20).translate((x * c, y * c, z * c))
+    return ball, cup
