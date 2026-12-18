@@ -79,3 +79,17 @@ about = "Everything in the trim color"
 layer = 0.12
 parts = ["hero/head_eyes", "hero/head_crest", "hero/chest_gem_and_vents", "hero/chest_thrusters", "hero/pelvis_trim",
          "hero/thigh_trim_left", "hero/thigh_trim_right", "hero/shin_trim x2"]
+
+# ---- one whole robot on two printers
+[night_bones]
+about = "Overnight, printer 1: every bone, fists and adapters"
+parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
+         "hands/fist_left", "hands/fist_right", "connectors/wrist_adapter", "connectors/spinner_adapter"]
+
+[night_armor]
+about = "Overnight, printer 2: all Sleek armor and the Brick ring cannon"
+filament = "pla"
+parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet x2",
+         "sleek/pelvis_front", "sleek/pelvis_back", "sleek/thigh_front_left", "sleek/thigh_front_right", "sleek/thigh_back_left", "sleek/thigh_back_right",
+         "sleek/shin_front x2", "sleek/shin_back x2", "sleek/boot_left", "sleek/boot_right",
+         "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle", "rings/drill"]
