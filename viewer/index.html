@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mech armature viewer</title>
-<meta name="claude:search" content="Interactive 3D viewer of a 3D-printable toy robot skeleton, about 225 mm tall with a helmet. Drag limbs to pose it, read the joint angles, show the 5 mm armor ports, install example armor shells or load your own STL onto a bone, or swap in different forearms and hands. A model-kit style poser and armor fitting tool.">
+<meta name="claude:search" content="Interactive 3D viewer of a 3D-printable toy robot skeleton, about 150 mm tall with a helmet. Drag limbs to pose it, read the joint angles, show the armor ports, install example armor shells or load your own STL onto a bone, or swap in different forearms and hands. A model-kit style poser and armor fitting tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -108,11 +108,11 @@ input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--line
         <label>Z mm<input type="number" id="nz" step="0.5" value="0"></label>
       </div>
     </div>
-    <p class="note" id="msg" role="status">Your STL lands in place if you model it around that bone's STL, in millimetres. Left and right pairs mirror.</p>
+    <p class="note" id="msg" role="status">Your STL lands in place if you model it around that bone's STL, at printed size. Left and right pairs mirror.</p>
   </section>
   <section aria-labelledby="h-view">
     <h2 id="h-view">View</h2>
-    <label class="check"><input type="checkbox" id="ports" checked>Show armor ports (5 mm)</label>
+    <label class="check"><input type="checkbox" id="ports" checked>Show armor ports (3.3 mm)</label>
     <label class="check"><input type="checkbox" id="reactor" checked>Reactor in the chest</label>
     <label class="check"><input type="checkbox" id="ghost">See through armor</label>
     <div class="slide"><label for="explode">Pull apart</label><input type="range" id="explode" min="0" max="30" value="0"><output id="explode-v">0 mm</output></div>
@@ -231,7 +231,7 @@ function setSite(k,mode){
 async function loadSTL(k,file){
   const name=SITES.find(s=>s[0]===k)[1].toLowerCase();
   try{
-    const g=new STLLoader().parse(await file.arrayBuffer()); if(!g.attributes.position?.count)throw 0;
+    const g=new STLLoader().parse(await file.arrayBuffer()); if(!g.attributes.position?.count)throw 0; g.scale(1/S,1/S,1/S);   // files are at printed size
     g.computeVertexNormals(); g.computeBoundingBox(); const z=g.boundingBox.getSize(V(0,0,0)),big=Math.max(z.x,z.y,z.z);
     custom[k]={g,n:[0,0,0],name:file.name}; setSite(k,'stl');
     $('msg').textContent=`${file.name} is on the ${name}: ${z.x.toFixed(0)} × ${z.y.toFixed(0)} × ${z.z.toFixed(0)} mm.`+(big>150||big<5?' That size looks wrong. Check that it was exported in millimetres.':'');
@@ -275,7 +275,7 @@ $('set').onchange=e=>useSet(e.target.value);
 for(const w in picked)for(const i in picked[w]){
   $(w+'-'+i).onchange=e=>setEnd(w,i,e.target.value);
   $(w+'file-'+i).onchange=async e=>{const f=e.target.files[0]; if(!f)return;
-    try{const g=new STLLoader().parse(await f.arrayBuffer()); if(!g.attributes.position?.count)throw 0; g.computeVertexNormals(); g.computeBoundingBox(); own[w][i]={g,name:f.name}; setEnd(w,i,'own');
+    try{const g=new STLLoader().parse(await f.arrayBuffer()); if(!g.attributes.position?.count)throw 0; g.scale(1/S,1/S,1/S); g.computeVertexNormals(); g.computeBoundingBox(); own[w][i]={g,name:f.name}; setEnd(w,i,'own');
       $('hmsg').textContent=`${f.name} is on the ${{L:'left ',R:'right ','':''}[i]}${{hand:'wrist',fore:'elbow',foot:'ankle',head:'neck'}[w]}. ${w==='head'?'It lines up if you modelled it around one of the heads in out/stl':w==='foot'?'It lines up if you modelled it around '+(i==='L'?'boot_left.stl':'boot_right.stl'):`It lines up if you modelled it around ${w==='hand'?'wrist_shaft':'elbow_adapter'}.stl`}, in millimetres.`;}
     catch{$('hmsg').textContent=`Couldn't read ${f.name}. Export it again as an STL and retry.`;}};
 }
@@ -313,17 +313,18 @@ const cam=new THREE.PerspectiveCamera(28,1,10,4000),orbit=new OrbitControls(cam,
 const hemi=new THREE.HemisphereLight(0xffffff,0x8394a0,1.5),key=new THREE.DirectionalLight(0xffffff,2.6),rim=new THREE.DirectionalLight(0xcfe2ff,.9);
 key.position.set(-150,330,260); key.target.position.set(0,90,0); key.castShadow=true; key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-190,right:190,top:190,bottom:-190,near:50,far:900}); key.shadow.normalBias=.5; key.shadow.radius=5; rim.position.set(200,160,-240); scene.add(hemi,key,key.target,rim);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.22})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
-// height rule, in mm
+// height rule, in printed mm: the scene is in design units, which print at S of their size
+const S=D.dims.S||2/3;
 const rule=new THREE.Group(),lineMat=new THREE.LineBasicMaterial(),pts=[]; let labels=[];
-for(let y=0;y<=230;y+=10)pts.push(-95,y,0,-95+(y%50?4:9),y,0); pts.push(-95,0,0,-95,230,0);
+for(let mm=0;mm<=150;mm+=10)pts.push(-95,mm/S,0,-95+(mm%50?4:9),mm/S,0); pts.push(-95,0,0,-95,150/S,0);
 const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); rule.add(new THREE.LineSegments(lg,lineMat)); scene.add(rule);
-function label(y){const c=document.createElement('canvas'); c.width=128;c.height=64; const x=c.getContext('2d'); x.font='500 38px "Barlow Condensed","Arial Narrow",sans-serif'; x.fillStyle=css('--muted'); x.textAlign='right'; x.textBaseline='middle'; x.fillText(y,120,34);
+function label(y){const c=document.createElement('canvas'); c.width=128;c.height=64; const x=c.getContext('2d'); x.font='500 38px "Barlow Condensed","Arial Narrow",sans-serif'; x.fillStyle=css('--muted'); x.textAlign='right'; x.textBaseline='middle'; x.fillText(y,120,34); y/=S;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false})); s.scale.set(22,11,1); s.position.set(-109,y,0); return s;}
 // the skeleton follows the page's light or dark theme until a color is picked
 let boneSet=false; const bones=()=>{mat.bone.color.set($('c3').value); mat.sel.color.set($('c3').value).lerp(new THREE.Color(css('--port')),.45); dirty=true;};
 function theme(){
   scene.background=new THREE.Color(css('--sheet')); mat.face.color.set(css('--part')); if(!boneSet)$('c3').value=css('--part'); bones(); mat.port.color.set(css('--port')); lineMat.color.set(css('--muted'));
-  labels.forEach(l=>rule.remove(l)); labels=[0,50,100,150,200].map(label); rule.add(...labels); dirty=true;
+  labels.forEach(l=>rule.remove(l)); labels=[0,50,100,150].map(label); rule.add(...labels); dirty=true;
 }
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme); document.fonts?.ready.then(theme);
 const VIEWS={Front:[0,0],Side:[90,0],Back:[180,0],'3/4':[28,12]};
@@ -335,7 +336,7 @@ $('ports').onchange=e=>{portMeshes.forEach(p=>p.visible=e.target.checked); syncA
 $('ghost').onchange=e=>{for(const m of [mat.armor,mat.trim]){m.transparent=e.target.checked; m.opacity=e.target.checked?.32:1; m.depthWrite=!e.target.checked; m.needsUpdate=true;} dirty=true};
 $('explode').oninput=e=>{const was=explode; explode=+e.target.value;
   // pull the camera back so the whole spread stays in frame
-  const y=orbit.target.y+(explode-was)*2.8,k=(1+explode*.027)/(1+was*.027),o=cam.position.clone().sub(orbit.target).multiplyScalar(k); orbit.target.y=y; cam.position.copy(orbit.target).add(o); orbit.update(); $('explode-v').textContent=explode+' mm'; update()};
+  const y=orbit.target.y+(explode-was)*2.8,k=(1+explode*.027)/(1+was*.027),o=cam.position.clone().sub(orbit.target).multiplyScalar(k); orbit.target.y=y; cam.position.copy(orbit.target).add(o); orbit.update(); $('explode-v').textContent=Math.round(explode*S)+' mm'; update()};
 const colors=()=>{mat.armor.color.set($('c1').value); mat.trim.color.set($('c2').value); dirty=true; }; $('c1').oninput=$('c2').oninput=()=>{colors();save()}; $('c3').oninput=()=>{boneSet=true;bones();save()};
 
 /* ---------- drag to pose ---------- */
