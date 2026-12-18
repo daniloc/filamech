@@ -13,6 +13,11 @@ parts = ["coupons/joint_ball", "coupons/joint_cup"]
 about = "PETG: a thigh, a forearm and a fist. The forearm's cup snaps onto the thigh's ball"
 parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
 
+[small_bones_pla]
+about = "The same three bones in PLA, to see how the joints take it"
+filament = "pla"
+parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
+
 [small_armor]
 about = "PLA, light walls: both thigh shells with the seam lip, and the Brick cannon with its twist-lock muzzle"
 filament = "pla"
