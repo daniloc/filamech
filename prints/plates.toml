@@ -11,6 +11,10 @@ parts = ["coupons/joint_ball", "coupons/joint_cup"]
 about = "The joint at two-thirds size: 8 mm ball, same dimples but fewer"
 parts = ["coupons/small_joint_ball", "coupons/small_joint_cup"]
 
+[small_squeeze_test]
+about = "Two tighter cups for the 8 mm ball: one groove is 0.20 squeeze, two grooves is 0.25"
+parts = ["coupons/small_joint_cup_020", "coupons/small_joint_cup_025"]
+
 [plug_test]
 about = "One thigh with its armor: plug grip and snap-off webs"
 parts = ["skeleton/thigh", "hero/thigh_front_left", "hero/thigh_back_left"]

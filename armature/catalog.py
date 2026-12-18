@@ -30,6 +30,7 @@ def printables():
     small_ball, small_cup = joint.small_coupons()
     return out | {
         "coupons/joint_ball": ball, "coupons/joint_cup": cup, "coupons/small_joint_ball": small_ball, "coupons/small_joint_cup": small_cup,
+        "coupons/small_joint_cup_020": joint.small_coupons(squeeze=.20, notches=1)[1], "coupons/small_joint_cup_025": joint.small_coupons(squeeze=.25, notches=2)[1],
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),
         "connectors/spinner_adapter": connectors.spinner_adapter(),

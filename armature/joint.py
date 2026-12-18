@@ -123,17 +123,17 @@ def coupons():
     return ball_end(31) - hole.translate((25, 0, 0)), cup_end(34) - hole.translate((-28, 0, 0))
 
 
-def small_coupons(scale=2 / 3):
+def small_coupons(scale=2 / 3, squeeze=SQUEEZE, notches=0):
     """The same joint shrunk, for finding out how small it can go: (ball, cup).
     The shape shrinks. What the printer has to resolve doesn't: the squeeze, the dimples and the bumps stay
-    their real size, so a smaller ball simply carries fewer dimples."""
+    their real size, so a smaller ball simply carries fewer dimples. notches: grooves across the cup's handle, to tell cups apart."""
     global RC
-    keep, RC = RC, R - SQUEEZE / scale
+    keep, RC = RC, R - squeeze / scale
     try:
         ball, cup = ball_end(31, texture=False).scale(scale), cup_end(34, texture=False).scale(scale)
     finally:
         RC = keep
-    r, rc = R * scale, R * scale - SQUEEZE
+    r, rc = R * scale, R * scale - squeeze
     dirs = [d for d in dimple_dirs(round(pi * r / 2.1), 0) if d[0] < .85]
     rd, rb = cap_radius(DIMPLE_W, DIMPLE_H), cap_radius(BUMP_W, BUMP_H)
     c = r - DIMPLE_H + rd
@@ -144,4 +144,6 @@ def small_coupons(scale=2 / 3):
     for b in BUMPS:
         x, y, z = max(thick, key=lambda d: sum(p * q for p, q in zip(d, b)))
         cup += Manifold.sphere(rb, 20).translate((x * c, y * c, z * c))
+    for i in range(notches):
+        cup -= box(-20 + 2 * i, -19.2 + 2 * i, -9, 9, TOP * scale - .6, 9)
     return ball, cup
