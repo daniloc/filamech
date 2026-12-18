@@ -52,7 +52,8 @@ ARM_PORTS, FOREARM_PORTS, LEG_PORTS = [(0, -19)], [(0, -14.9)], [(0, -18), (0, -
 GROOVE_W, GROOVE_D = real(.5), real(.3)
 RING_GAP = real(.6)                   # between a port and the ring round it
 CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
-FACET_DROP = real(.9)                 # the chest's front falls away this far at its flanks, in flat facets round a table
+FACET_A, FACET_B, FACET_D = real(1.4), real(2.0), real(.5)     # the field of facets on the chest's front: half width, half height and depth of each
+POKE_R = real(1.3)                    # a shaft from the reactor's seat out through the back, for a 2 mm hex key to push the reactor out
 REACTOR_AT, REACTOR_R, REACTOR_D, TABLE_R = (0, 20.3), real(2.7), real(1.5), real(2.7) + 1.4      # a round seat in the table, for an optional reactor
 REACTOR_FIT, REACTOR_RIB = real(.1), real(.12)
 
@@ -94,23 +95,34 @@ def _slope_frame(m):
 
 
 def facets():
-    """Cutter: turns the chest's front into a cut gem. A flat table stays round the reactor and down the middle;
-    from there flat facets fall away to the flanks. Nothing rises above the old surface, so armor still fits."""
-    e, d, w = .02, FACET_DROP, CHEST_W / 2
-    x1 = WAIST_HALF + (w - WAIST_HALF) * WEDGE_Y0 / WEDGE_Y1
-    top = [(0, 0, SOCKET_TOP + e), (0, WEDGE_Y0, SOCKET_TOP + e), (0, WEDGE_Y1, TOP + e)]
-    top += [_on_slope(TABLE_R * np.cos(t), TABLE_R * np.sin(t), e) for t in np.radians(range(0, 360, 30))]
-    for k in (1, -1):
-        top += [(k * WAIST_HALF, 0, SOCKET_TOP - d), (k * x1, WEDGE_Y0, SOCKET_TOP - d), (k * w, WEDGE_Y1, TOP + e)]
-    gem = Manifold.hull_points(np.array(top + [(x, y, -30) for x, y, _ in top], float))
-    return box(-30, 30, .3, WEDGE_Y1, 0, 30) - gem
+    """Cutter: a field of small facets over the chest's front face, as if it were cut from something very hard.
+    Each is a shallow diamond pit, so the ridges between them stay at the old surface and armor still fits.
+    A smooth border is left along the edges, and a smooth ring round the reactor."""
+    a, b, d, slope = FACET_A, FACET_B, FACET_D, atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0)
+    up = 1 + 1 / d
+    pit = Manifold.hull_points(np.array([(0, 0, -d), (a * up, 0, 1), (-a * up, 0, 1), (0, b * up, 1), (0, -b * up, 1)], float))
+    long = (WEDGE_Y1 - WEDGE_Y0) / np.cos(slope)
+    flat, tilted = [], []
+    for j in range(-int(WEDGE_Y0 / b) - 1, int(long / b) + 2):          # v: distance up the face from the crease, flat part below it
+        for i in range(-9, 10):
+            u, v = 2 * a * i + a * (j % 2), b * j
+            if v < b:
+                flat.append(pit.translate((u, WEDGE_Y0 + v, SOCKET_TOP)))
+            if v > -b:
+                tilted.append(pit.rotate((-np.degrees(slope), 0, 0)).translate((u, WEDGE_Y0 + v * np.cos(slope), SOCKET_TOP - v * np.sin(slope))))
+    w, edge = CHEST_W / 2, CHEST_ROUND + .4
+    face = CrossSection([[(WAIST_HALF, 0), (w, WEDGE_Y1), (-w, WEDGE_Y1), (-WAIST_HALF, 0)]]).offset(-edge, JoinType.Miter)
+    part = lambda y0, y1: Manifold.extrude(face ^ CrossSection.square((80, y1 - y0)).translate((-40, y0)), 40).translate((0, 0, -10))
+    bezel = _slope_frame(Manifold.cylinder(20, TABLE_R, TABLE_R, 48).translate((0, 0, -10)))
+    return (union(flat) ^ part(.3 + real(.8), WEDGE_Y0)) + ((union(tilted) ^ part(WEDGE_Y0, WEDGE_Y1 - real(.8))) - bezel)
 
 
 def reactor_seat():
-    """Cutter: a round seat cut square to the chest's front, with a nick at one side to lift the reactor out by."""
-    seat = Manifold.cylinder(REACTOR_D + 6, REACTOR_R, REACTOR_R, 64).translate((0, 0, -REACTOR_D))
-    nick = Manifold.cylinder(REACTOR_D + 6, real(.9), real(.9), 24).translate((REACTOR_R, 0, -REACTOR_D))
-    return _slope_frame(seat + nick)
+    """Cutter: a round seat cut square to the chest's front, and a shaft from its middle out through the back.
+    Push a 2 mm hex key up the shaft and the reactor comes out."""
+    seat = _slope_frame(Manifold.cylinder(REACTOR_D + 6, REACTOR_R, REACTOR_R, 64).translate((0, 0, -REACTOR_D)))
+    x, y, z = _on_slope(0, 0, -REACTOR_D)
+    return seat + rod(POKE_R, (x, y, -20), "z", 20 + z + POKE_R, 32)        # far enough to open the whole shaft into the sloping floor
 
 
 def reactor(placed=False):
