@@ -12,7 +12,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 | Joint, squeeze 0.30 with deeper clicks | Modelled | Bumps 0.36 high in 0.42 dimples (were 0.25 in 0.30). The next try after 0.25 |
 | Twist-lock muzzle | Modelled | A post with two lugs on the muzzle goes into notches at the wrist and turns a quarter turn into pockets that tighten. Changes the forearm bone's wrist end; fists use the same socket as before |
 | Seam lip | Modelled, thigh only | The front thigh shell carries a raised 0.6 mm lip that laps 1.6 mm over the back shell. Raised, not flush, because the walls are only about 0.7 mm. Other shells wait on the verdict |
-| Frame detail on the bones | Modelled | Ring groove round every armor port; a recessed channel down the free sides of upper arms, thighs and shins. Chest: a field of small diamond facets over the front face (0.5 mm deep, 2.8 by 4 mm), a round seat for an optional press-in reactor disc (`extras/reactor`) with a shaft through to the back to push it out with a 2 mm hex key, panel lines on the back, a line and three vents on each flank. All cut in, nothing raised. Thinnest spot: about 0.7 mm of roof left over the waist lock under the facets |
+| Frame detail on the bones | Modelled | Ring groove round every armor port; a recessed channel down the free sides of upper arms, thighs and shins. Chest: a field of small diamond facets over the front face (0.5 mm deep, 2.8 by 4 mm), a round seat for an optional reactor disc (`extras/reactor`) that drops in with its slot upright and locks with a quarter turn clockwise, two ears under a lip that closes down on them, panel lines on the back, a line and three vents on each flank. All cut in, nothing raised. Thinnest spot: about 0.7 mm of roof left over the waist lock under the facets |
 | **Whole figure: skeleton, Sleek armor, Brick ring cannon** | **Printed and assembled**, 2026-12-18 | Bones in PETG, armor in PLA, gyroid. Stands, holds the cannon arm straight out. Verdict: "badass", but **too big: move to two-thirds size** |
 | Plugs and snap-off webs, full size, PLA | **Printed, works**, with flaws | Pegs come out clean and strong and none snapped. Webs needed angle snips: too hard to remove, want a handle. Plugs a little too snug |
 | Ring cannon, full size | **Printed, works**, with a flaw | Rings fine. Pushing the muzzle's adapter into the wrist socket was really hard |
@@ -45,6 +45,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 | Webs still hard to remove | `TOOTH`, `CAP` or `AIR` in `plugs.py` |
 | Pegs too stiff or too loose | `SLOT` and `RIB` in `plugs.py` |
 | Muzzle falls off its adapter | `ADAPT_RIB` in `connectors.py` |
+| Reactor won't turn home, or is loose when home | `EAR_TIGHT` and `EAR_LOOSE` in `skeleton.py` |
 | Muzzle won't turn home, or is loose when home | `LOCK_TIGHT` and `LOCK_LOOSE` in `skeleton.py` |
 | Seam lip rubs or gapes | `LIP_AIR` in `shells.py` |
 | Joint clicks too hard or too soft | `BUMP_H` and `DIMPLE_H` in `joint.py` |

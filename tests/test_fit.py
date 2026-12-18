@@ -176,6 +176,18 @@ def test_spinner_turns_freely_and_holds():
     assert overlap(forearm, shaft.translate((0, -1, 0))) > .1, "falls out"
 
 
+def test_reactor_turns_home_and_holds():
+    chest = bone("chest")
+    out = tuple(.6 * (a - b) for a, b in zip(K._on_slope(0, 0, 1), K._on_slope(0, 0, 0)))
+    held = lambda turn: overlap(K.reactor(True, turn).translate(out), chest)
+    assert overlap(K.reactor(True, 90), chest) < .01 and held(90) < .01, "it doesn't drop in"
+    assert max(overlap(K.reactor(True, a), chest) for a in range(15, 91, 15)) < .01, "it catches while turning"
+    assert overlap(K.reactor(True), chest) < .3, "it jams before it is home"
+    assert held(0) > 1, "nothing holds it in"
+    assert overlap(K.reactor(True, -15), chest) > 1, "nothing stops it turning too far"
+    assert (K.reactor(True) - K.chest_space()).volume() < .01, "it stands proud of the chest, where armor goes"
+
+
 def elbow_moves(fig, forearm, back):
     for bend in (-back, 0, 20, 45, 75, 90):
         for twist in (0, 45, 90):

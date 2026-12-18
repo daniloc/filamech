@@ -53,9 +53,10 @@ GROOVE_W, GROOVE_D = real(.5), real(.3)
 RING_GAP = real(.6)                   # between a port and the ring round it
 CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
 FACET_A, FACET_B, FACET_D = real(1.4), real(2.0), real(.5)     # the field of facets on the chest's front: half width, half height and depth of each
-POKE_R = real(1.3)                    # a shaft from the reactor's seat out through the back, for a 2 mm hex key to push the reactor out
 REACTOR_AT, REACTOR_R, REACTOR_D, TABLE_R = (0, 20.3), real(2.7), real(1.5), real(2.7) + 1.4      # a round seat in the table, for an optional reactor
-REACTOR_FIT, REACTOR_RIB = real(.1), real(.12)
+REACTOR_FIT = real(.1)
+EAR, EAR_T, EAR_HALF = real(.5), real(.6), 15      # the reactor's two ears: how far they stand out, how thick, and their half angle
+EAR_LOOSE, EAR_TIGHT, EAR_STEPS = real(.25), real(.05), 6      # room over the ears going in; how far they bite once turned home
 
 
 def skin(m, axis, depth):
@@ -117,23 +118,34 @@ def facets():
     return (union(flat) ^ part(.3 + real(.8), WEDGE_Y0)) + ((union(tilted) ^ part(WEDGE_Y0, WEDGE_Y1 - real(.8))) - bezel)
 
 
+def _sector(r0, r1, mid, half, z0, z1):
+    """Part of a ring: between two radii, mid +- half degrees round the z axis."""
+    fan = CrossSection([[(0, 0)] + [(2 * r1 * np.cos(t), 2 * r1 * np.sin(t)) for t in np.radians(np.linspace(mid - half, mid + half, 7))]])
+    ring = CrossSection.circle(r1, 64) - CrossSection.circle(r0, 64)
+    return Manifold.extrude(ring ^ fan, z1 - z0).translate((0, 0, z0))
+
+
 def reactor_seat():
-    """Cutter: a round seat cut square to the chest's front, and a shaft from its middle out through the back.
-    Push a 2 mm hex key up the shaft and the reactor comes out."""
-    seat = _slope_frame(Manifold.cylinder(REACTOR_D + 6, REACTOR_R, REACTOR_R, 64).translate((0, 0, -REACTOR_D)))
-    x, y, z = _on_slope(0, 0, -REACTOR_D)
-    return seat + rod(POKE_R, (x, y, -20), "z", 20 + z + POKE_R, 32)        # far enough to open the whole shaft into the sloping floor
+    """Cutter: a round seat cut square to the chest's front, with a quarter-turn lock. The reactor's two ears drop in
+    through two notches and turn clockwise under a lip, which closes down on them, so it ends tight. It only turns one way."""
+    r, out, half, floor = REACTOR_R, REACTOR_R + EAR + real(.15), EAR_HALF + 3, -REACTOR_D
+    cut = [Manifold.cylinder(REACTOR_D + 6, r, r, 64).translate((0, 0, floor))]
+    for k in (0, 180):
+        cut.append(_sector(r - .2, out, 45 + k, half, floor, 6))                                        # the way in
+        for i in range(EAR_STEPS + 1):
+            room = EAR_LOOSE - (EAR_LOOSE + EAR_TIGHT) * i / EAR_STEPS
+            cut.append(_sector(r - .2, out, 45 - 90 * i / EAR_STEPS + k, half, floor, floor + EAR_T + room))
+    return _slope_frame(union(cut))
 
 
-def reactor(placed=False):
-    """An optional disc for the chest: a rim, a ring and six vanes. Presses in on three small ribs and sits just under flush.
-    Prints flat, face up. placed=True puts it where it goes, for the picture and the tests."""
+def reactor(placed=False, turn=0.0):
+    """An optional disc for the chest, with a slot to turn it by: put it in with the slot upright, turn it level.
+    Prints flat, face up. placed=True puts it where it goes, turn degrees short of home, for the picture and the tests."""
     r, h = REACTOR_R - REACTOR_FIT, REACTOR_D - real(.1)
-    disc = Manifold.cylinder(h, r, r, 64) + union(Manifold.cylinder(h - real(.4), REACTOR_RIB + REACTOR_FIT, REACTOR_RIB + REACTOR_FIT, 12).translate((r * np.cos(t), r * np.sin(t), 0)) for t in np.radians((30, 150, 270)))
-    cut = Manifold.cylinder(1, .45 * r + GROOVE_W, .45 * r + GROOVE_W, 48) - Manifold.cylinder(1, .45 * r, .45 * r, 48)
-    cut += union(box(.62 * r, .88 * r, -GROOVE_W / 2, GROOVE_W / 2, 0, 1).rotate((0, 0, t)) for t in range(0, 360, 60))
-    disc -= cut.translate((0, 0, h - real(.4)))
-    return _slope_frame(disc.translate((0, 0, -REACTOR_D))) if placed else disc
+    disc = Manifold.cylinder(h, r, r, 64) + union(_sector(r - .3, REACTOR_R + EAR, -45 + k, EAR_HALF, 0, EAR_T) for k in (0, 180))
+    ring = Manifold.cylinder(1, .62 * r + GROOVE_W, .62 * r + GROOVE_W, 48) - Manifold.cylinder(1, .62 * r, .62 * r, 48)
+    disc -= ring.translate((0, 0, h - real(.4))) + box(-r - 1, r + 1, -real(.4), real(.4), h - real(.6), h + 1)
+    return _slope_frame(disc.translate((0, 0, -REACTOR_D)).rotate((0, 0, turn))) if placed else disc
 
 
 def _strokes(lines, width):
