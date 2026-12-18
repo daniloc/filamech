@@ -7,6 +7,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 | Ball and cup, rev 1 (smooth) | **Printed, works** | "Worked GREAT" |
 | Ball and cup, rev 2 (click texture) | **Printed, works**, with a flaw | Could pop out when forced sideways. Led to rev 3 |
 | Ball and cup, rev 3 | Modelled | Wraps further; about 2.5x the pull-out force of rev 2 by estimate |
+| Ball and cup at two-thirds size (8 mm ball) | **Printed, works** | PETG coupon, 2026-12-18. No cracking or whitening, holds a pose, clicks, survives repeated snapping on and off. Same dimples as full size, fewer of them. Only the coupon exists at this size |
 | Waist lock, wrist | Modelled | Shortened waist post may click stiffer |
 | 5 mm ball necks at shoulders and hips | Modelled | The likeliest thing to break in a drop |
 | Plugs and snap-off webs | Modelled | Unknown: how cleanly PETG webs come away. `plug_test` answers it |
