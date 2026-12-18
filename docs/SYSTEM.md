@@ -8,16 +8,20 @@ The code draws everything 1.5 times larger and scales it by `S` in `armature/sca
 
 **Material:** PLA for everything; PETG works too. Bones print with 6 walls and 15% gyroid infill, armor with 2 walls and 10%.
 
+<!-- spec:connectors: written by `armature spec`, don't edit -->
 | Connector | What it joins | Key sizes |
 |---|---|---|
-| Ball | The body side of every posable joint: chest, pelvis, and the lower end of each limb bone | 8 ball, 3.3 neck, 6.7 from ball centre to the body |
-| Cup | The limb side. Snaps over a ball | 10.9 wide, 6.7 thick, jaws 1.47 thick, 0.30 squeeze per side, wraps the ball to 58 degrees from the neck |
-| Wrist shaft | A hand or tool to a forearm | 4.3 round, 10 long, flat 1.9 below its axis, clicks every 30 degrees |
-| Twist lock | A muzzle to a forearm, in the same socket | 4.3 post, 5 long, two lugs 2 wide reaching 3.1 from the axis, 1.5 to 2.7 behind the muzzle's back face. In through the notches, then a quarter turn |
-| Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 5.4 x 4.0 x 7.0 deep |
-| Armor port | Shells to bones | 3.3 hole, 3.2 split peg. Chest: three, at 6.3 either side and 23.3 above the waist, and one in the middle at 19.3. Pelvis: one, in the centre, so a belt must also wrap the pelvis sides to stop it turning. Thigh: two, running front to back while the cup's open face points outward |
-| Waist post | Pelvis to chest, twist-lock | 6.7 post, 9.3 long, 15 degree clicks |
+| Ball | The body side of every posable joint: chest, pelvis, and the lower end of each limb bone | 8 ball, 3.33 neck, 6.67 from ball centre to the body |
+| Cup | The limb side. Snaps over a ball | 10.94 wide, 6.73 thick, jaws 1.47 thick, 0.3 squeeze per side, wraps the ball to 58 degrees from the neck |
+| Wrist shaft | A hand or tool to a forearm | 4.33 round, 10 long, flat 1.93 below its axis, clicks every 30 degrees |
+| Twist lock | A muzzle to a forearm, in the same socket | 4.33 post, 5 long, two lugs 2 wide reaching 3.07 from the axis, 1.47 to 2.67 behind the muzzle's back face. In through the notches, then a quarter turn |
+| Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 5.44 x 3.97 x 7 deep |
+| Armor port | Shells to bones | 3.48 hole, 3.2 peg split by a 0.6 slot, a 0.3 rib on each prong. Positions for every bone are in `docs/spec.json` |
+| Waist post | Pelvis to chest, twist-lock | 6.67 post, 9.33 long, 15 degree clicks |
 | Reactor seat | An optional disc to the chest | 5.4 across, 1.5 deep, cut square to the sloping front. Two ears 0.5 proud; slot upright to drop in, a quarter turn clockwise to lock |
+<!-- /spec:connectors -->
+
+Every number the system depends on, with where each ball, socket and port sits on each bone, is in `docs/spec.json`. That file and the table above are written from the code by `armature spec`.
 
 ## Making a hand
 

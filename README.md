@@ -15,6 +15,8 @@ uv run armature build           # every STL into out/stl/, and the viewer's data
 uv run armature view            # the viewer and the cannon forge, on this computer
 uv run pytest                   # does everything still move, seat and print?
 uv run armature slice           # every plate into out/plates/, or name the ones you want
+uv run armature check my.stl --as thigh   # does a part you made elsewhere fit?
+uv run armature spec            # rewrite docs/spec.json after changing a size
 ```
 
 Print `figure_bones`, then `figure_armor`. With a new printer or filament, print `joint_test` and `shell_test` first: together they try the snap joint, the pegs, the snap-off supports and the seam in about 40 minutes.
@@ -40,6 +42,9 @@ Shapes are drawn in design units, at the size of the first build, and every prin
 | `viewer/` | The viewer page. `parts.js` next to it is generated |
 | `armature/rings.py` | Arm cannons that come apart: rings on the forearm bone, held by a muzzle that twists to lock |
 | `forge/` | The cannon forge: drag an arm cannon into shape in the browser and save its pieces |
+| `AGENTS.md` | For coding agents: what to read, the rules, and a recipe for each kind of part |
+| `docs/spec.json` | Every number the system depends on, in printed millimetres. Written from the code by `armature spec` |
+| `armature/spec.py`, `check.py` | What writes the spec, and what tests an outside STL against the system |
 | `docs/SYSTEM.md` | The connector rules, for making parts in any CAD program |
 | `docs/STATUS.md` | What has really been printed, and what is still a guess |
 | `archive/` | Early hinge and ball tests, kept for reference |

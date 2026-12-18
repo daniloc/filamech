@@ -23,3 +23,4 @@ packages = ["armature"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]      # so the tests run even when the installed link to this folder is not picked up

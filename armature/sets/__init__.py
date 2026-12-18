@@ -11,4 +11,7 @@ def load(key):
 
 
 def all_sets():
-    return [load(k) for k in ORDER]
+    """Every set, and the one `armature check` is trying, if it is running."""
+    from ..check import custom_set
+    trying = custom_set()
+    return [load(k) for k in ORDER] + ([trying] if trying else [])

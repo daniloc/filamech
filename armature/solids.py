@@ -5,7 +5,7 @@ Solids are manifold3d Manifolds. `+` joins, `-` cuts, `^` intersects. All dimens
 from math import radians, sin
 
 import numpy as np
-from manifold3d import CrossSection, JoinType, Manifold, OpType, triangulate
+from manifold3d import CrossSection, JoinType, Manifold, Mesh, OpType, triangulate
 
 ROUND = 2.4      # default edge radius of rounded()
 
@@ -101,10 +101,19 @@ def both(m):
     return m + m.mirror((1, 0, 0))
 
 
-def write_stl(man, path):
+def read_stl(path):
+    """A binary STL as a solid."""
+    tri = np.frombuffer(open(path, "rb").read()[84:], np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))["v"]
+    points, index = np.unique(tri.reshape(-1, 3), axis=0, return_inverse=True)
+    return Manifold(Mesh(points.astype(np.float32), index.reshape(-1, 3).astype(np.uint32)))
+
+
+def write_stl(man, path, drop=True):
+    """drop: lower it onto the bed, z = 0."""
     m = man.to_mesh()
     tri = m.vert_properties[:, :3][m.tri_verts]
-    tri = tri - [0, 0, tri[..., 2].min()]
+    if drop:
+        tri = tri - [0, 0, tri[..., 2].min()]
     rec = np.zeros(len(tri), np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     rec["n"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
