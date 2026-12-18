@@ -4,6 +4,7 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 
 | Part | State | Notes |
 |---|---|---|
+| **Whole figure: skeleton, Sleek armor, Brick ring cannon** | **Printed and assembled**, 2026-12-18 | Bones in PETG, armor in PLA, gyroid. Stands on its own in a wide stance and holds the cannon arm straight out. Verdict: "badass". Not yet reported part by part: how the webs came off, plug fit in PLA, muzzle click, drill spin |
 | Ball and cup, rev 1 (smooth) | **Printed, works** | "Worked GREAT" |
 | Ball and cup, rev 2 (click texture) | **Printed, works**, with a flaw | Could pop out when forced sideways. Led to rev 3 |
 | Ball and cup, rev 3 | Modelled | Wraps further; about 2.5x the pull-out force of rev 2 by estimate |
