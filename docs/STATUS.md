@@ -1,65 +1,77 @@
 # Status
 
 Update this whenever something is printed. "Modelled" means the tests pass; it doesn't mean it works in plastic.
+The toy prints at two-thirds of the size it is drawn at (`S` in `armature/scale.py`): about 145 mm tall, 8 mm balls. All sizes here are printed millimetres.
 
-| Part | State | Notes |
+## Printed and working at this size
+
+| Part | Result | Notes |
 |---|---|---|
-| **Two-thirds size** (`S` in `scale.py`) | **Printed: the size is right**, 2026-12-18 | "Scale wise, we're home." Thigh, forearm and fist: "great". Parts not on the test plates are still unprinted at this size; small clearances inside shapes shrank with them. Viewer and forge still show the old size |
-| Joint at 8 mm, squeeze 0.25 | **Printed, works**, wants more | Good, but more click and more friction "would perfect the premise" |
-| Split pegs, webs with a tab | **Printed, works** | Thigh shells "installed nicely and even the supports snapped off clean" |
-| Light armor: 2 walls, 10% gyroid | **Printed**, "decent" | The butt seam between front and back shells feels cheap: wants one lip over another |
-| Cap muzzle | **Printed, failed** | Not snug on the bone; slips right off. Wants a twist lock like the waist |
-| Joint, squeeze 0.30 with deeper clicks | **Printed, works** in PETG and PLA, 2026-12-18 | PETG: click "isn't bad", would like more. PLA: works and holds a pose, could grip a bit harder. No cracking reported in either. PLA bones matter: everyone has it. Before: Modelled | Bumps 0.36 high in 0.42 dimples (were 0.25 in 0.30). The next try after 0.25 |
-| **Joint for PLA: jaws 1.47 mm, bumps 0.40 by 1.5** | **Printed, works GREAT in PLA**, 2026-12-18 | The two-groove grip cup, now the skeleton's own cup. PLA bones are the plan. Tests still pass with the wider cup; in the thigh armor the jaws have about 0.07 mm less room than they need to open fully, so limbs go on before armor |
-| Twist-lock muzzle | **Printed, works** | "Cannon is perfect." | A post with two lugs on the muzzle goes into notches at the wrist and turns a quarter turn into pockets that tighten. Changes the forearm bone's wrist end; fists use the same socket as before |
-| Seam lip | **Printed, works**, thigh only | "Armor slots perfectly, seams look great." Still to roll out to shins, torso and hips | The front thigh shell carries a raised 0.6 mm lip that laps 1.6 mm over the back shell. Raised, not flush, because the walls are only about 0.7 mm. Other shells wait on the verdict |
-| Frame detail on the bones | Modelled | Ring groove round every armor port; a recessed channel down the free sides of upper arms, thighs and shins. Chest: a field of small diamond facets over the front face (0.5 mm deep, 2.8 by 4 mm), a round seat for an optional reactor disc (`extras/reactor`) that drops in with its slot upright and locks with a quarter turn clockwise, two ears under a lip that closes down on them, panel lines on the back, a line and three vents on each flank. All cut in, nothing raised. Thinnest spot: about 0.7 mm of roof left over the waist lock under the facets |
-| **Whole figure: skeleton, Sleek armor, Brick ring cannon** | **Printed and assembled**, 2026-12-18 | Bones in PETG, armor in PLA, gyroid. Stands, holds the cannon arm straight out. Verdict: "badass", but **too big: move to two-thirds size** |
-| Plugs and snap-off webs, full size, PLA | **Printed, works**, with flaws | Pegs come out clean and strong and none snapped. Webs needed angle snips: too hard to remove, want a handle. Plugs a little too snug |
-| Ring cannon, full size | **Printed, works**, with a flaw | Rings fine. Pushing the muzzle's adapter into the wrist socket was really hard |
-| Joints, full size, in use | **Printed, works**, with a flaw | Hold a pose, but too easy to nudge while posing: want more friction |
-| Armor walls | Too heavy | 6 walls in PLA is stronger and stiffer than wanted; should feel lighter and go together more easily |
-| Ball and cup, rev 1 (smooth) | **Printed, works** | "Worked GREAT" |
-| Ball and cup, rev 2 (click texture) | **Printed, works**, with a flaw | Could pop out when forced sideways. Led to rev 3 |
-| Ball and cup, rev 3 | Modelled | Wraps further; about 2.5x the pull-out force of rev 2 by estimate |
-| Ball and cup at two-thirds size (8 mm ball) | **Printed, works** | PETG coupon, 2026-12-18. No cracking or whitening, holds a pose, clicks, survives repeated snapping on and off. Same dimples as full size, fewer of them. Only the coupon exists at this size |
-| Waist lock, wrist | Modelled | Shortened waist post may click stiffer |
-| 5 mm ball necks at shoulders and hips | Modelled | The likeliest thing to break in a drop |
-| Plugs and snap-off webs | Modelled | Unknown: how cleanly PETG webs come away. `plug_test` answers it |
-| Press-in trim, face snap, visor | Modelled | Grip is set by 0.3 mm ribs and a 0.3 mm bump |
-| Both armor sets | Modelled | |
-| Ring arms: Brick, drill, both wrist adapters | Modelled | `ring_test` answers: do the rings stay put, does the muzzle click and hold, does the drill spin? |
-| Cannon forge | Modelled | Presets, 40 random cannons and 42 hard-pulled edits pass the tests; none printed |
-| Hero shoulder pads | Stand-in | No printable plug yet; the Sleek pads have one |
+| The size itself | "Scale wise, we're home" | 2026-12-18 |
+| Ball and cup | **Works GREAT in PLA**; works in PETG | Squeeze 0.30 a side, jaws 1.47 thick, bumps 0.40 by 1.5 in 0.42 dimples. The two-groove grip cup of 2026-12-18. Earlier steps (0.15, 0.25 squeeze, 1.2 jaws) all worked and all wanted more grip and click |
+| Thigh, forearm, fist | "Great" | PETG and PLA. The fist in the wrist socket was easy at full size and is unchanged |
+| Split pegs and webs with a tab | "Installed nicely and even the supports snapped off clean" | Thigh shells, PLA |
+| Seam lip | "Seams look great" | Thigh only so far. A raised 0.6 lip on the front shell laps 1.6 over the back one. Raised, not flush, because the walls are about 0.7 thick |
+| Twist-lock muzzle, Brick ring cannon | "Cannon is perfect" | Rings on the forearm bone, muzzle turns a quarter turn into the wrist |
+| Armor at 2 walls, 10% gyroid | "Decent", fits "perfectly" | PLA |
+
+## Modelled, not yet printed at this size
+
+| Part | Notes |
+|---|---|
+| **A whole skeleton** (`figure_bones`) | Sliced and sent 2026-12-18. First print of the chest, pelvis, upper arms and shins at this size, and of everything below |
+| Waist lock | Never printed at this size |
+| Ball necks at shoulders and hips, 3.3 wide | The likeliest thing to break in a drop |
+| Frame detail | Ring groove round every armor port; a channel down the free sides of upper arms, thighs and shins. Chest: a field of diamond facets on the front (0.5 deep, 2.8 by 4), panel lines on the back, a line and three vents on each flank. All cut in, nothing raised. Thinnest spot: about 0.7 of roof over the waist lock under the facets |
+| Reactor | A slotted disc, 5.4 across, that drops into the chest and locks with a quarter turn clockwise. The lip it locks under is a 0.5 overhang inside a tilted seat |
+| The rest of Sleek | Head, visor, torso, hips, shoulders, shins, boots, gauntlets. Small clearances written as plain numbers inside the shapes shrank with everything else (0.3 became 0.2) and have not been reviewed one by one |
+| Seam lip on shins, torso and hips | Waiting to be rolled out from the thigh |
+| L, R, F and B marks inside the shells | Agreed, not built |
+| Hero set | Shrunk with everything else. Its shoulder pads are a stand-in with no printable plug |
+| Drill on a spinner adapter | Printed at full size only; pressing the adapter in was hard there |
+| Cannon forge | See below |
+
+## History: the full-size build
+
+The first whole figure (2026-12-18, about 215 mm, PETG bones, PLA armor) stood and held its cannon arm straight out: "badass", but too big. What it taught:
+
+- Webs needed snips to remove: they now have a tab and shorter teeth.
+- Plugs were a little too snug: they are now split into two prongs.
+- The muzzle's press-in adapter was really hard to fit: the muzzle now twist-locks. A friction cap was tried in between and slipped straight off.
+- Joints held a pose but nudged too easily: squeeze and jaw thickness went up.
+- Six-wall armor was heavier and stiffer than wanted: armor is now two walls.
+- Before that, the joint went through three revisions at 12 mm: smooth ("worked GREAT"), click texture (could pop out sideways), and a deeper cup.
 
 ## Numbers to turn when a print disagrees
 
 | Symptom | Change |
 |---|---|
-| Joint too loose or too stiff | `SQUEEZE` in `joint.py` (per side, 0.05 steps) |
+| Joint too loose or too stiff | `SQUEEZE` or `JAW` in `joint.py`. Thicker jaws add grip with less strain than more squeeze |
+| Joint clicks too hard or too soft | `BUMP_H`, `BUMP_W` and `DIMPLE_H` in `joint.py` |
 | Ball pops out | `MOUTH` in `joint.py`: lower wraps further, and tilts less |
 | Cup too hard to snap on | `SLOT_BACK` in `joint.py`: longer bends more easily |
-| Plugs loose or tight | `RIB` in `plugs.py` |
-| Webs won't come off | `TOOTH` or `AIR` in `plugs.py` |
-| Trim loose or tight | `PLUG_FIT` in `shells.py` |
-| Rings or cap muzzle loose or tight on the bone | `RIB` in `rings.py` |
-| Webs still hard to remove | `TOOTH`, `CAP` or `AIR` in `plugs.py` |
 | Pegs too stiff or too loose | `SLOT` and `RIB` in `plugs.py` |
-| Muzzle falls off its adapter | `ADAPT_RIB` in `connectors.py` |
-| Reactor won't turn home, or is loose when home | `EAR_TIGHT` and `EAR_LOOSE` in `skeleton.py` |
-| Muzzle won't turn home, or is loose when home | `LOCK_TIGHT` and `LOCK_LOOSE` in `skeleton.py` |
+| Webs hard to remove | `TOOTH`, `CAP` or `AIR` in `plugs.py` |
 | Seam lip rubs or gapes | `LIP_AIR` in `shells.py` |
-| Joint clicks too hard or too soft | `BUMP_H` and `DIMPLE_H` in `joint.py` |
+| Trim loose or tight | `PLUG_FIT` in `shells.py` |
+| Rings loose or tight on the bone | `RIB` in `rings.py` |
+| Muzzle won't turn home, or is loose when home | `LOCK_TIGHT` and `LOCK_LOOSE` in `skeleton.py` |
+| Reactor won't turn home, or is loose when home | `EAR_TIGHT` and `EAR_LOOSE` in `skeleton.py` |
 | Drill pulls out or won't spin | `SPIN_BUMP_H` in `skeleton.py` |
+| Drill falls off its adapter | `ADAPT_RIB` in `connectors.py` |
 | Face falls out | `SNAP` in `sets/hero_head.py` |
 
 ## Decisions worth remembering
 
+- **Two-thirds size.** Shapes stay drawn at the first build's size and are scaled on the way out; anything the printer must resolve is written `real(mm)`.
+- **PLA for everything.** Everyone has it and it has the colors. PETG works too.
+- **A figure is two plates:** bones first, so there is something to pose while the armor prints.
 - **Balls on the torso, cups on the limbs.** It keeps the silhouette human and lets any limb fit any ball.
-- **Cup jaws are never rounded at the lip.** Rounding them cut away the part that holds the ball.
+- **Cup jaws are never rounded at the lip**, and never ribbed. Rounding cut away the part that holds the ball; a rib would crack first. For more grip, thicken the whole jaw.
 - **Everything that bends, bends along its layers.** That decides how each part lies on the bed.
 - **The armor is the foot and the head.** There are no bones for them.
-- **A cannon replaces the forearm**, not the hand. A ring arm does it by covering the forearm bone: rings in place of the gauntlet, a muzzle in the wrist socket.
-- **One plug per shell where there are holes to spare.** Two plugs in a hole once stopped 0.3 mm apart. Where they must share, the gap is 1.2.
+- **A cannon replaces the forearm**, not the hand: rings on the forearm bone in place of the gauntlet, a muzzle locked into the wrist.
+- **One plug per shell where there are holes to spare.** Where two must share a hole, their tips stop 0.8 apart.
 - **Supports are part of the model**, so a beginner never has to set them up.
+- **Detail on the bones is cut in, never raised**, so it can't foul the armor.
 - **Simple beats clever.** The hinge, the threaded pad and the plug elbow in `archive/` all worked and were all too much.

@@ -4,7 +4,7 @@ Read `README.md` for the layout and `docs/STATUS.md` for what has really been pr
 
 ## Every change
 
-1. Edit, then `uv run pytest` (about 30 s). It covers joint travel, seating, plug clearance and printing without supports, for every set.
+1. Edit, then `uv run pytest` (about 45 s). It covers joint travel, seating, plug clearance and printing without supports, for every set.
 2. `uv run armature build`, and look at it in the viewer. Passing tests don't mean it looks right.
 3. `uv run armature slice <plates>` for any plate whose parts changed.
 4. Commit source only. `out/` and `viewer/parts.js` are generated.
@@ -18,11 +18,14 @@ If a test fails, fix the shape. Change a tolerance or a limit only when the user
 - Jaws, springs and plugs must bend along their layers. Check `lay` when you add one.
 - A part that starts in mid-air fails the tests. Give it a 45 degree slope, or a web from `plugs.py`. Don't turn on slicer supports.
 - Raised detail needs at least 0.8 of width and grooves 0.5 for a 0.4 nozzle.
+- Detail on bones is cut in, never raised: armor clears them by about 0.2.
+- For more joint grip, thicken the jaws (`JAW`); don't add ribs to them.
 
 ## The user
 
 - Wants simple, quick iterations and toy-like results over realism. Overthinking is the usual complaint.
-- Prints on an A1 in PETG. Long prints need a reason; offer a small test plate first.
+- Prints on A1s in PLA, bones and armor alike; PETG also works. Long prints need a reason; offer a small test plate first.
+- The pitch: play quickly, figures are extremely cheap, build a collection in days. A figure is two plates, bones then armor.
 - Nothing is proven until they say it printed. Update `docs/STATUS.md` when they do.
 
 ## Outside this folder

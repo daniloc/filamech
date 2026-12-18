@@ -1,90 +1,104 @@
 # Mech armature: the connectors
 
 Print anything you like. It belongs to the system if it carries one of these connectors.
-Ready-made pieces are in `out/stl/connectors/` after `armature build`; sizes live in `armature/skeleton.py` and `armature/joint.py`.
-**Size:** the numbers below are design units. Prints come out at two-thirds of them (`S` in `armature/scale.py`), so a 5 mm port prints at 3.3 mm. This page will be rewritten in printed millimetres once the two-thirds test prints are proven.
+Ready-made pieces are in `out/stl/connectors/` after `armature build`.
 
-All dimensions are millimetres, for PETG from a 0.4 mm nozzle at 0.20 mm layers with 6 walls.
+**Sizes on this page are printed millimetres**, for a 0.4 mm nozzle at 0.20 mm layers. The STL files are already at that size.
+The code draws everything 1.5 times larger and scales it by `S` in `armature/scale.py` on the way out, so a number here is the code's number times two-thirds. Clearances and ribs are the exception: the code writes them `real(mm)`, and they are the same here as there.
+
+**Material:** PLA for everything; PETG works too. Bones print with 6 walls and 15% gyroid infill, armor with 2 walls and 10%.
 
 | Connector | What it joins | Key sizes |
 |---|---|---|
-| Ball | The body side of every posable joint: chest, pelvis, and the lower end of each limb bone | 12 ball, 5 neck, 10 from ball centre to the body |
-| Cup | The limb side. Snaps over a ball | 15.6 wide, 10.1 thick, 0.15 squeeze per side, wraps the ball to 58 degrees from the neck |
-| Wrist shaft | Any hand, tool or weapon to a forearm | 6.5 round, 15 long, flat 2.9 below its axis, clicks every 30 degrees |
-| Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 8.16 x 5.96 x 10.5 deep |
-| Elbow adapter | A cup that clicks for good into a pocket in any other print, making it a forearm | Pocket 10.24 x 10.34 x 17.5 deep, with a ridge groove |
-| Armor port | Shells to bones | 5 hole, 4.8 peg. Chest: three, at 9.5 either side and 35 above the waist, and one in the middle at 29. Pelvis: one, in the centre, so a belt must also wrap the pelvis sides to stop it turning. Thigh: two, running front to back while the cup's open face points outward |
-| Waist post | Pelvis to chest, twist-lock | 10 post, 14 long, 15 degree clicks |
+| Ball | The body side of every posable joint: chest, pelvis, and the lower end of each limb bone | 8 ball, 3.3 neck, 6.7 from ball centre to the body |
+| Cup | The limb side. Snaps over a ball | 10.9 wide, 6.7 thick, jaws 1.47 thick, 0.30 squeeze per side, wraps the ball to 58 degrees from the neck |
+| Wrist shaft | A hand or tool to a forearm | 4.3 round, 10 long, flat 1.9 below its axis, clicks every 30 degrees |
+| Twist lock | A muzzle to a forearm, in the same socket | 4.3 post, 5 long, two lugs 2 wide reaching 3.1 from the axis, 1.5 to 2.7 behind the muzzle's back face. In through the notches, then a quarter turn |
+| Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 5.4 x 4.0 x 7.0 deep |
+| Armor port | Shells to bones | 3.3 hole, 3.2 split peg. Chest: three, at 6.3 either side and 23.3 above the waist, and one in the middle at 19.3. Pelvis: one, in the centre, so a belt must also wrap the pelvis sides to stop it turning. Thigh: two, running front to back while the cup's open face points outward |
+| Waist post | Pelvis to chest, twist-lock | 6.7 post, 9.3 long, 15 degree clicks |
+| Reactor seat | An optional disc to the chest | 5.4 across, 1.5 deep, cut square to the sloping front. Two ears 0.5 proud; slot upright to drop in, a quarter turn clockwise to lock |
 
 ## Making a hand
 
 1. Model it onto `wrist_shaft.stl`, with everything else below the shaft, or
 2. subtract `wrist_pocket_cutter.stl` from any model and press in a printed `wrist_adapter.stl`.
 
+Print the shaft and adapters lying flat, so the split legs bend along their layers.
+
 ## Making a forearm
 
-A forearm is whatever snaps onto the elbow ball. The buster is one: it replaces the forearm and the hand together.
+A forearm is whatever snaps onto the elbow ball. Give your model a cup (`cup.stl`), and add the wrist recess from `forearm.stl` if you want it to take hands.
 
-1. Give your model a cup (`cup.stl`), or
-2. subtract `elbow_pocket_cutter.stl` from it and click in a printed `elbow_adapter.stl`.
+To hide the elbow, wrap it in a shroud: leave a round space 6.4 in radius around the cup, then subtract `elbow_sweep_cutter.stl`, which is every position the upper arm can take. The elbow keeps its full forward bend, tilt and twist, and stops 25 degrees back from straight. Keep upper arm armor at least 9.3 from the elbow ball. The gauntlets in both sets do this. A gauntlet slides up the forearm from the wrist before the hand goes in.
 
-Add the wrist recess from `forearm.stl` only if you want it to take hands.
+## Making an arm cannon from rings
 
-To hide the elbow, wrap it in a shroud: leave a round space 9.6 in radius around the cup, then subtract `elbow_sweep_cutter.stl`, which is every position the upper arm can take. The elbow keeps its full forward bend, tilt and twist, and stops 25 degrees back from straight. Keep upper arm armor at least 14 from the elbow ball. The busters and gauntlets in both sets do this. The gauntlet slides up the forearm from the wrist before the hand goes in.
+An arm cannon replaces the forearm's armor and its hand, not the bone. The standard forearm bone is the spindle: rings slide up it from the wrist, and a muzzle locked into the wrist keeps them on, so each piece can be its own color. Measured down from the elbow ball:
 
-## Making an arm from rings
+1. **Elbow ring:** from 4.7 above the ball to at least 14.3 below. Cut it like any elbow shroud, with its floor 2.9 below the ball, where it stops against the cup.
+2. **Rings:** anything that fits between there and 23.4. The hole is 9.2 x 7.5 with 1.1 corner rounds, right through. Add 0.35 crush ribs where the bone is full width, below 12.7.
+3. **Muzzle:** anything, starting at 23.7. Add the twist-lock post to its back face. Push it on turned a quarter, then twist it square.
 
-The standard forearm bone is the spindle. Rings slide up it from the wrist, and whatever is in the wrist socket keeps them on, so each piece can be its own color or material. Measured down from the elbow ball:
+`armature/rings.py` does all of this to any solid shape: `elbow_ring()`, `ring()` and `twist_muzzle()`. Its Brick is the example, and the cannon forge makes these pieces from a shape you drag.
 
-1. **Elbow ring:** from 7 above the ball to at least 21.5 below. Cut it like any elbow shroud, with its floor 4.3 below the ball, where it stops against the cup.
-2. **Rings:** anything that fits between there and 35.2. The hole is 13.5 x 11 with 1.7 corner rounds, right through. Add 0.35 crush ribs where the bone is full width, below 19.
-3. **Muzzle:** anything, starting at 35.5. Subtract `wrist_pocket_cutter.stl` and press in `wrist_adapter.stl` to click round in 30 degree steps, or `spinner_adapter.stl` to spin freely.
+For something that should spin, such as a drill, use `muzzle()`: it cuts the wrist pocket, and a printed `spinner_adapter.stl` presses in.
 
-`armature/rings.py` does all of this to any solid shape: `elbow_ring()`, `ring()` and `muzzle()`. Its Brick and drill are the examples.
+Rings print standing on their wrist-side end. A muzzle prints standing on its front, post up.
 
 ## Making chest and back armor
 
-The arm sweeps a fixed round shape about the shoulder axis whatever its pose, so armor can close right round the joint. Measured inward from the ball's centre toward the body, leave 6.9 within a 7.4 radius of that axis, 8.9 out to a 13.6 radius if a shoulder pad has to swing through, and 5.9 beyond that. `shoulder_socket()` in `armature/reach.py` cuts exactly this, and `torso()` in `armature/shells.py` applies it to any skin. Stop the shells at 42.4 above the waist joint so the head can turn.
+The arm sweeps a fixed round shape about the shoulder axis whatever its pose, so armor can close right round the joint. Measured inward from the ball's centre toward the body, leave 4.6 within a 4.9 radius of that axis, 5.9 out to a 9.1 radius if a shoulder pad has to swing through, and 3.9 beyond that. `shoulder_socket()` in `armature/reach.py` cuts exactly this, and `torso()` in `armature/shells.py` applies it to any skin. Stop the shells at 28.3 above the waist joint so the head can turn.
 
-`hero/chest_front.stl` and `hero/chest_back.stl` print upside down on their flat tops without supports. Each has three plugs. Front and back share the chest's holes, so the plug tips stop 1.2 apart. `hero/chest_gem_and_vents.stl` and `hero/chest_thrusters.stl` press in, for a second color.
+Chest and back shells print upside down on their flat tops without supports. Each has three plugs. Front and back share the chest's holes, so the plug tips stop 0.8 apart.
 
-## Two armor sets
-
-`out/stl/hero/` is the Hero set: faceted, with press-in trim for a second color. `out/stl/sleek/` is the Sleek set: smooth, one color, no trim. Its one optional extra is a color visor: print `head_for_visor.stl` and press in `visor.stl`, or print `head.stl` for a single piece. Both fit the same skeleton and follow the rules here, so pieces can be mixed. In `armature/sets/sleek.py` each shell's outside is a short table of control sections; edit the numbers to reshape it, and the insides are cut for you.
+The chest bone's front carries the reactor seat. Armor that covers it needs nothing special; armor with a window there shows the reactor.
 
 ## Making hip and leg armor
 
 Split each piece into a front and a back along the middle of the bone. Give each shell one plug, and never let two plugs meet in a hole if there are two holes to use: fronts go right through the bone in the upper port, backs in the lower.
 
-Print shells standing up, so the plugs lie along the layers and don't snap. `plug()` in `armature/plugs.py` makes a ribbed plug together with its support, a 0.9 thick web that climbs from the shell's wall at 45 degrees and touches only at 0.6 teeth. Bend the web sideways to snap it off. `brim()` adds a one-layer rim that peels off, for tall shells on small feet. These supports are part of the STL files, so leave slicer supports off.
+Print shells standing up, so the plugs lie along the layers and don't snap. `plug()` in `armature/plugs.py` makes the plug and its support together:
+
+- **The plug** is split into two prongs with a 0.3 rib on each, so it squeezes into its port.
+- **The web** under it is 0.9 thick, widening to 1.5 under the plug. It climbs from the shell's wall at 45 degrees and touches only at 0.4 teeth.
+- **A tab** rises past the plug's tip. Twist the web off by it.
+
+`brim()` adds a one-layer rim that peels off, for tall shells on small feet. These supports are part of the STL files, so leave slicer supports off.
+
+Where a front and back shell meet, `lip()` in `armature/shells.py` gives the front one a raised lip, 0.6 thick, that laps 1.6 over the edge of the back one. The seam then reads as one plate over another.
 
 - **Hip:** the same rule as the shoulder. `swept()` in `armature/reach.py` measures the space any thigh armor needs and cuts it from the hip armor.
-- **Knee:** the elbow rule turned backward. Mirror `elbow_sweep_cutter.stl` front to back, and stop thigh armor 13.5 above the knee ball.
-- **Ankle:** leave a 11 radius around the ankle ball.
+- **Knee:** the elbow rule turned backward. Mirror `elbow_sweep_cutter.stl` front to back, and stop thigh armor 9 above the knee ball.
+- **Ankle:** leave a 7.3 radius around the ankle ball.
 
 ## Making a head
 
-There is no head bone either. A head is any print with the cup on it, opening down. Print it on its back: the face is then drawn in the printer's sharp x/y plane, and the jaws bend along the layers. The neck ball can sit up inside the skull, as it does in the example: `neck_socket()` in `armature/shells.py` is the neck cup with a split nape plate that hides the ball from behind. Leave 9.6 clear either side of the ball for the jaws to open.
+There is no head bone. A head is any print with the cup on it, opening down. Print it on its back: the face is then drawn in the printer's sharp x/y plane, and the jaws bend along the layers. The neck ball can sit up inside the skull, as it does in the examples: `neck_socket()` in `armature/shells.py` is the neck cup with a split nape plate that hides the ball from behind. Leave 6.4 clear either side of the ball for the jaws to open.
 
-The example is split by color, so it needs no paint and no multicolor printer. All four parts print face up, without supports:
+The Hero head is split by color, so it needs no paint and no multicolor printer. All four parts print face up, without supports:
 
 | Part | Fits by |
 |---|---|
 | `hero/head_helmet.stl` | Neck cup built in |
 | `hero/head_eyes.stl` | Drops into the back of the face, showing through the eye holes |
-| `hero/head_face.stl` | Clicks in from the front and traps the eyes. A bow spring down each side carries a 0.3 bump |
+| `hero/head_face.stl` | Clicks in from the front and traps the eyes. A bow spring down each side carries a small bump |
 | `hero/head_crest.stl` | Presses into the slot above the face |
 
-To make your own face, keep the outline, the flat back and the side springs of `head_face.stl` and change the features: any such face fits this helmet. To swap faces, push from behind through the neck opening before the head goes on.
-
-The kit is built by `armature/sets/hero_head.py`. Print the face at 0.12 mm layers for smoother cheeks; 0.20 is fine for the rest.
-
-Details that survive a 0.4 nozzle: raised lines 0.8 wide or more, grooves 0.5 or more, relief of at least 0.4.
+To make your own face, keep the outline, the flat back and the side springs of `head_face.stl` and change the features: any such face fits this helmet. To swap faces, push from behind through the neck opening before the head goes on. Print the face at 0.12 mm layers for smoother cheeks.
 
 ## Making a foot
 
-There is no foot bone: the armor is the foot. A foot is any print with a cup on it, 20 from ankle ball to sole. Print it on its inner side so the cup's jaws bend along the layers, and keep everything 9.8 clear of the ankle in front and behind. `boot_left.stl` and `boot_right.stl` in either set are the examples.
+There is no foot bone: the armor is the foot. A foot is any print with a cup on it, 13.3 from ankle ball to sole. Print it on its inner side so the cup's jaws bend along the layers, and keep everything 6.5 clear of the ankle in front and behind. `boot_left.stl` and `boot_right.stl` in either set are the examples.
 
-Print the shaft and adapters lying flat, so the split legs bend along their layers.
+## Detail
 
-See `docs/STATUS.md` for which of these have been printed. Every revision of the joint uses the same 12 mm ball, so they all fit each other.
+- **What survives a 0.4 nozzle:** raised lines 0.8 wide or more, grooves 0.5 or more, relief of at least 0.4.
+- **On bones, cut detail in; never raise it.** Armor clears the bones by about 0.2. The skeleton's own rings, channels, facets and panel lines are all 0.3 to 0.5 deep.
+- **Keep clear of** ball necks, cup jaws and the jaw slot, ball surfaces, and the wrist end of the forearm.
+
+## Two armor sets
+
+`out/stl/sleek/` is the Sleek set: smooth and one color. Its one optional extra is a color visor: print `head_for_visor.stl` and press in `visor.stl`, or print `head.stl` for a single piece. `out/stl/hero/` is the Hero set: faceted, with press-in trim for a second color. Both fit the same skeleton and follow the rules here, so pieces can be mixed. In `armature/sets/sleek.py` each shell's outside is a short table of control sections; edit the numbers to reshape it, and the insides are cut for you.
+
+See `docs/STATUS.md` for which of these have been printed.

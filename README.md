@@ -1,6 +1,8 @@
 # Mech armature
 
-An open custom armature for 3D-printed mech-androids: a posable skeleton about 215 mm tall, and simple rules for hanging anything you like on it. Designed for a Bambu Lab A1 and PETG, with no slicer supports and no glue.
+An open custom armature for 3D-printed mech-androids: a posable skeleton about 145 mm tall, and simple rules for hanging anything you like on it. Designed for a Bambu Lab A1 and plain PLA, with no slicer supports and no glue.
+
+A whole figure is two plates, about 55 g of filament and under four hours: the bones first (1h 30m), so there is something to pose while the armor prints (2h 30m).
 
 Two armor sets come with it. **Sleek** is smooth and one color, with an optional color visor. **Hero** is faceted, with press-in trim and a sculpted face. Both fit the same bones, and pieces can be mixed.
 
@@ -15,23 +17,29 @@ uv run pytest                   # does everything still move, seat and print?
 uv run armature slice           # every plate into out/plates/, or name the ones you want
 ```
 
-Print `joint_test` first, then `plug_test`. Between them they try the snap joint, the plugs and the snap-off supports in under an hour and a half.
+Print `figure_bones`, then `figure_armor`. With a new printer or filament, print `joint_test` and `shell_test` first: together they try the snap joint, the pegs, the snap-off supports and the seam in about 40 minutes.
+
+## Size
+
+Shapes are drawn in design units, at the size of the first build, and every print is scaled by `S` in `armature/scale.py` on its way out: two-thirds. Anything the printer has to resolve, such as a clearance or a rib, is written `real(mm)` and comes out at that many millimetres whatever `S` is. The STL files and `docs/SYSTEM.md` are in printed millimetres.
 
 ## What's where
 
 | | |
 |---|---|
 | `armature/joint.py` | The snap-fit ball and cup every posable joint uses |
-| `armature/skeleton.py` | The bones, the waist lock and the wrist |
+| `armature/scale.py` | How big the toy prints |
+| `armature/skeleton.py` | The bones with their frame detail, the waist lock, the wrist and its twist lock, the reactor |
 | `armature/connectors.py`, `hands.py` | Adapters for your own prints, and the hands |
 | `armature/reach.py` | Where moving parts go, as shapes to cut from armor |
-| `armature/shells.py` | The insides of armor: clearances, plugs, supports. Works on any outside shape |
+| `armature/plugs.py` | Split pegs that hold armor on, and the snap-off supports they print on |
+| `armature/shells.py` | The insides of armor: clearances, plugs, seam lips. Works on any outside shape |
 | `armature/sets/` | The armor sets: outside shapes, and a list of parts |
 | `armature/fit.py`, `tests/` | Poses the figure and measures what touches |
 | `prints/` | Plates and printer settings |
 | `viewer/` | The viewer page. `parts.js` next to it is generated |
-| `armature/rings.py` | Arms that come apart: rings on the forearm bone, held by a muzzle |
-| `forge/` | The cannon forge: drag an arm cannon into shape in the browser and save an STL |
+| `armature/rings.py` | Arm cannons that come apart: rings on the forearm bone, held by a muzzle that twists to lock |
+| `forge/` | The cannon forge: drag an arm cannon into shape in the browser and save its pieces |
 | `docs/SYSTEM.md` | The connector rules, for making parts in any CAD program |
 | `docs/STATUS.md` | What has really been printed, and what is still a guess |
 | `archive/` | Early hinge and ball tests, kept for reference |
@@ -61,6 +69,6 @@ Part("thigh_front", shell.solid, pull=(0, 0, .8), lay="stand", supports=shell.su
 
 It cuts solids with [Manifold](https://github.com/elalish/manifold), the same library the Python code uses, bundled in `forge/vendor/` under its Apache 2.0 license.
 
-## Profiles
+## Plates and profiles
 
-`prints/profiles/` holds Bambu Studio's own A1, PETG HF and process presets with our changes: 6 walls, 15% infill, supports off, 0.20 and 0.12 mm layers.
+`prints/plates.toml` lists what goes on each plate, with its filament, walls and infill. `prints/profiles/` holds Bambu Studio's own A1, PLA Basic, PETG HF and process presets with our changes: gyroid infill, supports off, 0.20 and 0.12 mm layers. Bones use 6 walls and 15% infill; armor plates ask for 2 walls and 10%.
