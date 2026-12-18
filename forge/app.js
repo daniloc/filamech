@@ -4,11 +4,11 @@ import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import Module from "./vendor/manifold.js";
 import * as C from "./cannon.js";
 
-const $ = id => document.getElementById(id), rad = Math.PI / 180, mm = v => v.toFixed(1) + " mm";
+const $ = id => document.getElementById(id), rad = Math.PI / 180, mm = v => (v * C.S).toFixed(1) + " mm";      // designs are in design units; people read printed millimetres
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const KEY = "cannon-forge-1", remember = v => { try { localStorage.setItem(KEY, v); } catch {} }, recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
-let design = C.clean(C.PRESETS.sleek), chosen = -1, wasm, cutter, current;      // chosen: a band, or -1 for the whole cannon
+let design = C.clean(C.PRESETS.sleek), chosen = -1, wasm, fixed, current = [];   // chosen: a band, or -1 for the whole cannon; current: the pieces
 
 // ---------------------------------------------------------------- scene
 
@@ -21,13 +21,15 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x8394a0, 1.35), key, rim);
 // the elbow's +y runs to the right, so the muzzle points left and the elbow's front faces you
 const bench = new THREE.Group(); bench.rotation.z = -Math.PI / 2; scene.add(bench);
 const band = {value: new THREE.Vector2(1, 0)}, tint = {value: new THREE.Color()};
-const metal = new THREE.MeshStandardMaterial({roughness: .42}), bone = new THREE.MeshStandardMaterial({roughness: .55}), lineMat = new THREE.LineBasicMaterial({transparent: true, opacity: .55});
-metal.onBeforeCompile = s => {       // lights up the chosen band without cutting the mesh apart
+const metals = [0, 1].map(() => new THREE.MeshStandardMaterial({roughness: .42})), bone = new THREE.MeshStandardMaterial({roughness: .55}), lineMat = new THREE.LineBasicMaterial({transparent: true, opacity: .55});
+// every other piece is a shade apart, so the cuts read
+const paint = c => { metals[0].color.set(c); const hsl = metals[1].color.set(c).getHSL({}); metals[1].color.offsetHSL(0, 0, hsl.l > .55 ? -.2 : .2); };
+for (const metal of metals) metal.onBeforeCompile = s => {       // lights up the chosen band without cutting the mesh apart
   Object.assign(s.uniforms, {uBand: band, uTint: tint});
   s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vBandY;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBandY=position.y;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vBandY;uniform vec2 uBand;uniform vec3 uTint;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,uTint,.42*step(uBand.x,vBandY)*step(vBandY,uBand.y));");
 };
-const barrel = new THREE.Mesh(new THREE.BufferGeometry(), metal), arm = new THREE.Group(), lines = new THREE.Group(); barrel.castShadow = barrel.receiveShadow = true;
+const barrel = new THREE.Group(), arm = new THREE.Group(), lines = new THREE.Group();
 bench.add(barrel, arm, lines);
 
 const raw = p => { const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer; return {numProp: 3, vertProperties: Float32Array.from(new Int16Array(b(p.v)), v => v / 400), triVerts: Uint32Array.from(new Uint16Array(b(p.f)))}; };
@@ -44,8 +46,9 @@ new MutationObserver(theme).observe(document.documentElement, {attributes: true,
 let dirty = true, stale = true;
 function rebuild() {
   stale = false;
-  const m = C.solid(wasm, cutter, design); current?.delete(); current = m;
-  barrel.geometry.dispose(); barrel.geometry = geometry(m, design.bands.some(b => b.sides) ? 8 : 28);
+  for (const p of current) p.solid.delete(); current = C.pieces(wasm, fixed, design);
+  for (const o of barrel.children) o.geometry.dispose(); barrel.clear();
+  current.forEach((p, i) => { const mesh = new THREE.Mesh(geometry(p.solid, design.bands.some(b => b.sides) ? 8 : 28), metals[i % 2]); mesh.castShadow = mesh.receiveShadow = true; barrel.add(mesh); });
   const list = C.stack(design), ys = C.rings(design);
   lines.children.forEach(l => l.geometry.dispose()); lines.clear();
   for (const y of ys.slice(1, -1)) {
@@ -53,8 +56,8 @@ function rebuild() {
     const pts = o.r.map((r, k) => { const a = k * 2 * Math.PI / o.r.length + o.turn, v = Math.max(r, ...at.map(q => q.r[k])) + (list.gems.length ? .2 : .06); return new THREE.Vector3(v * Math.cos(a), y, v * Math.sin(a)); });
     lines.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
   }
-  const grams = m.volume() * 1.27e-3 * .72;         // walls and 15% infill come to about this share of solid
-  $("stats").textContent = `${C.length(design).toFixed(0)} mm long, roughly ${grams.toFixed(0)} g. Hold the arm ${C.clearAt(design)}° out to clear the hip.`;
+  const grams = current.reduce((s, p) => s + p.solid.volume(), 0) * C.S ** 3 * 1.27e-3 * .72;         // walls and 15% infill come to about this share of solid
+  $("stats").textContent = `${(C.length(design) * C.S).toFixed(0)} mm long in ${current.length} pieces, roughly ${grams.toFixed(0)} g. Hold the arm ${C.clearAt(design)}° out to clear the hip.`;
   dirty = true;
 }
 
@@ -109,7 +112,8 @@ for (const i of document.querySelectorAll("input[type=range]")) i.addEventListen
 $("split").onclick = () => change(C.split(design, chosen)); $("remove").onclick = () => change(C.remove(design, chosen));
 $("bend").oninput = () => { $("bend-v").textContent = $("bend").value + "°"; arm.rotation.x = $("bend").value * rad; dirty = true; };
 $("arm").onchange = () => { arm.visible = $("arm").checked; dirty = true; };
-$("color").oninput = () => { metal.color.set($("color").value); remember(C.encode(design)); dirty = true; try { localStorage.setItem(KEY + "-color", $("color").value); } catch {} };
+$("cut").onchange = e => change(edit(d => { d.cut = e.target.checked; }));
+$("color").oninput = () => { paint($("color").value); remember(C.encode(design)); dirty = true; try { localStorage.setItem(KEY + "-color", $("color").value); } catch {} };
 
 /** Make every control say what the design says. */
 function sync() {
@@ -126,7 +130,7 @@ function sync() {
   for (const e of document.querySelectorAll(".one")) e.hidden = whole;
   $("join-f").hidden = whole || chosen === B.length - 1; $("remove").disabled = B.length < 2; $("split").disabled = b.len < 2 * C.MIN_LEN;
   $("bore").value = 2 * design.bore; $("bore-v").textContent = design.bore ? mm(2 * design.bore) : "closed"; $("depth").value = design.depth; $("depth-v").textContent = mm(design.depth);
-  $("undo").disabled = !past.length && !before; $("redo").disabled = !future.length;
+  $("cut").checked = design.cut; $("undo").disabled = !past.length && !before; $("redo").disabled = !future.length;
   const ys = C.rings(design); band.value.set(whole ? 1 : ys[chosen], whole ? 0 : ys[chosen + 1]); dirty = true;
   layGrips();
 }
@@ -188,7 +192,7 @@ function placeGrips() {
 
 let down = null;
 renderer.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
-const hit = e => { point(e); const h = ray.intersectObject(barrel)[0]; return h ? barrel.worldToLocal(h.point.clone()).y : null; };
+const hit = e => { point(e); const h = ray.intersectObject(barrel, true)[0]; return h ? barrel.worldToLocal(h.point.clone()).y : null; };
 const bandAt = y => { const ys = C.rings(design); let i = 0; while (i < design.bands.length - 1 && y > ys[i + 1]) i++; return [i, (y - ys[i]) / design.bands[i].len]; };
 renderer.domElement.addEventListener("click", e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; const y = hit(e); chosen = y === null ? -1 : bandAt(y)[0]; sync(); });
 renderer.domElement.addEventListener("dblclick", e => { const y = hit(e); if (y === null) return; const [i, u] = bandAt(y); change(C.split(design, i, u)); });
@@ -197,18 +201,24 @@ renderer.domElement.addEventListener("dblclick", e => { const y = hit(e); if (y 
 
 const say = t => { $("msg").textContent = t; };
 let downloads = null; const hosted = !!window.claude?.use;
-const savers = show => { $("save").hidden = $("cup").hidden = !show; };
+const savers = show => { $("save").hidden = !show; };
 if (hosted) { savers(false); window.claude.use("downloads").then(d => { downloads = d; savers(!!d); }).catch(() => {}); }
-async function save(bytes, filename, tip) {
-  const data = new Blob([bytes]);
-  if (!hosted) { const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(data), download: filename}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return say(`Saved ${filename}. ${tip}`); }
-  try { await downloads.save({filename, data}); say(`Saved ${filename}. ${tip}`); }
-  catch (e) { say(e.code === "declined" ? "Not saved." : "This app couldn't save the file. Open the page in a browser on a computer and try again."); }
+const HOW = "Print each piece standing as it opens, with supports off. Slide the sleeve up the forearm from the wrist, then push the muzzle's post into the wrist and twist a quarter turn to lock.";
+/** One STL per piece, each at printed size and standing the way it prints. */
+async function save() {
+  settle(); if (stale) rebuild();
+  const files = current.map(p => ({filename: `cannon-${p.name}.stl`, data: new Blob([C.stl(p.solid.getMesh())])}));
+  try {
+    for (const f of files) {
+      if (hosted) await downloads.save(f);
+      else { const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(f.data), download: f.filename}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); await new Promise(r => setTimeout(r, 150)); }
+    }
+    say(`Saved ${files.length} files: ${files.map(f => f.filename).join(", ")}. ${HOW}`);
+  } catch (e) { say(e.code === "declined" ? "Not saved." : "This app couldn't save the files. Open the page in a browser on a computer and try again."); }
 }
-$("save").onclick = () => { settle(); if (stale) rebuild(); save(C.stl(current.getMesh()), `cannon-${C.length(design).toFixed(0)}mm.stl`, "Print it standing on its muzzle, with supports off."); };
-$("cup").onclick = () => save(C.stl(raw(FORGE.adapter), false), "elbow-cup.stl", "Print it lying flat, then click it into the cannon. It doesn't come out again.");
+$("save").onclick = save;
 $("copy").onclick = async () => { const t = C.encode(design); try { await navigator.clipboard.writeText(t); say("Design code copied. Paste it below, on any computer, to get this cannon back."); } catch { $("code").value = t; $("code").select(); say("Copy the code from the box below."); } };
-$("code").oninput = () => { const t = $("code").value.trim(); if (!t) return; try { chosen = -1; change(C.decode(t)); frame(); $("code").value = ""; say("Design opened."); } catch { say("That isn't a complete cannon code. It starts with cannon1:"); } };
+$("code").oninput = () => { const t = $("code").value.trim(); if (!t) return; try { chosen = -1; change(C.decode(t)); frame(); $("code").value = ""; say("Design opened."); } catch { say("That isn't a complete cannon code. It starts with cannon2:"); } };
 
 // ---------------------------------------------------------------- go
 
@@ -219,12 +229,13 @@ new ResizeObserver(() => { const r = $("stage").getBoundingClientRect(); rendere
 async function start(saved) {
   theme();
   try { $("color").value = localStorage.getItem(KEY + "-color") || $("color").value; } catch {}
-  metal.color.set($("color").value);
+  paint($("color").value);
   try { design = C.decode(saved?.design || recall() || ""); } catch {}
   wasm = await Module(); wasm.setup();
-  cutter = new wasm.Manifold(new wasm.Mesh(raw(FORGE.cutter)));
-  for (const [k, m, inArm] of [["adapter", bone, false], ["arm", bone, true], ["pad", bone, true]]) {
-    const solid = new wasm.Manifold(new wasm.Mesh(raw(FORGE[k]))), mesh = new THREE.Mesh(geometry(solid), m); solid.delete(); mesh.castShadow = mesh.receiveShadow = true;
+  const solid = k => new wasm.Manifold(new wasm.Mesh(raw(FORGE[k])));
+  fixed = {cutter: solid("cutter"), ribs: solid("ribs"), post: solid("post")};
+  for (const [k, m, inArm] of [["bone", bone, false], ["arm", bone, true], ["pad", bone, true]]) {
+    const s = solid(k), mesh = new THREE.Mesh(geometry(s), m); s.delete(); mesh.castShadow = mesh.receiveShadow = true;
     if (inArm) { mesh.position.y = FORGE.upperArm; const turn = new THREE.Group(); turn.rotation.y = Math.PI / 2; turn.add(mesh); arm.add(turn); } else bench.add(mesh);
   }
   const r = $("stage").getBoundingClientRect(); cam.aspect = r.width / Math.max(1, r.height); cam.position.set(-70, 66, 165); frame(); sync();

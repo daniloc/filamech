@@ -1,9 +1,12 @@
 // The arm cannon as a stack of bands. Pure geometry: no page, no three.js, so the tests can run it too.
 //
 // Coordinates are the elbow's: y = 0 at the elbow ball, the barrel runs toward -y, and the rim is at y = RIM.
-// It prints standing on its muzzle, so "up" on the bed is +y.
+// What comes out is a ring arm, as in armature/rings.py: the forearm bone is the core. The shape above the wrist is a sleeve
+// that slides up the bone from the wrist, in one piece or cut at its joints; the shape below the wrist is the muzzle,
+// whose post goes into the wrist and locks with a quarter turn. Every piece prints with +y up.
+// Sizes are design units; a print is S times that.
 //
-// A design is {bands: [...], bore, depth}, muzzle first. A band is
+// A design is {bands: [...], bore, depth, cut}, muzzle first. A band is
 //   len            length in mm
 //   w0, w1         half width at its muzzle end and its elbow end
 //   boxy           0 round .. 1 square
@@ -12,9 +15,12 @@
 //   stagger        turn the far end half a side, which makes triangular gem facets
 //   join           how it meets the next band: "flow", "crisp" or "step" (a step may have two widths)
 // bore and depth are the muzzle opening's half width and how deep it goes before closing.
+// cut says whether the sleeve comes apart at its crisp and step joints.
 
-export const RIM = 7, BOWL_FLOOR = -11.3, POCKET_END = -28.8;    // fixed by the elbow; see armature/connectors.py and reach.py
-export const WALL = 1.4, MAX_W = 18, MIN_LEN = 1, SHORTEST = 40, LONGEST = 85;
+const F = globalThis.FORGE.dims;                                 // fixed by the bone; written by armature/build.py from rings.py
+export const {S, RIM, WRIST, STACK_END, SKIRT, STOP} = F;
+export const WALL = 1.4, MAX_W = 18, MIN_LEN = 1, SHORTEST = 50, LONGEST = 85, MIN_PIECE = 3;
+const BORE_END = WRIST - WALL;                                   // the point of the bore's roof stops a wall short of the wrist
 export const SIDES = [0, 4, 5, 6, 8, 10, 12, 24];
 const N = 240, STEP = 2 * Math.PI / N;       // points round a ring; every entry in SIDES puts its corners on one
 const SLOPE = 1;                             // steepest overhang: 45 degrees
@@ -59,12 +65,13 @@ export const length = d => d.bands.reduce((s, b) => s + b.len, 0);
 /** y of each ring, muzzle first: one more than there are bands. */
 export const rings = d => { const ys = [RIM - length(d)]; for (const b of d.bands) ys.push(ys.at(-1) + b.len); return ys; };
 
-/** Least radius the elbow's cup, its pocket and the bore leave room for. */
-const need = y => y >= BOWL_FLOOR - WALL ? 9.6 + WALL : y >= POCKET_END - WALL ? 7.8 + WALL : 4;
+/** Least radius: round the elbow's bowl, round the bone, and for a muzzle that carries the post. */
+const need = y => y >= STOP - WALL ? F.BOWL + WALL : y >= WRIST - 1e-6 ? F.HOLE + WALL : 4;
 
-/** A copy with every value in range: never too thin for the elbow, too steep to print or too short to hold its pocket. */
+/** A copy with every value in range: never too thin for the bone, too steep to print or too short to have a muzzle. */
 export function clean(design) {
   const d = structuredClone(design);
+  d.cut = d.cut !== false;
   d.bands = d.bands.slice(0, 40).map((b, i, all) => ({
     len: clamp(+b.len || MIN_LEN, MIN_LEN, LONGEST), w0: +b.w0 || 11, w1: +b.w1 || 11, boxy: clamp(+b.boxy || 0, 0, 1),
     sides: SIDES.includes(+b.sides) ? +b.sides : 0, twist: +b.twist || 0, stagger: !!b.stagger && !!+b.sides,
@@ -87,9 +94,24 @@ export function clean(design) {
   const first = shape(d.bands[0].sides, d.bands[0].boxy);
   d.bore = round(clamp(+d.bore || 0, 0, d.bands[0].w0 - WALL / first.min));
   if (d.bore < 1.5) d.bore = 0;
-  d.depth = round(clamp(+d.depth || 0, 1, Math.max(1, POCKET_END - WALL - ys[0] - d.bore * first.max - .5)));
-  if (d.bore) d.bore = round(Math.min(d.bore, (POCKET_END - WALL - ys[0] - 1.5) / first.max));
+  d.depth = round(clamp(+d.depth || 0, 1, Math.max(1, BORE_END - ys[0] - d.bore * first.max)));
+  if (d.bore) d.bore = round(Math.min(d.bore, (BORE_END - ys[0] - 1) / first.max));
   return d;
+}
+
+/** Where the sleeve comes apart: up to two crisp or step joints, steps first, then nearest the wrist. The elbow piece always reaches SKIRT. */
+export function cuts(d) {
+  if (!d.cut) return [];
+  const ys = rings(d), out = [];
+  const joints = d.bands.slice(0, -1).map((b, i) => ({y: ys[i + 1], step: b.join === "step", ok: b.join !== "flow"})).filter(j => j.ok && j.y >= STACK_END + MIN_PIECE && j.y <= SKIRT);
+  for (const j of joints.sort((a, b) => b.step - a.step || a.y - b.y)) if (out.length < 2 && out.every(y => Math.abs(y - j.y) >= MIN_PIECE)) out.push(j.y);
+  return out.sort((a, b) => a - b);
+}
+
+/** The pieces, muzzle first: {name, y0, y1}. The muzzle ends at WRIST and the sleeve starts at STACK_END, whatever the bands do. */
+export function spans(d) {
+  const at = [STACK_END, ...cuts(d), RIM], n = at.length - 2;
+  return [{name: "muzzle", y0: RIM - length(d), y1: WRIST}, ...at.slice(0, -1).map((y, i) => ({name: i === n ? "elbow" : n > 1 ? `ring-${n - i}` : "ring", y0: y, y1: at[i + 1]}))];
 }
 
 // ---------------------------------------------------------------- the stack of rings
@@ -119,6 +141,8 @@ export function widths(d) {
   }
   return out;
 }
+
+const between = (p, q, y) => { const u = (y - p.y) / (q.y - p.y); return {y, turn: p.turn + (q.turn - p.turn) * u, r: p.r.map((v, a) => v + (q.r[a] - v) * u)}; };
 
 /** Every ring of the outside, from the muzzle up: {y, turn, r: radius at N angles}. Its .gems are bands to fill in with exact flat facets. */
 const stacks = new WeakMap();
@@ -150,14 +174,16 @@ function pile(d) {
     turn += b.twist * b.len / 10 * Math.PI / 180;
     if (b.stagger) stagger = (stagger + 1) % 2;
   });
+  // pieces print apart, so each ends on a ring of its own and nothing has to carry what is across a cut
+  for (const y of [WRIST, STACK_END]) if (!out.some(o => Math.abs(o.y - y) < 1e-6)) { const j = out.findIndex(o => o.y > y); out.splice(j, 0, between(out[j - 1], out[j], y)); }
+  const gaps = [[WRIST, STACK_END], ...cuts(d).map(y => [y, y])], apart = (lo, hi) => gaps.some(([a, b]) => lo.y > a - 1e-6 && hi.y < b + 1e-6);
   // where a band juts out over the one below, make room for the slope that will carry it
   for (let i = out.length - 1; i > 0; i--) {
-    if (out[i].y - out[i - 1].y > 1e-6) continue;
+    if (out[i].y - out[i - 1].y > 1e-6 || apart(out[i - 1], out[i])) continue;
     const jut = Math.max(...out[i].r.map((v, a) => v - out[i - 1].r[a])), foot = out[i].y - jut / SLOPE;
     if (jut < .01) continue;
     for (let j = i - 1; j > 0; j--) if (out[j - 1].y < foot && out[j].y > foot + 1e-3) {
-      const [p, q] = [out[j - 1], out[j]], u = (foot - p.y) / (q.y - p.y);
-      out.splice(j, 0, {y: foot, turn: p.turn + (q.turn - p.turn) * u, r: p.r.map((v, a) => v + (q.r[a] - v) * u)}); i++; break;
+      out.splice(j, 0, between(out[j - 1], out[j], foot)); i++; break;
     }
   }
   const bore = d.bore && shape(d.bands[0].sides, d.bands[0].boxy), roof = ys[0] + d.depth;
@@ -166,7 +192,7 @@ function pile(d) {
     for (let a = 0; a < N; a++) {
       let v = Math.max(o.r[a], least);
       if (bore) { const b = d.bore * bore.r[a] - Math.max(0, o.y - roof); if (b > 0) v = Math.max(v, b + WALL); }
-      if (up) v = Math.max(v, up.r[a] - (up.y - o.y) * SLOPE);       // nothing may overhang by more than 45 degrees
+      if (up && !apart(o, up)) v = Math.max(v, up.r[a] - (up.y - o.y) * SLOPE);       // nothing may overhang by more than 45 degrees
       o.r[a] = v;
     }
   }
@@ -207,25 +233,35 @@ function boreTube(d) {
   return tube([{y: y - 1, turn: 0, r: at(1)}, {y: y + d.depth, turn: 0, r: at(1)}, {y: y + d.depth + tip, turn: 0, r: at(0)}]);
 }
 
-/** The finished cannon as a Manifold. cutter is the elbow's cup, pocket and swing, as a mesh. */
-export function solid({Manifold, Mesh}, cutter, design) {
-  const d = clean(design), bin = [], keep = m => (bin.push(m), m);
+/** The finished pieces, muzzle first: [{name, y0, y1, solid}], each solid a Manifold in the elbow's frame, for the caller to delete.
+ *  fixed holds Manifolds from armature/build.py: cutter (the bone and the elbow's swing), ribs (at full length) and post (in place at the wrist). */
+export function pieces({Manifold, Mesh}, fixed, design) {
+  const d = clean(design), bin = [], keep = m => (bin.push(m), m), slab = (y0, y1) => keep(Manifold.cube([80, y1 - y0, 80]).translate([-40, y0, -40]));
   try {
-    const list = stack(d);
-    let m = keep(new Manifold(new Mesh(tube(thin(list)))));
-    if (list.gems.length) m = keep(Manifold.union([m, ...list.gems.map(g => keep(Manifold.hull(g)))]));
-    if (d.bore) m = keep(m.subtract(keep(new Manifold(new Mesh(boreTube(d))))));
-    return keep(m.subtract(cutter)).simplify(.004);
+    const list = stack(d), gems = list.gems.map(g => keep(Manifold.hull(g)));
+    return spans(d).map(({name, y0, y1}) => {
+      const from = list.findLastIndex(o => o.y < y0 + 1e-6), to = list.findIndex(o => o.y > y1 - 1e-6);
+      let m = keep(new Manifold(new Mesh(tube(thin(list.slice(from, to + 1))))));
+      if (gems.length) m = keep(keep(Manifold.union([m, ...gems])).intersect(slab(y0, y1)));
+      if (name === "muzzle") {
+        if (d.bore) m = keep(m.subtract(keep(new Manifold(new Mesh(boreTube(d))))));
+        m = keep(m.add(fixed.post));
+      } else {
+        m = keep(m.subtract(fixed.cutter));
+        if (y1 - y0 > 1.3) m = keep(m.add(keep(fixed.ribs.intersect(slab(y0 + .6, y1 - .6)))));     // as rings.ribs: clear of both ends
+      }
+      return {name, y0, y1, solid: m.simplify(0)};
+    });
   } finally { for (const b of bin) b.delete(); }
 }
 
-/** STL bytes, standing on the muzzle, or lying as modelled if standing is false. */
-export function stl(mesh, standing = true) {
+/** STL bytes at printed size, standing as it prints: +y up, lowest point on the bed. */
+export function stl(mesh) {
   const {vertProperties: v, triVerts: t, numProp: p} = mesh, n = t.length / 3, out = new DataView(new ArrayBuffer(84 + n * 50));
-  let low = Infinity; for (let i = 1; i < v.length; i += p) low = Math.min(low, v[standing ? i : i + 1]);
+  let low = Infinity; for (let i = 1; i < v.length; i += p) low = Math.min(low, v[i]);
   out.setUint32(80, n, true);
   for (let i = 0; i < n; i++) {
-    const c = [0, 1, 2].map(k => { const j = t[i * 3 + k] * p; return standing ? [v[j], -v[j + 2], v[j + 1] - low] : [v[j], v[j + 1], v[j + 2] - low]; });
+    const c = [0, 1, 2].map(k => { const j = t[i * 3 + k] * p; return [S * v[j], -S * v[j + 2], S * (v[j + 1] - low)]; });
     const [a, b] = [1, 2].map(k => c[k].map((x, m) => x - c[0][m])), nrm = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...nrm) || 1;
     [...nrm.map(x => x / l), ...c.flat()].forEach((x, k) => out.setFloat32(84 + i * 50 + k * 4, x, true));
   }
@@ -315,11 +351,12 @@ const band = (len, w0, w1 = w0, more = {}) => ({len, w0, w1, boxy: 0, sides: 0, 
 const flow = {join: "flow"}, box = {boxy: 1}, gem = {sides: 8, stagger: true}, spin = {sides: 6, twist: 26};
 
 export const PRESETS = {
-  sleek: {label: "Sleek", bore: 6.6, depth: 11.4, bands: [band(7, 9.4, 10.8, flow), band(11, 10.8, 12.4, flow), band(16, 12.4, 12.8, flow), band(14, 12.8, 12.3, flow), band(13, 12.3, 11.2, flow)]},
-  hero: {label: "Hero", bore: 8, depth: 10, bands: [band(2, 12.6, 14.2), band(6, 14.2), band(3, 14.2, 11.4), band(2.8, 11.4), band(2.2, 11.4, 13.6), band(10, 13.6), band(15, 13.6, 13), band(2, 13, 11.4), band(1.6, 11.4), band(1.4, 11.4, 12.2), band(15, 12.2, 11)]},
-  brick: {label: "Brick", bore: 6, depth: 8, bands: [band(9, 11.5, 11.5, {...box, join: "step"}), band(4, 9.5, 9.5, {...box, join: "step"}), band(26, 13, 13, {...box, join: "step"}), band(3, 11.2, 11.2, {boxy: .8, join: "step"}), band(19, 12.4, 12.4, {boxy: .9})]},
+  sleek: {label: "Sleek", bore: 6.6, depth: 10.5, bands: [band(7, 9.4, 10.8, flow), band(11, 10.8, 12.4, flow), band(16, 12.4, 12.8, flow), band(14, 12.8, 12.3, flow), band(13, 12.3, 11.2, flow)]},
+  hero: {label: "Hero", bore: 8, depth: 9.1, bands: [band(2, 12.6, 14.2), band(6, 14.2), band(3, 14.2, 11.4), band(2.8, 11.4), band(2.2, 11.4, 13.6), band(10, 13.6), band(15, 13.6, 13), band(2, 13, 11.4), band(1.6, 11.4), band(1.4, 11.4, 12.2), band(15, 12.2, 11)]},
+  // the ring arm in armature/rings.py: muzzle block and its neck, front block, stripe, elbow block
+  brick: {label: "Brick", bore: 6.4, depth: 7.5, bands: [band(17, 12.4, 12.4, {...box, join: "step"}), band(3, 10.6, 10.6, {...box, join: "step"}), band(10.5, 13, 13, {...box, join: "step"}), band(3, 11.2, 11.2, {boxy: .8, join: "step"}), band(29, 12.4, 12.4, {boxy: .9})]},
   gem: {label: "Gem", bore: 6, depth: 9, bands: [band(8, 9, 12.5, gem), band(8, 12.5, 14, gem), band(10, 14, 14.6, gem), band(10, 14.6, 13.6, gem), band(10, 13.6, 12.8, gem), band(15, 12.8, 12.4, {sides: 8})]},
-  drill: {label: "Drill", bore: 3, depth: 3, bands: [band(22, 5, 11, spin), band(14, 11, 14, {...spin, join: "step"}), band(4, 12, 12, {join: "step"}), band(22, 13, 12)]},
+  drill: {label: "Drill", bore: 3, depth: 3, bands: [band(19.5, 5, 11.4, spin), band(16.5, 11.4, 14, {...spin, join: "step"}), band(4, 12, 12, {join: "step"}), band(22, 13, 12)]},
 };
 
 /** A cannon nobody asked for. rand is a function like Math.random. */
@@ -337,10 +374,10 @@ export function surprise(rand = Math.random) {
   return clean({bands, bore: between(3, 8), depth: between(4, 16)});
 }
 
-/** Designs travel as short text. */
-export const encode = d => "cannon1:" + btoa(JSON.stringify([d.bore, d.depth, ...d.bands.map(b => [b.len, b.w0, b.w1, b.boxy, b.sides, b.twist, +b.stagger, "fcs".indexOf(b.join[0])])])).replace(/=+$/, "");
+/** Designs travel as short text. cannon1 codes, from before the sleeve could be cut, still open. */
+export const encode = d => "cannon2:" + btoa(JSON.stringify([d.bore, d.depth, +d.cut, ...d.bands.map(b => [b.len, b.w0, b.w1, b.boxy, b.sides, b.twist, +b.stagger, "fcs".indexOf(b.join[0])])])).replace(/=+$/, "");
 export function decode(text) {
-  const m = /cannon1:([A-Za-z0-9+/]+)/.exec(text); if (!m) throw new Error("not a cannon code");
-  const [bore, depth, ...rows] = JSON.parse(atob(m[1])); if (!rows.length) throw new Error("no bands");
-  return clean({bore, depth, bands: rows.map(([len, w0, w1, boxy, sides, twist, stagger, j]) => ({len, w0, w1, boxy, sides, twist, stagger: !!stagger, join: ["flow", "crisp", "step"][j]}))});
+  const m = /cannon([12]):([A-Za-z0-9+/]+)/.exec(text); if (!m) throw new Error("not a cannon code");
+  const all = JSON.parse(atob(m[2])), [bore, depth] = all, cut = m[1] === "1" || !!all[2], rows = all.slice(m[1] === "1" ? 2 : 3); if (!rows.length) throw new Error("no bands");
+  return clean({bore, depth, cut, bands: rows.map(([len, w0, w1, boxy, sides, twist, stagger, j]) => ({len, w0, w1, boxy, sides, twist, stagger: !!stagger, join: ["flow", "crisp", "step"][j]}))});
 }

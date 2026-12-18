@@ -65,7 +65,11 @@ Part("thigh_front", shell.solid, pull=(0, 0, .8), lay="stand", supports=shell.su
 
 ## Cannon forge
 
-`forge/cannon.js` holds the shape: a cannon is a stack of bands, each with its own length, widths, roundness, sides and twist. It knows nothing about the page, so the tests run it under [Node](https://nodejs.org) and check its presets, 40 random cannons and some hard-pulled edits for fit, elbow travel and steep overhangs. `forge/app.js` is the page: grips, sliders, undo and saving. It opens on the whole cannon, with three grips that scale every band underneath them; clicking a band shows that band's own controls. The elbow's cutouts come from the Python side through `parts.js`, so there is one set of fit rules.
+Drag an arm cannon into shape in the browser and save it as pieces that fit the forearm bone: a sleeve that slides on from the wrist, cut into separate rings at its crisp and step joints if you like, and a muzzle that twists to lock. The files it saves are at printed size.
+
+`forge/cannon.js` holds the shape: a cannon is a stack of bands, each with its own length, widths, roundness, sides and twist. It knows nothing about the page, so the tests run it under [Node](https://nodejs.org) and check every piece of its presets, 40 random cannons and some hard-pulled edits: one body, no supports needed, nothing blocking the elbow. A sample of them is also slid onto the bone and twist-locked, as the ring arms in `armature/rings.py` are. `forge/app.js` is the page: grips, sliders, undo and saving. It opens on the whole cannon, with three grips that scale every band underneath them; clicking a band shows that band's own controls.
+
+Everything the pieces have to fit comes from the Python side through `forge/parts.js`: the bone's hole, the elbow's cutout, the ribs, the lock post and the size. So there is one set of fit rules, and `armature build` must run before the page will load.
 
 It cuts solids with [Manifold](https://github.com/elalish/manifold), the same library the Python code uses, bundled in `forge/vendor/` under its Apache 2.0 license.
 

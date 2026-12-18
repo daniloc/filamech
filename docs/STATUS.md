@@ -29,7 +29,7 @@ The toy prints at two-thirds of the size it is drawn at (`S` in `armature/scale.
 | L, R, F and B marks inside the shells | Agreed, not built |
 | Hero set | Shrunk with everything else. Its shoulder pads are a stand-in with no printable plug |
 | Drill on a spinner adapter | Printed at full size only; pressing the adapter in was hard there |
-| Cannon forge | See below |
+| Cannon forge | Rebuilt 2026-12-18 to save ring-arm pieces at printed size: muzzle with the twist lock, sleeve in one piece or cut at its joints. Every piece of 92 cannons passes the printing checks, and 21 are slid onto the bone and locked in the tests. Nothing from it has been printed. Saving several files at once from the hosted page is untested |
 
 ## History: the full-size build
 

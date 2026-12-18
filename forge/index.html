@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cannon forge</title>
-<meta name="claude:search" content="Shape a 3D-printable arm cannon for a toy robot by dragging rings on a live 3D model. Split the barrel into stacked bands, morph each from boxy to round or faceted, twist it, set the muzzle, try it on a bending arm and save an STL. A parametric model-kit part editor, like a spaceship creator for one weapon.">
+<meta name="claude:search" content="Shape a 3D-printable arm cannon for a toy robot by dragging rings on a live 3D model. Split the barrel into stacked bands, morph each from boxy to round or faceted, twist it, set the muzzle, try it on a bending arm and save STLs: a sleeve that slides onto the forearm and a muzzle that twists to lock. A parametric model-kit part editor, like a spaceship creator for one weapon.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -98,6 +98,7 @@ legend{padding:0;margin-bottom:6px}
     <div class="slide one"><label for="w1">Elbow end</label><input type="range" id="w1" min="14" max="36" step="0.2"><output id="w1-v"></output></div>
     <fieldset class="one" id="join-f"><legend>Into the next band</legend><div class="seg" id="join"></div></fieldset>
     <div class="row one"><button class="b" id="split">Split in two</button><button class="b" id="remove">Remove band</button></div>
+    <label class="check"><input type="checkbox" id="cut">Print crisp and step joints as separate pieces</label>
   </section>
   <section aria-labelledby="h-muzzle">
     <h2 id="h-muzzle">Muzzle</h2>
@@ -112,9 +113,9 @@ legend{padding:0;margin-bottom:6px}
   </section>
   <section aria-labelledby="h-keep">
     <h2 id="h-keep">Keep it</h2>
-    <div class="row"><button class="b main" id="save">Save STL</button><button class="b" id="cup">Save elbow cup</button><button class="b" id="copy">Copy design code</button></div>
-    <p class="note" id="msg" role="status">Print it standing on its muzzle, with supports off. Every cannon also needs one elbow cup, which prints lying flat and clicks in for good.</p>
-    <details><summary>Open a design code</summary><textarea id="code" aria-label="Design code" placeholder="cannon1:…" spellcheck="false"></textarea></details>
+    <div class="row"><button class="b main" id="save">Save STLs</button><button class="b" id="copy">Copy design code</button></div>
+    <p class="note" id="msg" role="status">You get a sleeve, in one piece or a few, and a muzzle. Print each standing as it opens, with supports off. The sleeve slides up the forearm from the wrist; the muzzle's post goes into the wrist and a quarter turn locks it all on.</p>
+    <details><summary>Open a design code</summary><textarea id="code" aria-label="Design code" placeholder="cannon2:…" spellcheck="false"></textarea></details>
   </section>
 </aside>
 <script type="module" src="app.js"></script>

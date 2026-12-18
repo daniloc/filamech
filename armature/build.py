@@ -85,10 +85,17 @@ def viewer():
 
 
 def forge():
-    """The fixed shapes the cannon forge works around: what the elbow needs cut out, and an arm to try it on."""
+    """The fixed shapes the cannon forge works around, as rings.py makes a ring arm: what the bone and the elbow need cut out of the sleeve,
+    its crush ribs at full length, the muzzle's lock post in place, an arm to try it on, and the sizes the page must agree with."""
+    from .scale import S
+    from .solids import box
     sleek = sets.load("sleek")
-    data = {"cutter": _pack((connectors.elbow_pocket() + reach.elbow_bowl(-connectors.TONGUE_Y0)).simplify(.02)), "adapter": _pack(connectors.elbow_adapter()),
-            "arm": _pack(K.upper_arm()), "pad": _pack(sleek.on("upper_arm")), "upperArm": K.UPPER_ARM}
+    post = K.lock_post() ^ box(-9, 9, -1, 9, -9, 9)             # rooted 1 deep, so a bore can come within a wall of the wrist
+    data = {"cutter": _pack((reach.elbow_bowl(rings.STOP) + rings.hole(rings.STACK_END - 1, 0)).simplify(.02)),
+            "ribs": _pack(rings.ribs(rings.STACK_END - 2, 0)), "post": _pack(post.translate((0, rings.WRIST, 0))),
+            "bone": _pack(K.forearm()), "arm": _pack(K.upper_arm()), "pad": _pack(sleek.on("upper_arm")), "upperArm": K.UPPER_ARM,
+            "dims": dict(S=S, RIM=rings.TOP_OF_STACK, WRIST=rings.WRIST, STACK_END=rings.STACK_END, SKIRT=rings.SKIRT, STOP=rings.STOP, BOWL=reach.SHROUD_R,
+                         HOLE=round(float(np.hypot(rings.HOLE_X - rings.HOLE_R, rings.HOLE_Z - rings.HOLE_R)) + rings.HOLE_R, 3))}     # the bone hole's farthest corner
     path = FORGE / "parts.js"
     path.write_text("window.FORGE=" + json.dumps(data, separators=(",", ":")) + ";\n")
     return path
