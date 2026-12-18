@@ -36,6 +36,10 @@ SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, real(0.15), 2.9
 SHAFT_BUMP_Y, SHAFT_BUMP_H, SHAFT_BUMP_W = 12.0, 0.40 + SHAFT_FIT, 1.4
 SPIN_BUMP_H = 0.18 + SHAFT_FIT                    # stays inside the groove, under its rim
 WRIST_GROOVE, WRIST_DIMPLE, WRIST_CLICKS = 0.20, 0.45, 12
+# Twist lock at the mouth of the wrist socket, for a muzzle: two lugs go in through notches in the bone's faces
+# and turn a quarter turn into pockets in its sides. The pockets close up as it turns, so it ends tight.
+LOCK_R, LOCK_HALF, LOCK_Y0, LOCK_Y1, LOCK_LEN = SHAFT_D / 2 + 1.35, 1.5, 2.2, 4.0, 7.5
+LOCK_LOOSE, LOCK_TIGHT, LOCK_STEPS = real(.25), real(.05), 6      # room behind the lugs going in; how far they bite at the end
 ANKLE_H = 20.0
 FOOT_BED, HEAD_BED = -9.0, -11.0      # how far feet and heads reach below their joint, on the print bed
 
@@ -149,10 +153,35 @@ def wrist_socket():
     return s + ring(WRIST_CLICKS, r + WRIST_DIMPLE - rd, SHAFT_BUMP_Y, rd)
 
 
+def _turned_y(profile):
+    """Revolve an (r, y) outline about the y axis."""
+    c = CrossSection([profile])
+    return Manifold.revolve(c if c.area() > 0 else CrossSection([profile[::-1]]), 64).rotate((-90, 0, 0))
+
+
+def lock_post():
+    """Post up the y axis from y = 0 with two lugs, shown locked: lugs along x. It prints standing, so nothing on it needs to bend."""
+    r = SHAFT_D / 2
+    post = rod(r, (0, -1, 0), "y", LOCK_LEN + 1, 48) ^ _turned_y([(0, -2), (r, -2), (r, LOCK_LEN - .8), (r - .8, LOCK_LEN), (0, LOCK_LEN)])
+    lugs = _turned_y([(r - .2, LOCK_Y0 - (LOCK_R - r) - .2), (LOCK_R, LOCK_Y0), (LOCK_R, LOCK_Y1), (r - .2, LOCK_Y1)])     # sloped below, so they print
+    return post + (lugs ^ box(-9, 9, -9, 9, -LOCK_HALF, LOCK_HALF))
+
+
+def lock_pockets():
+    """Cutter for the wrist socket: the notches the lugs enter by, along z, and the way round to their pockets, along x."""
+    rp, rc, w = SHAFT_D / 2 + SHAFT_FIT, LOCK_R + real(.15), LOCK_HALF + real(.2)
+    out = [box(-w, w, -1, LOCK_Y1 + real(.3), -9, 9)]
+    for i in range(LOCK_STEPS + 1):
+        c = LOCK_LOOSE - (LOCK_LOOSE + LOCK_TIGHT) * i / LOCK_STEPS
+        ring = _turned_y([(0, LOCK_Y0 - c - (LOCK_R - rp)), (rp, LOCK_Y0 - c - (LOCK_R - rp)), (rc, LOCK_Y0 - c + rc - LOCK_R), (rc, LOCK_Y1 + real(.3)), (0, LOCK_Y1 + real(.3))])
+        out.append(ring ^ box(-w, w, -9, 9, -9, 9).rotate((0, 90 * i / LOCK_STEPS, 0)))
+    return union(out)
+
+
 def forearm():
     end = -FOREARM
     b = up(cup_end(20)) + rounded([(-6.5, end), (6.5, end), (6.5, end + 17), (5, end + 21), (-5, end + 21), (-6.5, end + 17)], BED, 5.3)
-    return b - union(port(*p) for p in FOREARM_PORTS) - wrist_socket().translate((0, end, 0))
+    return b - union(port(*p) for p in FOREARM_PORTS) - (wrist_socket() + lock_pockets()).translate((0, end, 0))
 
 
 def pelvis_outline():

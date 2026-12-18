@@ -17,6 +17,7 @@ from .reach import elbow_bowl, elbow_sweep, hip_sweep, shoulder_socket, swept
 from .skeleton import (ARM_PORTS, CHEST_PORTS, CHEST_W, FOREARM, HEAD_BED, HIP_X, LEG, LEG_PORTS, NECK_STEM, 
                        SHOULDER_Y, WAIST_HALF, WEDGE_Y1, CHEST_Y1, chest_space, pelvis_outline)
 from .skeleton import thigh as thigh_bone
+from .scale import real
 from .solids import both, box, ex, mirrored, rod, union
 
 GAP = .15                       # each leg shell stops this far from its seam
@@ -38,6 +39,28 @@ class Shell(NamedTuple):
 
 def rod_y(r, y0, y1, n=64):
     return Manifold.cylinder(y1 - y0, r, r, n).rotate((-90, 0, 0)).translate((0, y0, 0))
+
+
+LIP, LIP_AIR, LIP_OVER, LIP_ROOT = real(.6), real(.15), real(1.6), real(1.2)   # the lip that hides a seam: thickness, air under it, how far it laps, how much of it is fused on
+
+
+def _wider(m, d):
+    return m + m.translate((d, 0, 0)) + m.translate((-d, 0, 0))
+
+
+def lip(skin, shell, seam):
+    """A raised lip along the sides of the front shell that laps over the edge of the back one, so the seam reads as
+    one plate over another and not as a gap. skin: the set's solid shape; shell: the same, hollowed, before it is split.
+    The walls are too thin to halve, so the lip stands proud. It keeps clear of the back shell all the way on."""
+    z0, z1, edge = seam - LIP_OVER, seam + GAP + LIP_ROOT, seam + GAP
+    slab = lambda a, b: box(-90, 90, -90, 90, a, b)
+    def passing(d):      # the skin grown by d, everywhere it is while the back shell slides out of the lip
+        m = _wider(skin, d) ^ slab(-90, edge)
+        return union(m.translate((0, 0, -k * LIP_OVER / 4)) for k in range(5))
+    near = _wider(shell, LIP_AIR + LIP + real(.4))                      # only where there is a wall to cover
+    over = ((passing(LIP_AIR + LIP) - passing(LIP_AIR)) ^ slab(z0, edge)) ^ near
+    root = (_wider(shell, LIP_AIR + LIP) - (skin.translate((.3, 0, 0)) ^ skin.translate((-.3, 0, 0)))) ^ slab(seam, z1)
+    return over + root
 
 
 def split(solid, seam):
@@ -68,11 +91,12 @@ def torso(front, back):
 def thigh(m):
     """Front and back of the left thigh, drawn facing front. They stand on their lower ends to print."""
     # room inside: the bone, and the cup with its jaws opening front to back
-    m -= box(BED - .3, TOP + .3, -60, 0, -5.3, 5.3)
+    skin = m
     bowl = Manifold.extrude(CrossSection([[(-5.3, -11.6), (5.3, -11.6), (9.4, -7.5), (9.4, 30), (-9.4, 30), (-9.4, -7.5)]]), 60 + TOP + .4)     # (z, y) outline
-    m -= bowl.rotate((0, 90, 0)).mirror((0, 0, 1)).translate((-60, 0, 0))
-    m -= hip_sweep()
+    cuts = box(BED - .3, TOP + .3, -60, 0, -5.3, 5.3) + bowl.rotate((0, 90, 0)).mirror((0, 0, 1)).translate((-60, 0, 0)) + hip_sweep()
+    m -= cuts
     f, b = split(m, 0)
+    f += lip(skin, m, 0) - cuts
     (pf, wf), (pb, wb) = plug(MID, LEG_PORTS[0][1], 5.3, -4.8, 1, bed=THIGH_LOW), plug(MID, LEG_PORTS[1][1], -5.3, 4.8, 1, bed=THIGH_LOW)
     return Shell(f + pf, wf + brim(f, 1)), Shell(b + pb, wb + brim(b, 1))
 

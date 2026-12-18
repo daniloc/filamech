@@ -8,17 +8,17 @@
 about = "One ball and cup"
 parts = ["coupons/joint_ball", "coupons/joint_cup"]
 
-# Two-thirds size, first try. One plate for each printer.
+# Two-thirds size test. One plate for each printer.
 [small_bones]
 about = "PETG: a thigh, a forearm and a fist. The forearm's cup snaps onto the thigh's ball"
 parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
 
 [small_armor]
-about = "PLA, light walls: both thigh shells with split pegs and handled webs, and the Brick cannon with its cap muzzle"
+about = "PLA, light walls: both thigh shells with the seam lip, and the Brick cannon with its twist-lock muzzle"
 filament = "pla"
 walls = 2
 infill = "10%"
-parts = ["sleek/thigh_front_left", "sleek/thigh_back_left", "rings/elbow_block", "rings/stripe", "rings/muzzle"]
+parts = ["sleek/thigh_front_left", "sleek/thigh_back_left", "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle"]
 
 [plug_test]
 about = "One thigh with its armor: plug grip and snap-off webs"

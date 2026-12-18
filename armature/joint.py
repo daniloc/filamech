@@ -11,7 +11,7 @@ from .scale import S, real
 from .solids import box, hull, rect, rounded, union
 
 BALL_D = 12.0
-SQUEEZE = real(0.25)  # cup is this much smaller than the ball, per side. More = stiffer joint.
+SQUEEZE = real(0.30)  # cup is this much smaller than the ball, per side. More = stiffer joint.
 MOUTH = 58            # the cup wraps the ball to this angle from the neck. Less = harder to pop out, less tilt.
 JAW, TAPER = 1.8, 0.5 # shell wall at the sides; the outside sits this far back, so the tips are thinner
 SLOT_W, SLOT_BACK = 2.5, 11.0   # slot that lets the jaws spread. Longer = easier to snap on.
@@ -23,8 +23,8 @@ BONE_W = 10.0
 # --- click texture. Set TEXTURE = False for a smooth joint.
 TEXTURE = True
 DIMPLE_RINGS = round(pi * BALL_D / 2 * S / 2.1)      # rings of dimples from pole to pole, about 2.1 mm apart: a smaller ball carries fewer
-DIMPLE_W, DIMPLE_H = real(1.8), real(0.30)
-BUMP_W, BUMP_H = real(1.1), real(0.25)   # shallower than the dimple, so a seated joint grips like a smooth one
+DIMPLE_W, DIMPLE_H = real(1.8), real(0.42)
+BUMP_W, BUMP_H = real(1.2), real(0.36)   # shallower than the dimple, so a seated joint grips like a smooth one
 ROLL = 0.0            # turns the dimple pattern about the neck
 # Two bumps per jaw, as (x, y, z) on the ball's surface, in the thick middle of the jaw.
 # Each sits over a dimple of the middle ring when the joint is straight.

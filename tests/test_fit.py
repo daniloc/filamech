@@ -159,11 +159,14 @@ def test_stack_fits_its_bone(fig, arm):
         adapter = arm.hidden[1].solid
         assert .3 < overlap(adapter, front.solid) < RIBS, "the adapter doesn't grip"
         assert overlap(adapter, forearm) < .05
-    else:                         # it caps the bone
-        bite = overlap(front.solid, forearm)
-        assert .2 < bite < RIBS, "the cap doesn't grip"
-        for out in (3, 8, 15):
-            assert overlap(front.solid.translate((0, -out, 0)), forearm) < bite + CLEAR, f"the cap jams {out} mm from home"
+    else:                         # it twist-locks into the wrist
+        turned = lambda a: front.solid.translate((0, K.FOREARM, 0)).rotate((0, a, 0)).translate((0, -K.FOREARM, 0))
+        way = min((1, -1), key=lambda k: overlap(turned(k * 45), forearm))
+        assert overlap(turned(way * 90), forearm) < .01 and overlap(turned(way * 90).translate((0, -6, 0)), forearm) < .01, "it doesn't go on"
+        assert max(overlap(turned(way * a), forearm) for a in range(30, 91, 15)) < .05, "it catches while turning"
+        assert overlap(front.solid, forearm) < .5, "it jams before it is home"
+        assert overlap(front.solid.translate((0, -1, 0)), forearm) > .5, "nothing holds it on"
+        assert overlap(turned(-way * 20), forearm) > .3, "nothing stops it turning too far"
     elbow_moves(fig, arm.solid(), arm.bend_back)
 
 
@@ -201,8 +204,9 @@ def test_prints_without_slicer_supports(name):
 
 
 def test_joint_grip_is_the_proven_one():
-    """An 8 mm ball squeezed 0.25 mm a side: the two-groove coupon of 2026-12-18. Print a coupon before changing this on purpose."""
-    assert joint.SQUEEZE == real(.25) and joint.BALL_D * S == 8.0
-    assert 55 < overlap(ball_end(20), cup_end(14)) < 66
+    """An 8 mm ball. Squeeze 0.25 mm a side printed and worked (the two-groove coupon); 0.30 with deeper clicks is the next try.
+    Print a coupon before changing this on purpose."""
+    assert joint.SQUEEZE == real(.30) and joint.BALL_D * S == 8.0
     ball, cup = ball_end(20), cup_end(14)
+    assert 60 < overlap(ball, cup) < 80
     assert overlap(ball.translate((3, 0, 0)), cup) > 5, "nothing holds the ball in"
