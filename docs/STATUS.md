@@ -4,10 +4,11 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 
 | Part | State | Notes |
 |---|---|---|
-| **Two-thirds size** (`S` in `scale.py`) | Modelled | Every print now comes out at 2/3: about 145 mm tall, 8 mm balls, 3.3 mm ports. Squeeze 0.25 (the two-groove coupon). Only the joint coupon is printed at this size. `small_bones` and `small_armor` test the rest. Clearances written as plain numbers inside shapes shrank too (0.3 became 0.2) and have not been reviewed one by one. Viewer and forge still show the old size |
-| Split pegs, webs with a tab | Modelled | Peg is two prongs with a rib each; the web has a wider top to carry both prongs, 0.4 mm teeth and a tab past the tip. Wider top may make webs harder to remove, not easier: the test plate answers it |
-| Cap muzzle | Modelled | Slides over the end of the bone and grips with ribs; no adapter. Takes the front block's place. The drill still uses an adapter |
-| Light armor: 2 walls, 10% gyroid | Modelled | Set per plate with `walls` and `infill` in `plates.toml` |
+| **Two-thirds size** (`S` in `scale.py`) | **Printed: the size is right**, 2026-12-18 | "Scale wise, we're home." Thigh, forearm and fist: "great". Parts not on the test plates are still unprinted at this size; small clearances inside shapes shrank with them. Viewer and forge still show the old size |
+| Joint at 8 mm, squeeze 0.25 | **Printed, works**, wants more | Good, but more click and more friction "would perfect the premise" |
+| Split pegs, webs with a tab | **Printed, works** | Thigh shells "installed nicely and even the supports snapped off clean" |
+| Light armor: 2 walls, 10% gyroid | **Printed**, "decent" | The butt seam between front and back shells feels cheap: wants one lip over another |
+| Cap muzzle | **Printed, failed** | Not snug on the bone; slips right off. Wants a twist lock like the waist |
 | **Whole figure: skeleton, Sleek armor, Brick ring cannon** | **Printed and assembled**, 2026-12-18 | Bones in PETG, armor in PLA, gyroid. Stands, holds the cannon arm straight out. Verdict: "badass", but **too big: move to two-thirds size** |
 | Plugs and snap-off webs, full size, PLA | **Printed, works**, with flaws | Pegs come out clean and strong and none snapped. Webs needed angle snips: too hard to remove, want a handle. Plugs a little too snug |
 | Ring cannon, full size | **Printed, works**, with a flaw | Rings fine. Pushing the muzzle's adapter into the wrist socket was really hard |
