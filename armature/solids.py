@@ -2,12 +2,15 @@
 
 Solids are manifold3d Manifolds. `+` joins, `-` cuts, `^` intersects. All dimensions are millimetres.
 """
-from math import radians, sin
+from math import cos, radians, sin
 
 import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold, Mesh, OpType, triangulate
 
+from .scale import real
+
 ROUND = 2.4      # default edge radius of rounded()
+BEVEL = real(.3)  # the edge taken off the bed side of rounded(), one and a half layers
 
 
 def union(items):
@@ -29,11 +32,13 @@ def rect(x0, x1, y0, y1):
 def rounded(outline, z0, z1, r=ROUND):
     """Extrude an outline (points or CrossSection) with rounded edges and corners, inside the same size.
 
-    The bed-side curve stops where it would overhang past 50 degrees, leaving a flat to print on.
+    The bed side is not rounded: its walls drop straight to a small bevel, so nearly the whole outline grips the bed.
     """
     cs = outline if isinstance(outline, CrossSection) else CrossSection([outline])
     low = r * sin(radians(50))
-    tool = Manifold.sphere(r, 24).trim_by_plane((0, 0, 1), -low).to_mesh().vert_properties[:, :3]
+    ball = Manifold.sphere(r, 24).trim_by_plane((0, 0, 1), 0).to_mesh().vert_properties[:, :3]
+    ring = lambda rad, z: [(rad * cos(radians(t)), rad * sin(radians(t)), z) for t in range(0, 360, 15)]
+    tool = np.vstack([ball, ring(r, BEVEL - low), ring(r - BEVEL, -low)])
     core = [np.asarray(q) for q in cs.offset(-r, JoinType.Miter).simplify(.01).to_polygons()]
     flat = np.vstack(core)
     pieces = []

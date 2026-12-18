@@ -430,7 +430,6 @@
   "figure_bones": {
    "about": "Every bone, both fists and the reactor",
    "filament": "pla",
-   "brim": 3,
    "parts": [
     "skeleton/chest",
     "skeleton/pelvis",

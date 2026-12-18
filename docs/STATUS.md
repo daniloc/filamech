@@ -20,6 +20,7 @@ The toy prints at two-thirds of the size it is drawn at (`S` in `armature/scale.
 | Part | Notes |
 |---|---|
 | **A whole skeleton** (`figure_bones`) | Sliced and sent 2026-12-18. First print of the chest, pelvis, upper arms and shins at this size, and of everything below |
+| Bed grip | Metallic PLA lost parts off the bed on the full bones plate (2026-12-18). Since then: first layer at 25 mm/s, bones squared off on the bed side with a 0.3 bevel, no ring grooves on the bed face. Contact up 8 to 24% per bone (upper arm 91 to 105 mm2, shin 104 to 129). Balls still land on their own 12 mm2 flat. Not yet printed |
 | Waist lock | **Printed in PLA 2026-12-18: swivels too loosely.** Its click bumps and dimples were plain numbers, so they shrank to 0.2 mm with the size; the bump only presses 0.1 mm into the wall. **Resized, not yet printed:** bumps and dimples 0.4 mm, 0.25 mm of press between clicks, post clearance 0.15, and 18 clicks of 20 degrees (real-size dimples don't fit 24 round the post) |
 | Ball necks at shoulders and hips, 3.3 wide | The likeliest thing to break in a drop |
 | Frame detail | Ring groove round every armor port; a channel down the free sides of upper arms, thighs and shins. Chest: a field of diamond facets on the front (0.5 deep, 2.8 by 4), panel lines on the back, a line and three vents on each flank. All cut in, nothing raised. Thinnest spot: about 0.7 of roof over the waist lock under the facets |

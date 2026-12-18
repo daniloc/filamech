@@ -70,11 +70,13 @@ def skin(m, axis, depth):
 
 
 def hardpoints(b, ports, front=False):
-    """A ring groove round each armor port on the faces it opens through, so the ports read as mounting points."""
+    """A ring groove round each armor port on the faces it opens through (but not the face on the bed), so the ports read as mounting points."""
     r = PORT_D / 2 + PORT_FIT / 2 + RING_GAP
     rings = union(rod(r + GROOVE_W, (x, y, -20), "z", 50) - rod(r, (x, y, -21), "z", 52) for x, y in ports)
     if front:
         rings = rings.rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2))
+    if not front:
+        rings ^= box(-99, 99, -99, 99, (BED + TOP) / 2, 99)      # none on the bed side: they would cut the first layer into islands
     return b - (rings ^ skin(b, 0 if front else 2, GROOVE_D))
 
 
