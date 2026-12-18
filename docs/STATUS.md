@@ -4,7 +4,11 @@ Update this whenever something is printed. "Modelled" means the tests pass; it d
 
 | Part | State | Notes |
 |---|---|---|
-| **Whole figure: skeleton, Sleek armor, Brick ring cannon** | **Printed and assembled**, 2026-12-18 | Bones in PETG, armor in PLA, gyroid. Stands on its own in a wide stance and holds the cannon arm straight out. Verdict: "badass". Not yet reported part by part: how the webs came off, plug fit in PLA, muzzle click, drill spin |
+| **Whole figure: skeleton, Sleek armor, Brick ring cannon** | **Printed and assembled**, 2026-12-18 | Bones in PETG, armor in PLA, gyroid. Stands, holds the cannon arm straight out. Verdict: "badass", but **too big: move to two-thirds size** |
+| Plugs and snap-off webs, full size, PLA | **Printed, works**, with flaws | Pegs come out clean and strong and none snapped. Webs needed angle snips: too hard to remove, want a handle. Plugs a little too snug |
+| Ring cannon, full size | **Printed, works**, with a flaw | Rings fine. Pushing the muzzle's adapter into the wrist socket was really hard |
+| Joints, full size, in use | **Printed, works**, with a flaw | Hold a pose, but too easy to nudge while posing: want more friction |
+| Armor walls | Too heavy | 6 walls in PLA is stronger and stiffer than wanted; should feel lighter and go together more easily |
 | Ball and cup, rev 1 (smooth) | **Printed, works** | "Worked GREAT" |
 | Ball and cup, rev 2 (click texture) | **Printed, works**, with a flaw | Could pop out when forced sideways. Led to rev 3 |
 | Ball and cup, rev 3 | Modelled | Wraps further; about 2.5x the pull-out force of rev 2 by estimate |
