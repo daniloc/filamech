@@ -18,6 +18,15 @@ about = "The same three bones in PLA, to see how the joints take it"
 filament = "pla"
 parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
 
+[grip_test]
+about = "PETG: two stiffer cups for the ball you have. One groove: thicker jaws. Two grooves: thicker jaws and bigger bumps"
+parts = ["coupons/grip_cup_1", "coupons/grip_cup_2"]
+
+[grip_test_pla]
+about = "The same two cups in PLA, with a ball to try them on"
+filament = "pla"
+parts = ["coupons/grip_cup_1", "coupons/grip_cup_2", "coupons/joint_ball"]
+
 [small_armor]
 about = "PLA, light walls: both thigh shells with the seam lip, and the Brick cannon with its twist-lock muzzle"
 filament = "pla"

@@ -123,3 +123,18 @@ def coupons():
     hole = Manifold.cylinder(40, 1.65, 1.65, 32).translate((0, 0, -20))
     return ball_end(31) - hole.translate((25, 0, 0)), cup_end(34) - hole.translate((-28, 0, 0))
 
+
+
+def grip_cups():
+    """Two stiffer cups for the same ball, to find more grip: {marks on the handle: cup}.
+    One groove: thicker jaws. Two grooves: thicker jaws and bigger bumps, for more click."""
+    global JAW, RO, BUMP_H, BUMP_W
+    keep, out = (JAW, RO, BUMP_H, BUMP_W), {}
+    try:
+        for marks, jaw, bump, wide in ((1, real(1.47), BUMP_H, BUMP_W), (2, real(1.47), real(.40), real(1.5))):
+            JAW, RO, BUMP_H, BUMP_W = jaw, R + jaw, bump, wide
+            cup = cup_end(34)
+            out[marks] = cup - union(box(-30 + 3 * i, -28.8 + 3 * i, -9, 9, TOP - real(.6), 9) for i in range(marks))
+    finally:
+        JAW, RO, BUMP_H, BUMP_W = keep
+    return out
