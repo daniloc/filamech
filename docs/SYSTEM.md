@@ -2,6 +2,8 @@
 
 Print anything you like. It belongs to the system if it carries one of these connectors.
 Ready-made pieces are in `out/stl/connectors/` after `armature build`; sizes live in `armature/skeleton.py` and `armature/joint.py`.
+**Size:** the numbers below are design units. Prints come out at two-thirds of them (`S` in `armature/scale.py`), so a 5 mm port prints at 3.3 mm. This page will be rewritten in printed millimetres once the two-thirds test prints are proven.
+
 All dimensions are millimetres, for PETG from a 0.4 mm nozzle at 0.20 mm layers with 6 walls.
 
 | Connector | What it joins | Key sizes |

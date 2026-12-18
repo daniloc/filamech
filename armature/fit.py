@@ -5,6 +5,7 @@ Zero means clear. Ribs, and the ball's own squeeze in its cup, overlap on purpos
 from functools import cached_property, lru_cache
 
 import numpy as np
+from manifold3d import JoinType
 
 from . import joint, reach
 from . import skeleton as K
@@ -22,8 +23,8 @@ def bone(name):
 
 @lru_cache
 def squeeze():
-    """Overlap of a ball in its cup when nothing else touches."""
-    return overlap(joint.ball_end(20), joint.cup_end(14))
+    """Most a ball overlaps its cup when nothing else touches: the squeeze, with every bump riding out of its dimple."""
+    return overlap(joint.ball_end(20, texture=False), joint.cup_end(14))
 
 
 def tilt_limit(swing):
@@ -116,7 +117,7 @@ def printability(m, layer=0.2):
         z += layer
         here = m.slice(z)
         for piece in here.decompose():
-            if piece.area() > .05 and (piece ^ below).area() < 1e-4:
+            if piece.area() > .05 and (piece ^ below).area() < 1e-4 and not piece.offset(-.2, JoinType.Round).is_empty():   # slivers narrower than the nozzle never print
                 islands.append(round(z - low, 1))
         below = here
     return floating, islands

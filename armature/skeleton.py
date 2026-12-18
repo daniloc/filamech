@@ -11,10 +11,11 @@ import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold
 
 from .joint import BED, TOP, ball_end, cap_radius, cup_end
+from .scale import real
 from .solids import box, mirrored, rod, rounded, union
 
 CHEST_ROUND = 2.6                     # radius along the edges of the chest
-PORT_D, PORT_FIT, PEG_D = 5.0, 0.15, 4.8
+PORT_D, PORT_FIT, PEG_D = 5.0, real(0.15), 4.8
 LEG, UPPER_ARM, FOREARM = 44.0, 36.0, 35.5
 CHEST_W, CHEST_Y1 = 32.0, 42.0        # chest y = 0 is where it meets the pelvis
 WAIST_HALF, SOCKET_TOP = 8.0, 12.3    # half width at the waist, and the front face over the waist socket
@@ -24,16 +25,16 @@ SHOULDER_Y = 33.0
 HIP_X, WAIST_Y, NECK_Y = 15.0, 11.0, CHEST_Y1 + NECK_STEM
 
 # Waist: a post on the pelvis with two lugs, twist-locked into the chest. Turns only.
-POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, 0.20, 4.3
+POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.20), 4.3
 POST_Z = BED + POST_FLAT              # post axis in the pelvis; it lies on the bed on a flat
 BORE_Z = 3.4                          # the same axis in the chest
 LUG_R, LUG_HALF, LUG_Y0, LUG_Y1 = 6.6, 2.4, 8.5, 12.5
 WAIST_CLICKS, WAIST_MAX = 24, 60      # 15 degree clicks; it unlocks only at 90
 
 # Wrist: a split shaft on the hand, in a recess in the forearm ringed with dimples.
-SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, 0.15, 2.9
-SHAFT_BUMP_Y, SHAFT_BUMP_H, SHAFT_BUMP_W = 12.0, 0.55, 1.4
-SPIN_BUMP_H = 0.33                    # stays inside the groove, under its rim
+SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, real(0.15), 2.9
+SHAFT_BUMP_Y, SHAFT_BUMP_H, SHAFT_BUMP_W = 12.0, 0.40 + SHAFT_FIT, 1.4
+SPIN_BUMP_H = 0.18 + SHAFT_FIT                    # stays inside the groove, under its rim
 WRIST_GROOVE, WRIST_DIMPLE, WRIST_CLICKS = 0.20, 0.45, 12
 ANKLE_H = 20.0
 FOOT_BED, HEAD_BED = -9.0, -11.0      # how far feet and heads reach below their joint, on the print bed

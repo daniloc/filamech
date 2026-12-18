@@ -5,6 +5,7 @@ from . import connectors, joint, rings, sets
 from .hands import HANDS
 from .parts import End, Part
 from .reach import elbow_sweep
+from .scale import S
 from .skeleton import BONES, PEG_D, wrist_shaft
 from .solids import rod
 
@@ -27,17 +28,17 @@ def printables():
         for p in end.parts:
             out |= {f"rings/{n}": m for n, m in p.prints().items()}
     ball, cup = joint.coupons()
-    small_ball, small_cup = joint.small_coupons()
-    return out | {
-        "coupons/joint_ball": ball, "coupons/joint_cup": cup, "coupons/small_joint_ball": small_ball, "coupons/small_joint_cup": small_cup,
-        "coupons/small_joint_cup_020": joint.small_coupons(squeeze=.20, notches=1)[1], "coupons/small_joint_cup_025": joint.small_coupons(squeeze=.25, notches=2)[1],
+    out |= {
+        "coupons/joint_ball": ball, "coupons/joint_cup": cup,
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),
         "connectors/spinner_adapter": connectors.spinner_adapter(),
         "connectors/elbow_adapter": connectors.elbow_adapter(), "connectors/armor_peg": rod(PEG_D / 2, (0, 0, 0), "z", 6)}
+    return {name: m.scale(S) for name, m in out.items()}
 
 
 def cutters():
     """Shapes to subtract from your own models. Not for printing."""
-    return {"connectors/wrist_pocket_cutter": connectors.wrist_pocket(), "connectors/elbow_pocket_cutter": connectors.elbow_pocket(),
-            "connectors/elbow_sweep_cutter": elbow_sweep() ^ rod(30, (0, -30, 0), "y", 60)}
+    out = {"connectors/wrist_pocket_cutter": connectors.wrist_pocket(), "connectors/elbow_pocket_cutter": connectors.elbow_pocket(),
+           "connectors/elbow_sweep_cutter": elbow_sweep() ^ rod(30, (0, -30, 0), "y", 60)}
+    return {name: m.scale(S) for name, m in out.items()}

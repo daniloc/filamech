@@ -1,6 +1,6 @@
 # Working on this project
 
-Read `README.md` for the layout and `docs/STATUS.md` for what has really been printed. Units are millimetres.
+Read `README.md` for the layout and `docs/STATUS.md` for what has really been printed. Shapes are drawn in design units and every print is scaled by `S` in `armature/scale.py` (now 2/3). Write anything the printer must resolve as `real(mm)`.
 
 ## Every change
 

@@ -1,4 +1,5 @@
 """Turns the plates in prints/plates.toml into 3MF files with Bambu Studio's command line. Nothing is sent to a printer."""
+import json
 import os
 import re
 import subprocess
@@ -36,8 +37,11 @@ def cut(name, plate):
         raise SystemExit(f"Bambu Studio isn't at {STUDIO}. Set BAMBU_STUDIO to its program file.")
     PLATES.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
+        process = json.loads((PROFILES / "process_{:.2f}.json".format(plate.get("layer", .2))).read_text())
+        process |= {"wall_loops": str(plate.get("walls", process["wall_loops"])), "sparse_infill_density": plate.get("infill", process["sparse_infill_density"])}
+        (Path(tmp) / "process.json").write_text(json.dumps(process))
         run = subprocess.run(
-            [STUDIO, "--datadir", tmp, "--load-settings", f"{PROFILES / 'machine_a1_0.4.json'};{PROFILES / 'process_{:.2f}.json'.format(plate.get('layer', .2))}",
+            [STUDIO, "--datadir", tmp, "--load-settings", f"{PROFILES / 'machine_a1_0.4.json'};{Path(tmp) / 'process.json'}",
              "--load-filaments", PROFILES / FILAMENTS[plate.get("filament", "petg")], "--curr-bed-type", "Textured PEI Plate", "--orient", "0", "--arrange", "1",
              "--slice", "0", "--export-3mf", f"{name}.3mf", "--outputdir", tmp, *files(plate)],
             cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True)

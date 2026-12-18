@@ -9,10 +9,11 @@ from armature import skeleton as K
 from armature.fit import Figure, bone, overlap, printability, squeeze, tilt_limit, tip_gaps
 from armature.joint import ball_end, cup_end
 from armature.reach import KNEE_BACK
+from armature.scale import S, real
 
 CLEAR = 0.3            # surfaces brushing; nothing you could feel
 BRUSH = 1.5            # touching at the very end of a range
-RIBS = 3.0             # crush ribs biting on purpose
+RIBS = 4.5             # crush ribs biting on purpose (they are a real 0.3 mm, so larger in design units)
 
 FIGURES = {s.key: Figure(s) for s in sets.all_sets()}
 
@@ -153,10 +154,16 @@ def test_stack_fits_its_bone(fig, arm):
     assert overlap(stack[0].solid.translate((0, 1, 0)), forearm) > overlap(stack[0].solid, forearm) + .5, "nothing stops the stack sliding up"
     for a, b in zip(arm.parts, arm.parts[1:]):
         assert overlap(a.solid, b.solid) < .01, f"{a.name} and {b.name}"
-    assert overlap(front.solid, forearm) < .01
-    adapter = arm.hidden[1].solid
-    assert .3 < overlap(adapter, front.solid) < RIBS, "the adapter doesn't grip"
-    assert overlap(adapter, forearm) < .05
+    if len(arm.hidden) > 1:       # it turns on an adapter in the wrist socket
+        assert overlap(front.solid, forearm) < .01
+        adapter = arm.hidden[1].solid
+        assert .3 < overlap(adapter, front.solid) < RIBS, "the adapter doesn't grip"
+        assert overlap(adapter, forearm) < .05
+    else:                         # it caps the bone
+        bite = overlap(front.solid, forearm)
+        assert .2 < bite < RIBS, "the cap doesn't grip"
+        for out in (3, 8, 15):
+            assert overlap(front.solid.translate((0, -out, 0)), forearm) < bite + CLEAR, f"the cap jams {out} mm from home"
     elbow_moves(fig, arm.solid(), arm.bend_back)
 
 
@@ -194,8 +201,8 @@ def test_prints_without_slicer_supports(name):
 
 
 def test_joint_grip_is_the_proven_one():
-    """The rev 3 cup releases the ball at about 1.3 mm of opening per jaw. Print a coupon before changing this on purpose."""
-    assert joint.SQUEEZE == .15 and joint.BALL_D == 12.0
-    assert 20 < squeeze() < 24
+    """An 8 mm ball squeezed 0.25 mm a side: the two-groove coupon of 2026-12-18. Print a coupon before changing this on purpose."""
+    assert joint.SQUEEZE == real(.25) and joint.BALL_D * S == 8.0
+    assert 55 < overlap(ball_end(20), cup_end(14)) < 66
     ball, cup = ball_end(20), cup_end(14)
     assert overlap(ball.translate((3, 0, 0)), cup) > 5, "nothing holds the ball in"

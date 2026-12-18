@@ -7,10 +7,11 @@ from math import cos, pi, radians, sin, tan
 
 from manifold3d import CrossSection, JoinType, Manifold
 
+from .scale import S, real
 from .solids import box, hull, rect, rounded, union
 
 BALL_D = 12.0
-SQUEEZE = 0.15        # cup is this much smaller than the ball, per side. More = stiffer joint.
+SQUEEZE = real(0.25)  # cup is this much smaller than the ball, per side. More = stiffer joint.
 MOUTH = 58            # the cup wraps the ball to this angle from the neck. Less = harder to pop out, less tilt.
 JAW, TAPER = 1.8, 0.5 # shell wall at the sides; the outside sits this far back, so the tips are thinner
 SLOT_W, SLOT_BACK = 2.5, 11.0   # slot that lets the jaws spread. Longer = easier to snap on.
@@ -21,13 +22,13 @@ BONE_W = 10.0
 
 # --- click texture. Set TEXTURE = False for a smooth joint.
 TEXTURE = True
-DIMPLE_RINGS = 9      # rings of dimples from pole to pole, about 2.1 mm apart
-DIMPLE_W, DIMPLE_H = 1.8, 0.30
-BUMP_W, BUMP_H = 1.1, 0.25   # shallower than the dimple, so a seated joint grips like a smooth one
-ROLL = 4.0            # turns the dimple pattern about the neck so the bumps seat when straight
-# Two bumps per jaw, as (x, y, z) on the ball's surface. Each sits over a dimple when the joint is
-# straight. Placed by simulation so both jaws click together when swinging and twisting.
-BUMPS = [(1.04, 4.78, -3.47), (-1.04, 4.90, 3.30), (1.04, -4.78, 3.47), (-1.04, -4.90, -3.30)]
+DIMPLE_RINGS = round(pi * BALL_D / 2 * S / 2.1)      # rings of dimples from pole to pole, about 2.1 mm apart: a smaller ball carries fewer
+DIMPLE_W, DIMPLE_H = real(1.8), real(0.30)
+BUMP_W, BUMP_H = real(1.1), real(0.25)   # shallower than the dimple, so a seated joint grips like a smooth one
+ROLL = 0.0            # turns the dimple pattern about the neck
+# Two bumps per jaw, as (x, y, z) on the ball's surface, in the thick middle of the jaw.
+# Each sits over a dimple of the middle ring when the joint is straight.
+BUMPS = [(0, s * BALL_D / 2 * cos(radians(15)), t * BALL_D / 2 * sin(radians(15))) for s in (1, -1) for t in (1, -1)]
 
 R, RC = BALL_D / 2, BALL_D / 2 - SQUEEZE
 RO = R + JAW
@@ -122,28 +123,3 @@ def coupons():
     hole = Manifold.cylinder(40, 1.65, 1.65, 32).translate((0, 0, -20))
     return ball_end(31) - hole.translate((25, 0, 0)), cup_end(34) - hole.translate((-28, 0, 0))
 
-
-def small_coupons(scale=2 / 3, squeeze=SQUEEZE, notches=0):
-    """The same joint shrunk, for finding out how small it can go: (ball, cup).
-    The shape shrinks. What the printer has to resolve doesn't: the squeeze, the dimples and the bumps stay
-    their real size, so a smaller ball simply carries fewer dimples. notches: grooves across the cup's handle, to tell cups apart."""
-    global RC
-    keep, RC = RC, R - squeeze / scale
-    try:
-        ball, cup = ball_end(31, texture=False).scale(scale), cup_end(34, texture=False).scale(scale)
-    finally:
-        RC = keep
-    r, rc = R * scale, R * scale - squeeze
-    dirs = [d for d in dimple_dirs(round(pi * r / 2.1), 0) if d[0] < .85]
-    rd, rb = cap_radius(DIMPLE_W, DIMPLE_H), cap_radius(BUMP_W, BUMP_H)
-    c = r - DIMPLE_H + rd
-    ball -= union(Manifold.sphere(rd, 24).translate((x * c, y * c, z * c)) for x, y, z in dirs)
-    # each bump goes over the dimple nearest to where the full-size joint has one, kept to the thick middle of the jaw
-    c = rc - BUMP_H + rb
-    thick = [d for d in dirs if abs(d[0]) < .2 and abs(d[2]) < .55]
-    for b in BUMPS:
-        x, y, z = max(thick, key=lambda d: sum(p * q for p, q in zip(d, b)))
-        cup += Manifold.sphere(rb, 20).translate((x * c, y * c, z * c))
-    for i in range(notches):
-        cup -= box(-20 + 2 * i, -19.2 + 2 * i, -9, 9, TOP * scale - .6, 9)
-    return ball, cup

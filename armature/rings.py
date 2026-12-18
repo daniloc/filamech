@@ -1,26 +1,28 @@
-"""Arms built as a stack: rings slide up the forearm bone from the wrist, and a muzzle in the wrist socket keeps them on.
+"""Arms built as a stack: rings slide up the forearm bone from the wrist, and a muzzle capping the bone keeps them on.
 
 Any outside shape works. Draw it solid in the elbow's frame (ball at the origin, the arm running toward -y) and pass it
-to elbow_ring(), ring(), muzzle() or drop it on a wrist shaft of your own. Each ring can be its own color or material.
+to elbow_ring(), ring(), cap(), muzzle() or drop it on a wrist shaft of your own. Each ring can be its own color or material.
 """
 from functools import lru_cache
 
 import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold
 
-from .connectors import spinner_adapter, wrist_adapter, wrist_pocket
+from .connectors import spinner_adapter, wrist_pocket
 from .parts import End, Part
 from .reach import BACK_BEND, elbow_bowl
 from .skeleton import FOREARM, forearm
+from .scale import real
 from .solids import box, hull, rod, union
 
 TOP_OF_STACK = 7.0                 # the elbow ring's rim
 WRIST = -FOREARM                   # the bone ends here; the muzzle sits on it
-STACK_END = WRIST + .3             # rings stop this far short, so the muzzle can turn
+STACK_END = WRIST + real(.3)       # rings stop this far short, so a muzzle on a shaft can turn
 STOP = -4.3                        # the elbow ring's floor. Pushed up half a millimetre, it meets the flare of the cup
 SKIRT = -21.5                      # the elbow ring reaches at least down to here, where the bone is wide enough to steady it
-HOLE_X, HOLE_Z, HOLE_R = 6.75, 5.5, 1.7
-RIB = .35                          # crush ribs stand this far into the gap
+HOLE_X, HOLE_Z, HOLE_R = 6.5 + real(.25), 5.3 + real(.2), 1.7
+RIB = real(.35)                    # crush ribs stand this far into the gap
+CAP_FROM = -25.0                   # a cap grips the bone from here down to the wrist
 
 
 def hole(y0, y1):
@@ -31,7 +33,7 @@ def hole(y0, y1):
 
 def ribs(y0, y1):
     """They bite where the bone is at its full width."""
-    top = min(y1 - .6, -19)
+    top = min(y1 - .6, -19.0)
     return union(rod(RIB, (k * HOLE_X, y0 + .6, z), "y", top - y0 - .6, 12) for k in (1, -1) for z in (-2.5, 2.5))
 
 
@@ -49,8 +51,15 @@ def elbow_ring(m):
     return m - elbow_bowl(STOP) - hole(y0 - 1, 0) + ribs(y0, 0)
 
 
+def cap(m):
+    """A muzzle that ends the stack: it slides over the end of the bone and grips it as a ring does.
+    Draw it from CAP_FROM down past the wrist. Prints standing on the face that meets the rings."""
+    assert abs(m.bounding_box()[4] - CAP_FROM) < .01, "a cap starts at CAP_FROM"
+    return m - hole(WRIST, CAP_FROM + 1) + ribs(WRIST, CAP_FROM)
+
+
 def muzzle(m):
-    """Anything that goes where the hand would. Prints standing on the face that meets the rings."""
+    """Anything that turns where the hand would, on a wrist adapter. Prints standing on the face that meets the rings."""
     return m - wrist_pocket().translate((0, WRIST, 0))
 
 
@@ -64,9 +73,9 @@ def block(y0, y1, half, c=1.0, r=3.0):
 
 
 def brick_muzzle():
-    low = WRIST - 20
-    m = block(low, WRIST - 2, 12.4, 1.8) + block(WRIST - 3, WRIST, 10.6, .01)
-    return muzzle(m - block(low - 5, low + 7.5, 6.4, .01, 2))
+    low = WRIST - 16
+    m = block(low, WRIST - 2, 12.4, 1.8) + block(WRIST - 3, CAP_FROM, 13, 1.0)
+    return cap(m - block(low - 5, low + 7.5, 6.4, .01, 2))
 
 
 def drill():
@@ -80,12 +89,12 @@ def drill():
 @lru_cache
 def arms():
     """Example arms, shown in the viewer and measured by the tests."""
-    stack = [Part("elbow_block", elbow_ring(block(-22, TOP_OF_STACK, 12.4)), pull=(0, -.35, 0), lay="stand"),
-             Part("stripe", ring(block(-25, -22, 11.2, .01)), "bone", pull=(0, -.8, 0), lay="stand"),
-             Part("front_block", ring(block(STACK_END, -25, 13)), pull=(0, -1.25, 0), lay="stand")]
+    elbow = [Part("elbow_block", elbow_ring(block(-22, TOP_OF_STACK, 12.4)), pull=(0, -.35, 0), lay="stand"),
+             Part("stripe", ring(block(CAP_FROM, -22, 11.2, .01)), "bone", pull=(0, -.8, 0), lay="stand")]
+    front = Part("front_block", ring(block(STACK_END, CAP_FROM, 13)), pull=(0, -1.25, 0), lay="stand")
     bone = Part("bone", forearm(), "bone")
     at = lambda m: m.translate((0, WRIST, 0))
-    return [End("fore", "stack_brick", "Brick in three pieces", stack + [Part("muzzle", brick_muzzle(), "trim", pull=(0, -2.1, 0), lay="headfirst")],
-                hidden=[bone, Part("wrist_adapter", at(wrist_adapter()), "bone", pull=(0, -1.65, 0))], whole_arm=True, bend_back=BACK_BEND),
-            End("fore", "stack_drill", "Brick with a spinning drill", stack + [Part("drill", drill(), "trim", pull=(0, -2.1, 0), lay="headfirst")],
+    return [End("fore", "stack_brick", "Brick in three pieces", elbow + [Part("muzzle", brick_muzzle(), "trim", pull=(0, -1.6, 0), lay="headfirst")],
+                hidden=[bone], whole_arm=True, bend_back=BACK_BEND),
+            End("fore", "stack_drill", "Brick with a spinning drill", elbow + [front, Part("drill", drill(), "trim", pull=(0, -2.1, 0), lay="headfirst")],
                 hidden=[bone, Part("spinner_adapter", at(spinner_adapter()), "bone", pull=(0, -1.65, 0))], whole_arm=True, bend_back=BACK_BEND)]

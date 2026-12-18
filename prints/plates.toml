@@ -1,19 +1,24 @@
 # Print plates. `armature slice` turns each into out/plates/<name>.3mf for a Bambu Lab A1, without supports.
 # Bones and connectors print in PETG. Armor plates say filament = "pla".
 # parts are names from `armature list`; "name x2" puts two on the plate. layer is 0.20 unless a plate says otherwise.
+# walls and infill default to the profile's 6 and 15%; armor can be lighter.
 
 # ---- tests: print these first with a new printer or filament
 [joint_test]
 about = "One ball and cup"
 parts = ["coupons/joint_ball", "coupons/joint_cup"]
 
-[small_joint_test]
-about = "The joint at two-thirds size: 8 mm ball, same dimples but fewer"
-parts = ["coupons/small_joint_ball", "coupons/small_joint_cup"]
+# Two-thirds size, first try. One plate for each printer.
+[small_bones]
+about = "PETG: a thigh, a forearm and a fist. The forearm's cup snaps onto the thigh's ball"
+parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
 
-[small_squeeze_test]
-about = "Two tighter cups for the 8 mm ball: one groove is 0.20 squeeze, two grooves is 0.25"
-parts = ["coupons/small_joint_cup_020", "coupons/small_joint_cup_025"]
+[small_armor]
+about = "PLA, light walls: both thigh shells with split pegs and handled webs, and the Brick cannon with its cap muzzle"
+filament = "pla"
+walls = 2
+infill = "10%"
+parts = ["sleek/thigh_front_left", "sleek/thigh_back_left", "rings/elbow_block", "rings/stripe", "rings/muzzle"]
 
 [plug_test]
 about = "One thigh with its armor: plug grip and snap-off webs"
