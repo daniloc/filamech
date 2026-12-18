@@ -69,6 +69,7 @@ def viewer_data():
     ends["fore"] |= {e.key: _end(e) for e in rings.arms()}
     return {
         "bones": {k: {"label": label, "ports": ports, "n": n, "side": front, **_pack(make())} for k, (label, make, ports, n, front) in K.BONES.items()},
+        "extras": {"reactor": _pack(K.reactor(True))},
         "sites": SITES, "sets": armor, "ends": ends, "limits": reach.side_limits(),
         "dims": dict(
             LEG=K.LEG, UPPER_ARM=K.UPPER_ARM, FOREARM=K.FOREARM, SHOULDER_X=K.CHEST_W / 2 + K.NECK_STEM, SHOULDER_Y=K.SHOULDER_Y, HIP_X=K.HIP_X,

@@ -113,6 +113,7 @@ input[type=color]{width:40px;height:32px;padding:2px;border:1px solid var(--line
   <section aria-labelledby="h-view">
     <h2 id="h-view">View</h2>
     <label class="check"><input type="checkbox" id="ports" checked>Show armor ports (5 mm)</label>
+    <label class="check"><input type="checkbox" id="reactor" checked>Reactor in the chest</label>
     <label class="check"><input type="checkbox" id="ghost">See through armor</label>
     <div class="slide"><label for="explode">Pull apart</label><input type="range" id="explode" min="0" max="30" value="0"><output id="explode-v">0 mm</output></div>
     <div class="row" id="views"></div>
@@ -328,6 +329,8 @@ new MutationObserver(theme).observe(document.documentElement,{attributes:true,at
 const VIEWS={Front:[0,0],Side:[90,0],Back:[180,0],'3/4':[28,12]};
 function view(k){const [a,e]=VIEWS[k],d=Math.max(640,620/Math.max(.35,cam.aspect)*.62); const z=d*(1+explode*.027),y=120+explode*2.8; orbit.target.set(0,y,0); cam.position.set(Math.sin(a*rad)*Math.cos(e*rad)*z,y+Math.sin(e*rad)*z,Math.cos(a*rad)*Math.cos(e*rad)*z); orbit.update(); dirty=true;}
 for(const k in VIEWS){const b=document.createElement('button'); b.textContent=k; b.onclick=()=>view(k); $('views').append(b);}
+let reactorMesh=null; if(D.extras?.reactor){const id=order.find(i=>N[i].part==='chest'); reactorMesh=new THREE.Mesh(geo(D.extras.reactor,.45),mat.trim); reactorMesh.castShadow=reactorMesh.receiveShadow=true; N[id].g.add(reactorMesh);}
+$('reactor').onchange=e=>{if(reactorMesh)reactorMesh.visible=e.target.checked; dirty=true};
 $('ports').onchange=e=>{portMeshes.forEach(p=>p.visible=e.target.checked); syncArms(); dirty=true};
 $('ghost').onchange=e=>{for(const m of [mat.armor,mat.trim]){m.transparent=e.target.checked; m.opacity=e.target.checked?.32:1; m.depthWrite=!e.target.checked; m.needsUpdate=true;} dirty=true};
 $('explode').oninput=e=>{const was=explode; explode=+e.target.value;

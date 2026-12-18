@@ -6,7 +6,7 @@ from .hands import HANDS
 from .parts import End, Part
 from .reach import elbow_sweep
 from .scale import S
-from .skeleton import BONES, PEG_D, wrist_shaft
+from .skeleton import BONES, PEG_D, reactor, wrist_shaft
 from .solids import rod
 
 
@@ -30,6 +30,7 @@ def printables():
     ball, cup = joint.coupons()
     out |= {
         "coupons/joint_ball": ball, "coupons/joint_cup": cup,
+        "extras/reactor": reactor(),
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),
         "connectors/spinner_adapter": connectors.spinner_adapter(),

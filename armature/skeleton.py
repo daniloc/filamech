@@ -52,7 +52,9 @@ ARM_PORTS, FOREARM_PORTS, LEG_PORTS = [(0, -19)], [(0, -14.9)], [(0, -18), (0, -
 GROOVE_W, GROOVE_D = real(.5), real(.3)
 RING_GAP = real(.6)                   # between a port and the ring round it
 CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
-CORE_AT, CORE_D = (0, 18.6), 1.8      # the chest's core: a faceted well in its front, and how deep
+FACET_DROP = real(.9)                 # the chest's front falls away this far at its flanks, in flat facets round a table
+REACTOR_AT, REACTOR_R, REACTOR_D, TABLE_R = (0, 20.3), real(2.7), real(1.5), real(2.7) + 1.4      # a round seat in the table, for an optional reactor
+REACTOR_FIT, REACTOR_RIB = real(.1), real(.12)
 
 
 def skin(m, axis, depth):
@@ -78,13 +80,72 @@ def channels(b, length, front=False):
     return b - (slot ^ skin(b, 2 if front else 0, CHANNEL_D))
 
 
-def core():
-    """Cutter: a gem set into the slope of the chest, cut square to that face. Six sides, a flat table at the bottom."""
-    (x, y), slope = CORE_AT, atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0)
-    z = SOCKET_TOP - (y - WEDGE_Y0) * tan(slope)
-    six = lambda w, h, z: [(k * w, j * h * .45, z) for k in (1, -1) for j in (1, -1)] + [(0, h, z), (0, -h, z)]
-    gem = Manifold.hull_points(np.array(six(.9, 1.7, -CORE_D) + six(.9 + CORE_D, 1.7 + CORE_D, 0) + six(.9 + CORE_D, 1.7 + CORE_D, 4), float))
-    return gem.rotate((-np.degrees(slope), 0, 0)).translate((x, y, z))
+def _on_slope(u, v, w=0.0):
+    """A point on the chest's sloping front: u across, v up the slope from the reactor's centre, w out of the face."""
+    (x, y), a = REACTOR_AT, atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0)
+    z = SOCKET_TOP - (y - WEDGE_Y0) * tan(a)
+    return (x + u, y + v * np.cos(a) + w * np.sin(a), z - v * np.sin(a) + w * np.cos(a))
+
+
+def _slope_frame(m):
+    """Move a solid drawn with z out of the face and the origin at the reactor's centre onto the chest."""
+    a = atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0)
+    return m.rotate((-np.degrees(a), 0, 0)).translate(_on_slope(0, 0))
+
+
+def facets():
+    """Cutter: turns the chest's front into a cut gem. A flat table stays round the reactor and down the middle;
+    from there flat facets fall away to the flanks. Nothing rises above the old surface, so armor still fits."""
+    e, d, w = .02, FACET_DROP, CHEST_W / 2
+    x1 = WAIST_HALF + (w - WAIST_HALF) * WEDGE_Y0 / WEDGE_Y1
+    top = [(0, 0, SOCKET_TOP + e), (0, WEDGE_Y0, SOCKET_TOP + e), (0, WEDGE_Y1, TOP + e)]
+    top += [_on_slope(TABLE_R * np.cos(t), TABLE_R * np.sin(t), e) for t in np.radians(range(0, 360, 30))]
+    for k in (1, -1):
+        top += [(k * WAIST_HALF, 0, SOCKET_TOP - d), (k * x1, WEDGE_Y0, SOCKET_TOP - d), (k * w, WEDGE_Y1, TOP + e)]
+    gem = Manifold.hull_points(np.array(top + [(x, y, -30) for x, y, _ in top], float))
+    return box(-30, 30, .3, WEDGE_Y1, 0, 30) - gem
+
+
+def reactor_seat():
+    """Cutter: a round seat cut square to the chest's front, with a nick at one side to lift the reactor out by."""
+    seat = Manifold.cylinder(REACTOR_D + 6, REACTOR_R, REACTOR_R, 64).translate((0, 0, -REACTOR_D))
+    nick = Manifold.cylinder(REACTOR_D + 6, real(.9), real(.9), 24).translate((REACTOR_R, 0, -REACTOR_D))
+    return _slope_frame(seat + nick)
+
+
+def reactor(placed=False):
+    """An optional disc for the chest: a rim, a ring and six vanes. Presses in on three small ribs and sits just under flush.
+    Prints flat, face up. placed=True puts it where it goes, for the picture and the tests."""
+    r, h = REACTOR_R - REACTOR_FIT, REACTOR_D - real(.1)
+    disc = Manifold.cylinder(h, r, r, 64) + union(Manifold.cylinder(h - real(.4), REACTOR_RIB + REACTOR_FIT, REACTOR_RIB + REACTOR_FIT, 12).translate((r * np.cos(t), r * np.sin(t), 0)) for t in np.radians((30, 150, 270)))
+    cut = Manifold.cylinder(1, .45 * r + GROOVE_W, .45 * r + GROOVE_W, 48) - Manifold.cylinder(1, .45 * r, .45 * r, 48)
+    cut += union(box(.62 * r, .88 * r, -GROOVE_W / 2, GROOVE_W / 2, 0, 1).rotate((0, 0, t)) for t in range(0, 360, 60))
+    disc -= cut.translate((0, 0, h - real(.4)))
+    return _slope_frame(disc.translate((0, 0, -REACTOR_D))) if placed else disc
+
+
+def _strokes(lines, width):
+    """2D grooves along polylines."""
+    dot, out = CrossSection.circle(width / 2, 12), CrossSection()
+    for pts in lines:
+        for a, b in zip(pts, pts[1:]):
+            out += CrossSection.batch_hull([dot.translate(a), dot.translate(b)])
+    return out
+
+
+def panel_lines():
+    """Cutter: grooves on the chest's back, and a line with three vents along each flank."""
+    w, d = CHEST_W / 2, GROOVE_D
+    edge = lambda y, inset: WAIST_HALF + (w - WAIST_HALF) * y / WEDGE_Y1 - inset
+    back = [[(k * edge(2.5, 2.6), 2.5), (k * edge(23.5, 2.6), 23.5)] for k in (1, -1)]      # a V inside the flanks
+    back += [[(-edge(23.5, 2.6), 23.5), (edge(23.5, 2.6), 23.5)], [(0, 15.5), (0, 23.5)]]     # a bar under the shoulders, and a spine
+    out = Manifold.extrude(_strokes(back, GROOVE_W), d + 1).translate((0, 0, BED - 1))
+    shape = CrossSection([[(WAIST_HALF, 0), (w, WEDGE_Y1), (-w, WEDGE_Y1), (-WAIST_HALF, 0)]])
+    rim = shape - shape.offset(-d, JoinType.Miter)
+    mid = (BED + TOP) / 2
+    out += Manifold.extrude(rim ^ CrossSection.square((60, 20.5)).translate((-30, 2.5)), GROOVE_W).translate((0, 0, mid - 1.6))
+    out += union(Manifold.extrude(rim ^ CrossSection.square((60, GROOVE_W)).translate((-30, y)), 3.4).translate((0, 0, mid - .4)) for y in (16.5, 18.5, 20.5))
+    return out
 
 
 def port(x, y):
@@ -136,7 +197,7 @@ def chest():
     c += down(ball_end(NECK_STEM + 7), NECK_Y)
     c += ball_end(NECK_STEM + 7).translate((-w - NECK_STEM, SHOULDER_Y, 0))
     c += ball_end(NECK_STEM + 7).rotate((0, 0, 180)).translate((w + NECK_STEM, SHOULDER_Y, 0))
-    return hardpoints(c - waist_socket() - union(port(*p) for p in CHEST_PORTS), CHEST_PORTS) - core()
+    return hardpoints(c - waist_socket() - union(port(*p) for p in CHEST_PORTS), CHEST_PORTS) - facets() - reactor_seat() - panel_lines()
 
 
 def chest_space(g=.35):
