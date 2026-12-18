@@ -12,7 +12,7 @@ from manifold3d import CrossSection, JoinType, Manifold
 
 from .joint import BED, TOP, ball_end, cap_radius, cup_end
 from .scale import real
-from .solids import box, mirrored, rod, rounded, union
+from .solids import box, hull, mirrored, rod, rounded, union
 
 CHEST_ROUND = 2.6                     # radius along the edges of the chest
 PORT_D, PORT_FIT, PEG_D = 5.0, real(0.15), 4.8
@@ -48,6 +48,45 @@ PELVIS_PORTS = [(0, 0)]
 ARM_PORTS, FOREARM_PORTS, LEG_PORTS = [(0, -19)], [(0, -14.9)], [(0, -18), (0, -28)]
 
 
+# Frame detail. All of it is cut in, never raised, so it can't foul the armor; it only marks the outermost wall.
+GROOVE_W, GROOVE_D = real(.5), real(.3)
+RING_GAP = real(.6)                   # between a port and the ring round it
+CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
+CORE_AT, CORE_D = (0, 18.6), 1.8      # the chest's core: a faceted well in its front, and how deep
+
+
+def skin(m, axis, depth):
+    """The outer layer of a solid along one axis."""
+    v = [0, 0, 0]
+    v[axis] = depth
+    return m - (m.translate(v) ^ m.translate([-k for k in v]))
+
+
+def hardpoints(b, ports, front=False):
+    """A ring groove round each armor port on the faces it opens through, so the ports read as mounting points."""
+    r = PORT_D / 2 + PORT_FIT / 2 + RING_GAP
+    rings = union(rod(r + GROOVE_W, (x, y, -20), "z", 50) - rod(r, (x, y, -21), "z", 52) for x, y in ports)
+    if front:
+        rings = rings.rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2))
+    return b - (rings ^ skin(b, 0 if front else 2, GROOVE_D))
+
+
+def channels(b, length, front=False):
+    """A recessed slot down each free side of a limb bone, like the barrel of a ram."""
+    y0, y1, h, mid = -(length - 12.5) + CHANNEL_HALF, -13.5 - CHANNEL_HALF, CHANNEL_HALF, (BED + TOP) / 2
+    slot = hull(rod(h, (0, y0, -20), "z", 40), rod(h, (0, y1, -20), "z", 40)) if front else hull(rod(h, (-20, y0, mid), "x", 40), rod(h, (-20, y1, mid), "x", 40))
+    return b - (slot ^ skin(b, 2 if front else 0, CHANNEL_D))
+
+
+def core():
+    """Cutter: a gem set into the slope of the chest, cut square to that face. Six sides, a flat table at the bottom."""
+    (x, y), slope = CORE_AT, atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0)
+    z = SOCKET_TOP - (y - WEDGE_Y0) * tan(slope)
+    six = lambda w, h, z: [(k * w, j * h * .45, z) for k in (1, -1) for j in (1, -1)] + [(0, h, z), (0, -h, z)]
+    gem = Manifold.hull_points(np.array(six(.9, 1.7, -CORE_D) + six(.9 + CORE_D, 1.7 + CORE_D, 0) + six(.9 + CORE_D, 1.7 + CORE_D, 4), float))
+    return gem.rotate((-np.degrees(slope), 0, 0)).translate((x, y, z))
+
+
 def port(x, y):
     return rod(PORT_D / 2 + PORT_FIT / 2, (x, y, -20), "z", 50)
 
@@ -63,7 +102,8 @@ def up(m, y=0.0, x=0.0):
 def bone(length, ports, roll=0.0, front=False):
     """front=True turns the ports a quarter turn: a limb on a sideways ball hangs with its open face outward."""
     b = up(cup_end(17)) + up(ball_end(length - 11, roll=roll), -length)   # stems overlap, so no seam
-    return b - union(port(0, y).rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2)) if front else port(0, y) for y in ports)
+    b -= union(port(0, y).rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2)) if front else port(0, y) for y in ports)
+    return channels(hardpoints(b, [(0, y) for y in ports], front), length, front)
 
 
 def wedge(points):
@@ -96,7 +136,7 @@ def chest():
     c += down(ball_end(NECK_STEM + 7), NECK_Y)
     c += ball_end(NECK_STEM + 7).translate((-w - NECK_STEM, SHOULDER_Y, 0))
     c += ball_end(NECK_STEM + 7).rotate((0, 0, 180)).translate((w + NECK_STEM, SHOULDER_Y, 0))
-    return c - waist_socket() - union(port(*p) for p in CHEST_PORTS)
+    return hardpoints(c - waist_socket() - union(port(*p) for p in CHEST_PORTS), CHEST_PORTS) - core()
 
 
 def chest_space(g=.35):
@@ -181,7 +221,7 @@ def lock_pockets():
 def forearm():
     end = -FOREARM
     b = up(cup_end(20)) + rounded([(-6.5, end), (6.5, end), (6.5, end + 17), (5, end + 21), (-5, end + 21), (-6.5, end + 17)], BED, 5.3)
-    return b - union(port(*p) for p in FOREARM_PORTS) - (wrist_socket() + lock_pockets()).translate((0, end, 0))
+    return hardpoints(b - union(port(*p) for p in FOREARM_PORTS), FOREARM_PORTS) - (wrist_socket() + lock_pockets()).translate((0, end, 0))
 
 
 def pelvis_outline():
@@ -192,7 +232,7 @@ def pelvis():
     """Hip balls point straight out, like the shoulders, so a leg kicks by spinning round its ball's neck."""
     p = rounded(pelvis_outline(), BED, TOP) + waist_post().translate((0, WAIST_Y, POST_Z))
     p += ball_end(HIP_X - .5).translate((-HIP_X, 0, 0)) + ball_end(HIP_X - .5).rotate((0, 0, 180)).translate((HIP_X, 0, 0))
-    return p - union(port(*q) for q in PELVIS_PORTS)
+    return hardpoints(p - union(port(*q) for q in PELVIS_PORTS), PELVIS_PORTS)
 
 
 def upper_arm():
