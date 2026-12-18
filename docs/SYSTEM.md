@@ -17,7 +17,7 @@ The code draws everything 1.5 times larger and scales it by `S` in `armature/sca
 | Twist lock | A muzzle to a forearm, in the same socket | 4.33 post, 5 long, two lugs 2 wide reaching 3.07 from the axis, 1.47 to 2.67 behind the muzzle's back face. In through the notches, then a quarter turn |
 | Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 5.44 x 3.97 x 7 deep |
 | Armor port | Shells to bones | 3.48 hole, 3.2 peg split by a 0.6 slot, a 0.3 rib on each prong. Positions for every bone are in `docs/spec.json` |
-| Waist post | Pelvis to chest, twist-lock | 6.67 post, 9.33 long, 15 degree clicks |
+| Waist post | Pelvis to chest, twist-lock | 6.67 post, 9.33 long, 20 degree clicks |
 | Reactor seat | An optional disc to the chest | 5.4 across, 1.5 deep, cut square to the sloping front. Two ears 0.5 proud; slot upright to drop in, a quarter turn clockwise to lock |
 <!-- /spec:connectors -->
 

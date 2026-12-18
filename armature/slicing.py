@@ -39,6 +39,8 @@ def cut(name, plate):
     with tempfile.TemporaryDirectory() as tmp:
         process = json.loads((PROFILES / "process_{:.2f}.json".format(plate.get("layer", .2))).read_text())
         process |= {"wall_loops": str(plate.get("walls", process["wall_loops"])), "sparse_infill_density": plate.get("infill", process["sparse_infill_density"])}
+        if plate.get("brim"):       # a peel-off rim round each part, for filament that lets go of the bed
+            process |= {"brim_type": "outer_only", "brim_width": str(plate["brim"]), "brim_object_gap": "0.1"}
         (Path(tmp) / "process.json").write_text(json.dumps(process))
         run = subprocess.run(
             [STUDIO, "--datadir", tmp, "--load-settings", f"{PROFILES / 'machine_a1_0.4.json'};{Path(tmp) / 'process.json'}",

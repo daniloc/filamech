@@ -341,7 +341,7 @@
  "waist": {
   "post_d": 6.67,
   "post_length": 9.33,
-  "click_deg": 15.0,
+  "click_deg": 20.0,
   "turns_each_way_deg": 60
  },
  "reactor": {
@@ -430,6 +430,7 @@
   "figure_bones": {
    "about": "Every bone, both fists and the reactor",
    "filament": "pla",
+   "brim": 3,
    "parts": [
     "skeleton/chest",
     "skeleton/pelvis",

@@ -51,8 +51,11 @@ def waist(turn, lift):
 
 
 def test_waist_clicks_locks_and_releases():
-    assert all(waist(a, 0) < CLEAR for a in range(0, K.WAIST_MAX + 1, 15)), "binds while turning"
-    assert all(waist(a, 1) > 3 for a in range(0, K.WAIST_MAX + 1, 15)), "chest lifts off while in use"
+    step = 360 // K.WAIST_CLICKS
+    assert all(waist(a, 0) < CLEAR for a in range(0, K.WAIST_MAX + 1, step)), "binds while turning"
+    assert all(waist(a, 1) > 3 for a in range(0, K.WAIST_MAX + 1, step)), "chest lifts off while in use"
+    press = (K.WAIST_BUMP_H - K.WAIST_AIR) * S
+    assert .2 <= press <= .3, "between clicks the bump must press the wall enough to drag, and not so much the lugs crack"
     assert all(waist(90, d) < CLEAR for d in (0, 1, 2, 5, 10, 14)), "can't be taken apart at a quarter turn"
 
 

@@ -7,6 +7,7 @@
 [figure_bones]
 about = "Every bone, both fists and the reactor"
 filament = "pla"
+brim = 3          # metallic PLA let go of the bed on this plate; drop this line if yours holds
 parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
          "hands/fist_left", "hands/fist_right", "extras/reactor"]
 

@@ -25,11 +25,14 @@ SHOULDER_Y = 33.0
 HIP_X, WAIST_Y, NECK_Y = 15.0, 11.0, CHEST_Y1 + NECK_STEM
 
 # Waist: a post on the pelvis with two lugs, twist-locked into the chest. Turns only.
-POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.20), 4.3
+POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.15), 4.3
 POST_Z = BED + POST_FLAT              # post axis in the pelvis; it lies on the bed on a flat
 BORE_Z = 3.4                          # the same axis in the chest
 LUG_R, LUG_HALF, LUG_Y0, LUG_Y1 = 6.6, 2.4, 8.5, 12.5
-WAIST_CLICKS, WAIST_MAX = 24, 60      # 15 degree clicks; it unlocks only at 90
+WAIST_CLICKS, WAIST_MAX = 18, 60      # 20 degree clicks; it unlocks only at 90
+WAIST_BUMP_W, WAIST_BUMP_H = real(1.2), real(0.40)     # the bump on each lug, at real size like the ball joint's
+WAIST_DIMPLE_W, WAIST_DIMPLE_H = real(1.4), real(0.40)
+WAIST_AIR = real(0.15)                # lug to chamber wall; the bump presses the wall by its height less this
 
 # Wrist: a split shaft on the hand, in a recess in the forearm ringed with dimples.
 SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, real(0.15), 2.9
@@ -240,20 +243,20 @@ def waist_post():
     r = POST_D / 2
     p = rod(r, (0, -4, 0), "y", POST_LEN + 4, 64) + Manifold.cylinder(1, r + 1, r, 64).rotate((-90, 0, 0))
     p += rod(LUG_R, (0, LUG_Y0, 0), "y", LUG_Y1 - LUG_Y0, 64) ^ box(-9, 9, 0, 30, -LUG_HALF, LUG_HALF)
-    rb = cap_radius(1.1, .3)
-    p += union(Manifold.sphere(rb, 20).translate((s * (LUG_R + .3 - rb), (LUG_Y0 + LUG_Y1) / 2, 0)) for s in (1, -1))
+    rb = cap_radius(WAIST_BUMP_W, WAIST_BUMP_H)
+    p += union(Manifold.sphere(rb, 20).translate((s * (LUG_R + WAIST_BUMP_H - rb), (LUG_Y0 + LUG_Y1) / 2, 0)) for s in (1, -1))
     p -= box(-.7, .7, 1, 30, -9, 9)
     return p ^ box(-9, 9, -4, 30, -POST_FLAT, 9)
 
 
 def waist_socket():
     """Cutter for the chest: bore, two entry slots at front and back, and the chamber the lugs turn in."""
-    r, rc = POST_D / 2 + POST_FIT, LUG_R + .15
+    r, rc = POST_D / 2 + POST_FIT, LUG_R + WAIST_AIR
     s = rod(r, (0, -1, 0), "y", POST_LEN + 1.4, 64) + Manifold.cylinder(1.5, r + 1.5, r, 64).rotate((-90, 0, 0))
-    s += rod(rc + .25, (0, -1, 0), "y", LUG_Y1 + 1.2, 64) ^ box(-LUG_HALF - .3, LUG_HALF + .3, -2, 30, -9, 9)
+    s += rod(LUG_R + WAIST_BUMP_H + real(.15), (0, -1, 0), "y", LUG_Y1 + 1.2, 64) ^ box(-LUG_HALF - .3, LUG_HALF + .3, -2, 30, -9, 9)
     s += rod(rc, (0, LUG_Y0 - .2, 0), "y", LUG_Y1 - LUG_Y0 + .4, 64)
-    rd = cap_radius(1.4, .3)
-    s += ring(WAIST_CLICKS, rc + .3 - rd, (LUG_Y0 + LUG_Y1) / 2, rd)
+    rd = cap_radius(WAIST_DIMPLE_W, WAIST_DIMPLE_H)
+    s += ring(WAIST_CLICKS, rc + WAIST_DIMPLE_H - rd, (LUG_Y0 + LUG_Y1) / 2, rd)
     return s.translate((0, 0, BORE_Z))
 
 
