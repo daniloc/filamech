@@ -1,120 +1,82 @@
-# Print plates. `armature slice` turns each into out/plates/<name>.3mf for a Bambu Lab A1, without supports.
-# Bones and connectors print in PETG. Armor plates say filament = "pla".
-# parts are names from `armature list`; "name x2" puts two on the plate. layer is 0.20 unless a plate says otherwise.
-# walls and infill default to the profile's 6 and 15%; armor can be lighter.
-
-# ---- tests: print these first with a new printer or filament
-[joint_test]
-about = "One ball and cup"
-parts = ["coupons/joint_ball", "coupons/joint_cup"]
-
-# Two-thirds size test. One plate for each printer.
-[small_bones]
-about = "PETG: a thigh, a forearm and a fist. The forearm's cup snaps onto the thigh's ball"
-parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
-
-[small_bones_pla]
-about = "The same three bones in PLA, to see how the joints take it"
-filament = "pla"
-parts = ["skeleton/thigh", "skeleton/forearm", "hands/fist_left"]
-
-[small_armor]
-about = "PLA, light walls: both thigh shells with the seam lip, and the Brick cannon with its twist-lock muzzle"
-filament = "pla"
-walls = 2
-infill = "10%"
-parts = ["sleek/thigh_front_left", "sleek/thigh_back_left", "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle"]
-
-[plug_test]
-about = "One thigh with its armor: plug grip and snap-off webs"
-parts = ["skeleton/thigh", "hero/thigh_front_left", "hero/thigh_back_left"]
-
-[ring_test]
-about = "An arm cannon that comes apart: rings on a forearm bone, a muzzle that clicks and a drill that spins"
-parts = ["skeleton/forearm", "connectors/wrist_adapter", "connectors/spinner_adapter", "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle", "rings/drill"]
+# Print plates. `armature slice` turns each into out/plates/<name>.3mf for a Bambu Lab A1 with a 0.4 mm nozzle, without supports.
+# parts are names from `armature list`; "name x2" puts two on the plate.
+# filament is "pla" or "petg" (petg if left out). layer is 0.20 unless a plate says otherwise.
+# walls and infill default to the profile's 6 and 15%, which suits bones; armor is lighter.
 
 # ---- a whole figure in two plates: bones first, so there is something to pose while the armor prints
 [figure_bones]
-about = "Every bone, both fists and the reactor, in PLA"
+about = "Every bone, both fists and the reactor"
 filament = "pla"
 parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
          "hands/fist_left", "hands/fist_right", "extras/reactor"]
 
-# ---- shared by every set
-[skeleton]
-about = "All bones, fists, the cup for a one-piece cannon and both muzzle adapters"
-parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
-         "hands/fist_left", "hands/fist_right", "connectors/elbow_adapter", "connectors/wrist_adapter", "connectors/spinner_adapter"]
-
-# ---- ring arm: goes on either forearm bone in place of a gauntlet and hand
-[rings]
-about = "Brick cannon: three rings, a clicking muzzle and a spinning drill"
+[figure_armor]
+about = "All Sleek armor, both gauntlets, and the Brick cannon"
 filament = "pla"
-parts = ["rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle", "rings/drill"]
+walls = 2
+infill = "10%"
+parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet x2",
+         "sleek/pelvis_front", "sleek/pelvis_back", "sleek/thigh_front_left", "sleek/thigh_front_right", "sleek/thigh_back_left", "sleek/thigh_back_right",
+         "sleek/shin_front x2", "sleek/shin_back x2", "sleek/boot_left", "sleek/boot_right",
+         "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle"]
 
-# ---- Sleek
-[sleek_upper]
+# ---- tests: quick prints for a new printer or filament
+[joint_test]
+about = "One ball and cup on handles"
 filament = "pla"
-about = "Head, torso, shoulders, both sleeves and the cannon"
-parts = ["sleek/head_for_visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet x2", "sleek/buster"]
+parts = ["coupons/joint_ball", "coupons/joint_cup"]
 
-[sleek_lower]
+[shell_test]
+about = "Both shells of one thigh: pegs, snap-off webs and the seam lip. They fit a thigh from figure_bones"
 filament = "pla"
-about = "Hips, legs and boots"
-parts = ["sleek/pelvis_front", "sleek/pelvis_back", "sleek/thigh_front_left", "sleek/thigh_front_right", "sleek/thigh_back_left", "sleek/thigh_back_right",
-         "sleek/shin_front x2", "sleek/shin_back x2", "sleek/boot_left", "sleek/boot_right"]
+walls = 2
+infill = "10%"
+parts = ["sleek/thigh_front_left", "sleek/thigh_back_left"]
 
+# ---- extras
 [sleek_visor]
+about = "The Sleek visor on its own, for a second color"
 filament = "pla"
-about = "The visor, in a second color"
 layer = 0.12
 parts = ["sleek/visor"]
 
-[sleek_head]
+[drill]
+about = "A drill that spins, in place of the Brick's muzzle, with the adapter it turns on"
 filament = "pla"
-about = "Just the head, with its visor slot"
-parts = ["sleek/head_for_visor"]
+parts = ["rings/drill", "connectors/spinner_adapter"]
 
 # ---- Hero: main color, face, trim color
 [hero_upper]
+about = "Torso and both sleeves"
 filament = "pla"
-about = "Torso, both sleeves and the cannon"
-parts = ["hero/chest_front", "hero/chest_back", "hero/gauntlet x2", "hero/buster"]
+walls = 2
+infill = "10%"
+parts = ["hero/chest_front", "hero/chest_back", "hero/gauntlet x2"]
 
 [hero_lower]
-filament = "pla"
 about = "Hips, legs and boots"
+filament = "pla"
+walls = 2
+infill = "10%"
 parts = ["hero/pelvis_front", "hero/pelvis_back", "hero/thigh_front_left", "hero/thigh_front_right", "hero/thigh_back_left", "hero/thigh_back_right",
          "hero/shin_front x2", "hero/shin_back x2", "hero/boot_left", "hero/boot_right"]
 
 [hero_helmet]
-filament = "pla"
 about = "Helmet"
+filament = "pla"
+walls = 2
+infill = "10%"
 parts = ["hero/head_helmet"]
 
 [hero_face]
-filament = "pla"
 about = "Face, in its own color"
+filament = "pla"
 layer = 0.12
 parts = ["hero/head_face"]
 
 [hero_trim]
-filament = "pla"
 about = "Everything in the trim color"
+filament = "pla"
 layer = 0.12
 parts = ["hero/head_eyes", "hero/head_crest", "hero/chest_gem_and_vents", "hero/chest_thrusters", "hero/pelvis_trim",
          "hero/thigh_trim_left", "hero/thigh_trim_right", "hero/shin_trim x2"]
-
-# ---- one whole robot on two printers
-[night_bones]
-about = "Overnight, printer 1: every bone, fists and adapters"
-parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
-         "hands/fist_left", "hands/fist_right", "connectors/wrist_adapter", "connectors/spinner_adapter"]
-
-[night_armor]
-about = "Overnight, printer 2: all Sleek armor and the Brick ring cannon"
-filament = "pla"
-parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet x2",
-         "sleek/pelvis_front", "sleek/pelvis_back", "sleek/thigh_front_left", "sleek/thigh_front_right", "sleek/thigh_back_left", "sleek/thigh_back_right",
-         "sleek/shin_front x2", "sleek/shin_back x2", "sleek/boot_left", "sleek/boot_right",
-         "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle", "rings/drill"]
