@@ -7,7 +7,7 @@
 [figure_bones]
 about = "Every bone, both fists and the reactor"
 filament = "pla"
-process = { seam_position = "back" }     # bones only: by default every wall starts at the end of the slot between the jaws, and they split there
+process = { seam_position = "random" }   # bones only: a seam in one place is a line of joints up a jaw, wherever the slicer turns the part. Scattered, no two layers share one
 parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
          "hands/fist_left", "hands/fist_right", "extras/reactor"]
 
@@ -25,13 +25,19 @@ parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/ches
 [joint_test]
 about = "One ball and cup on handles"
 filament = "pla"
-process = { seam_position = "back" }
+process = { seam_position = "random" }
 parts = ["coupons/joint_ball", "coupons/joint_cup"]
+
+[hip_test]
+about = "The pelvis and two thighs, one as it is and one with a keyhole at the end of the slot between its jaws. Snap each on and off ten times"
+filament = "pla"
+process = { seam_position = "random" }
+parts = ["skeleton/pelvis", "skeleton/thigh", "coupons/thigh_keyhole"]
 
 [core_test]
 about = "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits"
 filament = "pla"
-process = { seam_position = "back" }
+process = { seam_position = "random" }
 parts = ["skeleton/chest", "extras/reactor"]
 
 [shell_test]

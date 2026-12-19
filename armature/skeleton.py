@@ -59,7 +59,7 @@ FACET_A, FACET_B, FACET_D = real(1.4), real(2.0), real(.5)     # the field of fa
 REACTOR_AT, REACTOR_R, TABLE_R = (0, 20.25), real(2.65), real(3.3) / .88 + real(.4)      # an optional reactor core, screwed in square to the bed; REACTOR_R is its root
 THREAD, THREAD_STARTS, THREAD_PITCH = real(.5), 3, real(2.0)      # a thread down the whole core: how far it stands out, how many, and crest to crest
 REACTOR_FIT, REACTOR_BITE, BITE_LEN = real(.15), real(.05), real(1.5)     # room round the thread; the top of the core is this much oversize instead, so the last quarter turn bites
-REACTOR_FLOOR, REACTOR_SUNK = real(.8), real(.1)     # what is left of the chest's back under the core, with a window in it; how far the core's face sits in
+REACTOR_FLOOR, REACTOR_SUNK = real(.8), real(.1)     # what is left of the chest's back under the core, with a window in it; how far the core's flat top sits under the lowest edge of its hole
 
 
 def skin(m, axis, depth):
@@ -141,8 +141,9 @@ def _thread(grow, z0, z1):
 
 
 def _core_top():
-    """Height of the chest's sloping front over the reactor's centre."""
-    return _on_slope(0, 0)[2]
+    """Height of the core's flat top: under the chest's sloping front all the way round its hole, so nothing catches on it."""
+    a, r = atan2(SOCKET_TOP - TOP, WEDGE_Y1 - WEDGE_Y0), REACTOR_R + THREAD + REACTOR_FIT
+    return _on_slope(0, 0)[2] - r * tan(a) - REACTOR_SUNK
 
 
 def reactor_seat():
@@ -153,17 +154,14 @@ def reactor_seat():
 
 
 def reactor(placed=False, turn=0.0):
-    """An optional core for the chest: a rod threaded from top to bottom, its face cut to the chest's slope, with a slot to turn it by.
-    Screw it in clockwise until it stops on the floor; the last of it is snug. Prints standing on its flat end.
-    placed=True puts it where it goes, turn degrees short of home, for the picture and the tests."""
-    (x, y), floor, top = REACTOR_AT, BED + REACTOR_FLOOR, _core_top() + 6
-    rod = _thread(REACTOR_FIT + REACTOR_BITE, floor, top) ^ box(-20, 20, -20, 20, top - 6 - BITE_LEN, top)
-    rod += _thread(0, floor, top) ^ box(-20, 20, -20, 20, floor, top - 6 - BITE_LEN)
-    rod = rod.translate((x, y, 0)) ^ _slope_frame(box(-30, 30, -30, 30, -60, -REACTOR_SUNK))
+    """An optional core for the chest: a rod threaded from top to bottom with a slot to turn it by. Its top is flat and sits
+    inside the hole, under the chest's surface. Screw it in clockwise until it stops on the floor; the last of it is snug.
+    Prints standing on its flat end. placed=True puts it where it goes, turn degrees short of home, for the picture and the tests."""
+    (x, y), floor, top = REACTOR_AT, BED + REACTOR_FLOOR, _core_top()
+    rod = _thread(REACTOR_FIT + REACTOR_BITE, top - BITE_LEN, top) + _thread(0, floor, top - BITE_LEN)
     r = .55 * REACTOR_R
     ring = Manifold.cylinder(2, r + GROOVE_W, r + GROOVE_W, 48) - Manifold.cylinder(2, r, r, 48)
-    rod -= _slope_frame(ring.translate((0, 0, -REACTOR_SUNK - real(.4))) + box(-20, 20, -real(.4), real(.4), -REACTOR_SUNK - real(.7), 2))
-    rod = rod.translate((-x, -y, 0))
+    rod -= ring.translate((0, 0, top - real(.4))) + box(-20, 20, -real(.4), real(.4), top - real(.7), top + 2)
     if not placed:
         return rod.translate((0, 0, -floor))
     return rod.rotate((0, 0, turn)).translate((x, y, THREAD_STARTS * THREAD_PITCH * turn / 360))
@@ -205,9 +203,9 @@ def up(m, y=0.0, x=0.0):
     return m.rotate((0, 0, 90)).translate((x, y, 0))
 
 
-def bone(length, ports, roll=0.0, front=False):
+def bone(length, ports, roll=0.0, front=False, keyhole=0.0):
     """front=True turns the ports a quarter turn: a limb on a sideways ball hangs with its open face outward."""
-    b = up(cup_end(17)) + up(ball_end(length - 11, roll=roll), -length)   # stems overlap, so no seam
+    b = up(cup_end(17, keyhole=keyhole)) + up(ball_end(length - 11, roll=roll), -length)   # stems overlap, so no seam
     b -= union(port(0, y).rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2)) if front else port(0, y) for y in ports)
     return channels(hardpoints(b, [(0, y) for y in ports], front), length, front)
 
@@ -345,8 +343,8 @@ def upper_arm():
     return bone(UPPER_ARM, [y for _, y in ARM_PORTS], roll=90)
 
 
-def thigh():
-    return bone(LEG, [y for _, y in LEG_PORTS], roll=90, front=True)
+def thigh(keyhole=0.0):
+    return bone(LEG, [y for _, y in LEG_PORTS], roll=90, front=True, keyhole=keyhole)
 
 
 def shin():

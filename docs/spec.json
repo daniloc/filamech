@@ -120,7 +120,7 @@
      5.05
     ],
     "axis": "square to the bed",
-    "depth_at_centre": 7.79,
+    "depth_at_centre": 5.91,
     "floor": 0.8,
     "window_d": 4.3
    }
@@ -435,7 +435,7 @@
    "about": "Every bone, both fists and the reactor",
    "filament": "pla",
    "process": {
-    "seam_position": "back"
+    "seam_position": "random"
    },
    "parts": [
     "skeleton/chest",
@@ -482,18 +482,30 @@
    "about": "One ball and cup on handles",
    "filament": "pla",
    "process": {
-    "seam_position": "back"
+    "seam_position": "random"
    },
    "parts": [
     "coupons/joint_ball",
     "coupons/joint_cup"
    ]
   },
+  "hip_test": {
+   "about": "The pelvis and two thighs, one as it is and one with a keyhole at the end of the slot between its jaws. Snap each on and off ten times",
+   "filament": "pla",
+   "process": {
+    "seam_position": "random"
+   },
+   "parts": [
+    "skeleton/pelvis",
+    "skeleton/thigh",
+    "coupons/thigh_keyhole"
+   ]
+  },
   "core_test": {
    "about": "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits",
    "filament": "pla",
    "process": {
-    "seam_position": "back"
+    "seam_position": "random"
    },
    "parts": [
     "skeleton/chest",

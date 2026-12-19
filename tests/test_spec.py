@@ -34,13 +34,20 @@ def test_check_fails_a_block(tmp_path):
     assert not passed and "seat_on_their_bones" in report
 
 
-def test_bone_walls_do_not_start_at_the_slot():
-    """A thigh split at the end of the slot between its jaws, where every wall loop began. Needs Bambu Studio; skipped without it."""
+def test_bone_walls_do_not_start_in_a_column_on_the_jaws():
+    """Two thighs cracked at a jaw. With the seam in one place, every wall of a bone began in a column there: at the slot's end by
+    default, halfway along one jaw with "back", since the slicer turns the parts. Needs Bambu Studio; skipped without it."""
     from armature import joint, seams, slicing
     from armature.scale import S
     if not slicing.STUDIO.exists():
         pytest.skip("Bambu Studio is not installed")
-    plate = slicing.plates()["figure_bones"]
-    found = seams.starts("skeleton/thigh", process=plate["process"])
-    at, layers = seams.near(found, 0, -joint.SLOT_BACK * S, 1.0)
-    assert at <= layers // 6, f"walls start at the end of the slot on {at} of {layers} layers"
+    bones = ["skeleton/thigh", "skeleton/shin", "skeleton/upper_arm", "skeleton/forearm"]
+    slicing.cut("_seams", slicing.plates()["figure_bones"] | {"parts": bones})
+    try:
+        found = seams.on_plate("_seams")
+    finally:
+        (slicing.PLATES / "_seams.3mf").unlink()
+    assert len(found) == len(bones)
+    for label, rows in found:
+        worst, layers, at = seams.stack(rows, lambda x, y: -joint.SLOT_BACK * S - 2 < y < .5)      # from behind the slot's end to the cup's centre
+        assert worst <= .4 * layers, f"{label}: walls start at {at} on {worst} of {layers} layers"

@@ -1,4 +1,5 @@
-"""Where the printer starts each wall loop. A column of starts is a line of butt joints, so it must not sit where a part bends most."""
+"""Where the printer starts each wall loop. A column of starts is a line of butt joints, so it must not sit where a part bends.
+Read from a sliced plate, because the slicer turns each part as it likes when it arranges them."""
 import re
 import zipfile
 
@@ -9,16 +10,23 @@ from .build import STL
 from .solids import read_stl
 
 
-def starts(part, **plate):
-    """Slice one part alone and return its wall-loop starts as rows of (layer height, x, y), in the STL's own millimetres."""
-    slicing.cut("_seams", {"filament": "pla", "parts": [part], **plate})
-    made = slicing.PLATES / "_seams.3mf"
-    z = zipfile.ZipFile(made)
-    lines = z.read(next(n for n in z.namelist() if n.endswith(".gcode"))).decode().splitlines()
-    made.unlink()
-    out, walls, feature, x, y, h, was = [], [], None, None, None, 0.0, False
-    for line in lines:
-        if line.startswith("; FEATURE:"):
+def on_plate(name):
+    """Wall-loop starts of every object on a sliced plate in out/plates, as the slicer really turned and placed it:
+    a list of (stl name, rows of (layer height, x, y, is it the outer wall)) in the STL's own millimetres."""
+    z = zipfile.ZipFile(slicing.PLATES / f"{name}.3mf")
+    names = dict(re.findall(r'<object id="(\d+)">\s*<metadata key="name" value="([^"]*)"', z.read("Metadata/model_settings.config").decode()))
+    items = []
+    for i, t in re.findall(r'<item objectid="(\d+)"[^>]*transform="([^"]*)"', z.read("3D/3dmodel.model").decode()):
+        m = [float(v) for v in t.split()]
+        items.append((names[i], np.array([[m[0], m[3]], [m[1], m[4]]]), np.array([m[9], m[10]])))
+    obj, feature, x, y, h, was = None, None, None, None, 0.0, False
+    found, seen = {}, {}
+    for line in z.read("Metadata/plate_1.gcode").decode().splitlines():
+        if line.startswith("; start printing object"):
+            obj = int(line.split(":")[1])
+        elif line.startswith("; stop printing object"):
+            obj = None
+        elif line.startswith("; FEATURE:"):
             feature = line[10:].strip()
         elif line.startswith("; Z_HEIGHT:"):
             h = float(line.split(":")[1])
@@ -26,18 +34,36 @@ def starts(part, **plate):
             mx, my, me = (re.search(rf" {k}(-?[\d.]+)", line) for k in "XYE")
             lays = bool(me and float(me.group(1)) > 0 and (mx or my))
             wall = feature in ("Inner wall", "Outer wall")
-            if lays and not was and wall and x is not None:
-                out.append((h, x, y))
+            if lays and not was and wall and x is not None and obj:
+                found.setdefault(obj, []).append((h, x, y, feature == "Outer wall"))
             x, y = float(mx.group(1)) if mx else x, float(my.group(1)) if my else y
-            if lays and wall:
-                walls.append((x, y))
+            if lays and wall and obj:
+                seen.setdefault(obj, []).append((x, y))
             was = lays
-    box, walls = read_stl(STL / f"{part}.stl").bounding_box(), np.array(walls)
-    shift = (walls.min(0) + walls.max(0)) / 2 - ((box[0] + box[3]) / 2, (box[1] + box[4]) / 2)      # a part alone is printed unturned
-    return np.array([(h, x - shift[0], y - shift[1]) for h, x, y in out])
+    boxes = {label: read_stl(STL / kind / label).bounding_box() for label in {i[0] for i in items} for kind in ("skeleton", "hands", "extras", "coupons") if (STL / kind / label).exists()}
+    out = []
+    for o in sorted(found):       # each object is the item whose outline its walls fill
+        walls = np.array(seen[o])
+
+        def miss(item):
+            label, turn, at = item
+            back, box = (walls - at) @ turn, boxes[label]
+            return np.abs(np.concatenate([back.min(0), back.max(0)]) - (box[0], box[1], box[3], box[4])).max()
+        label, turn, at = best = min(items, key=miss)
+        if miss(best) > 1:
+            raise SystemExit(f"{name}: can't tell which part object {o} is")
+        rows = np.array(found[o])
+        out.append((label, np.column_stack([rows[:, 0], (rows[:, 1:3] - at) @ turn, rows[:, 3]])))      # plate -> the STL's frame
+    return out
 
 
-def near(found, x, y, within):
-    """(layers with a start within reach of a point, layers in all)."""
-    d = np.hypot(found[:, 1] - x, found[:, 2] - y)
-    return len(set(found[d < within, 0])), len(set(found[:, 0]))
+def stack(rows, zone, within=1.0):
+    """The worst column of outer-wall starts inside zone(x, y): (layers that start a wall within reach of one spot, layers in all, the spot)."""
+    layers = len(set(rows[:, 0]))
+    pts = rows[(rows[:, 3] > 0) & np.array([zone(x, y) for x, y in rows[:, 1:3]], bool)]
+    best = (0, layers, None)
+    for p in pts:
+        n = len(set(pts[np.hypot(pts[:, 1] - p[1], pts[:, 2] - p[2]) < within, 0]))
+        if n > best[0]:
+            best = (n, layers, (round(float(p[1]), 1), round(float(p[2]), 1)))
+    return best

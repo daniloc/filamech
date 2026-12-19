@@ -68,8 +68,9 @@ def neck_sweep(back=True):
     return s + cone + under
 
 
-def cup_end(stem, width=BONE_W, texture=TEXTURE, floor=None, slim=1.0, back=True):
+def cup_end(stem, width=BONE_W, texture=TEXTURE, floor=None, slim=1.0, back=True, keyhole=0.0):
     """Cup opening toward +x with a stem running back to x = -stem.
+    keyhole: radius of a larger round at the slot's end, to spread the bend there. A trial: no bone uses it yet.
     floor: carry the jaws straight down to this z, for a part that is wider than the joint on the bed side;
     slim: how far that lower part is set in from the jaws; back=False hides the ball from the bed side."""
     # outside: round in every direction, flowing into the stem, flat only on the bed and the top
@@ -89,7 +90,8 @@ def cup_end(stem, width=BONE_W, texture=TEXTURE, floor=None, slim=1.0, back=True
         solid += Manifold.extrude(teardrop(width / 2).offset(-slim), -3.6 - floor).translate((0, 0, floor)) ^ box(-stem, 50, -50, 50, -50, 50)
     # inside
     w, t = SLOT_W / 2, radians(MOUTH)
-    slot = CrossSection.square((SLOT_BACK - w, SLOT_W)).translate((-(SLOT_BACK - w), -w)) + CrossSection.circle(w, 24).translate((-(SLOT_BACK - w), 0))
+    k = max(w, keyhole)
+    slot = CrossSection.square((SLOT_BACK - k, SLOT_W)).translate((-(SLOT_BACK - k), -w)) + CrossSection.circle(k, 48).translate((-(SLOT_BACK - k), 0))
     solid -= Manifold.extrude(slot, 40).translate((0, 0, -20)) + Manifold.sphere(RC, 96) + neck_sweep(back)
     solid -= Manifold.cylinder(20, 0, 20 * tan(t), 96).rotate((0, 90, 0))     # mouth, square to the ball, so the lip keeps its full wall
     solid ^= box(-90, RC * cos(t) + .5, -50, 50, -50, 50)     # blunts only the outer corner of the tips; the lip sits behind it

@@ -188,8 +188,9 @@ def test_reactor_screws_home_and_holds():
     chest = bone("chest")
     lead = K.THREAD_STARTS * K.THREAD_PITCH
     high = (K._core_top() - K.BED - K.REACTOR_FLOOR) * S
-    assert high > 6, "the core is meant to be tall"
-    assert max(overlap(K.reactor(True, a), chest) for a in range(180, 721, 60)) < .01, "it catches before the last half turn"
+    assert high > 5.5, "the core is meant to be tall"
+    assert overlap(K.reactor(True), K._slope_frame(K.box(-30, 30, -30, 30, 0, 30))) < 1e-6, "the core's top shows above the chest's front, where it catches"
+    assert max(overlap(K.reactor(True, a), chest) for a in range(330, 721, 30)) < .01, "it catches before the last turn"
     assert overlap(K.reactor(True), chest) < 6.5, "the snug band at the top presses too hard"
     assert overlap(K.reactor(True), chest) > 1, "it isn't snug when home"
     assert overlap(K.reactor(True).translate((0, 0, .5 * lead / K.THREAD_STARTS)), chest) > 1, "it pulls straight out"
