@@ -34,6 +34,12 @@ filament = "pla"
 process = { seam_position = "random" }
 parts = ["skeleton/pelvis", "skeleton/thigh", "coupons/thigh_keyhole"]
 
+[waist_test]
+about = "The pelvis alone, to try the waist's grip in a chest you already have"
+filament = "pla"
+process = { seam_position = "random" }
+parts = ["skeleton/pelvis"]
+
 [core_test]
 about = "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits"
 filament = "pla"

@@ -58,6 +58,9 @@ def test_waist_clicks_locks_and_releases():
     press = (K.WAIST_BUMP_H - K.WAIST_AIR) * S
     assert .2 <= press <= .31, "between clicks the bump must press the wall enough to drag, and not so much the lugs crack"
     assert all(waist(90, d) < CLEAR for d in (0, 1, 2, 5, 10, 14)), "can't be taken apart at a quarter turn"
+    reach = ((K.LUG_Y0 + K.LUG_Y1) / 2 - K.POST_SLIT_Y) * S       # from the root of a leg to its bump
+    strain = 3 * press * (K.POST_LEG * S / 2) / reach ** 2
+    assert strain < .017, "the legs bend past what PLA springs back from: they take a set and the waist goes loose (a cup's jaws work at 0.0135)"
 
 
 def test_wrist_clicks_and_holds():

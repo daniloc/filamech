@@ -12,7 +12,7 @@ from manifold3d import CrossSection, JoinType, Manifold
 
 from .joint import BED, TOP, ball_end, cap_radius, cup_end
 from .scale import real
-from .solids import box, hull, mirrored, rod, rounded, union
+from .solids import box, hull, mirrored, rect, rod, rounded, union
 
 CHEST_ROUND = 2.6                     # radius along the edges of the chest
 PORT_D, PORT_FIT, PEG_D = 5.0, real(0.15), 4.8
@@ -33,6 +33,7 @@ WAIST_CLICKS, WAIST_MAX = 18, 60      # 20 degree clicks; it unlocks only at 90
 WAIST_BUMP_W, WAIST_BUMP_H = real(1.2), real(0.45)     # the bump on each lug, at real size like the ball joint's
 WAIST_DIMPLE_W, WAIST_DIMPLE_H = real(1.4), real(0.40)
 WAIST_AIR = real(0.15)                # lug to chamber wall; the bump presses the wall by its height less this
+POST_LEG, POST_SLIT_Y = real(1.4), 0.0     # the post is two legs this thick, split from this far up it. Thin like a cup's jaws, so they spring instead of taking a set
 
 # Wrist: a split shaft on the hand, in a recess in the forearm ringed with dimples.
 SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, real(0.15), 2.9
@@ -255,13 +256,15 @@ def ring(count, r, y, sphere_r):
 
 
 def waist_post():
-    """Post up the y axis from y = 0. The slit lets the two lugs spring in as they click round."""
+    """Post up the y axis from y = 0: two thin legs with a lug on each, which spring in as they click round."""
     r = POST_D / 2
     p = rod(r, (0, -4, 0), "y", POST_LEN + 4, 64) + Manifold.cylinder(1, r + 1, r, 64).rotate((-90, 0, 0))
     p += rod(LUG_R, (0, LUG_Y0, 0), "y", LUG_Y1 - LUG_Y0, 64) ^ box(-9, 9, 0, 30, -LUG_HALF, LUG_HALF)
     rb = cap_radius(WAIST_BUMP_W, WAIST_BUMP_H)
     p += union(Manifold.sphere(rb, 20).translate((s * (LUG_R + WAIST_BUMP_H - rb), (LUG_Y0 + LUG_Y1) / 2, 0)) for s in (1, -1))
-    p -= box(-.7, .7, 1, 30, -9, 9)
+    h = POST_D / 2 - POST_LEG
+    gap = CrossSection([rect(.6 - h, h - .6, POST_SLIT_Y + .6, 30)]).offset(.6, JoinType.Round, 2, 24)       # square-ended, so the legs are as long as they can be
+    p -= Manifold.extrude(gap, 18).translate((0, 0, -9))
     return p ^ box(-9, 9, -4, 30, -POST_FLAT, 9)
 
 
