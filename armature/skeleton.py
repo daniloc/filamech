@@ -25,12 +25,12 @@ SHOULDER_Y = 33.0
 HIP_X, WAIST_Y, NECK_Y = 15.0, 11.0, CHEST_Y1 + NECK_STEM
 
 # Waist: a post on the pelvis with two lugs, twist-locked into the chest. Turns only.
-POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.15), 4.3
+POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.12), 4.3
 POST_Z = BED + POST_FLAT              # post axis in the pelvis; it lies on the bed on a flat
 BORE_Z = 3.4                          # the same axis in the chest
 LUG_R, LUG_HALF, LUG_Y0, LUG_Y1 = 6.6, 2.4, 8.5, 12.5
 WAIST_CLICKS, WAIST_MAX = 18, 60      # 20 degree clicks; it unlocks only at 90
-WAIST_BUMP_W, WAIST_BUMP_H = real(1.2), real(0.40)     # the bump on each lug, at real size like the ball joint's
+WAIST_BUMP_W, WAIST_BUMP_H = real(1.2), real(0.45)     # the bump on each lug, at real size like the ball joint's
 WAIST_DIMPLE_W, WAIST_DIMPLE_H = real(1.4), real(0.40)
 WAIST_AIR = real(0.15)                # lug to chamber wall; the bump presses the wall by its height less this
 
@@ -56,7 +56,7 @@ GROOVE_W, GROOVE_D = real(.5), real(.3)
 RING_GAP = real(.6)                   # between a port and the ring round it
 CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
 FACET_A, FACET_B, FACET_D = real(1.4), real(2.0), real(.5)     # the field of facets on the chest's front: half width, half height and depth of each
-REACTOR_AT, REACTOR_R, TABLE_R = (0, 20.8), real(2.0), real(2.7) + 1.4      # an optional reactor core, screwed in square to the bed; REACTOR_R is its root
+REACTOR_AT, REACTOR_R, TABLE_R = (0, 20.25), real(2.65), real(3.3) / .88 + real(.4)      # an optional reactor core, screwed in square to the bed; REACTOR_R is its root
 THREAD, THREAD_STARTS, THREAD_PITCH = real(.5), 3, real(2.0)      # a thread down the whole core: how far it stands out, how many, and crest to crest
 REACTOR_FIT, REACTOR_BITE, BITE_LEN = real(.15), real(.05), real(1.5)     # room round the thread; the top of the core is this much oversize instead, so the last quarter turn bites
 REACTOR_FLOOR, REACTOR_SUNK = real(.8), real(.1)     # what is left of the chest's back under the core, with a window in it; how far the core's face sits in

@@ -116,13 +116,13 @@
    "reactor_seat": {
     "centre": [
      0.0,
-     13.87,
-     4.85
+     13.5,
+     5.05
     ],
     "axis": "square to the bed",
-    "depth_at_centre": 7.59,
+    "depth_at_centre": 7.79,
     "floor": 0.8,
-    "window_d": 3.0
+    "window_d": 4.3
    }
   },
   "pelvis": {
@@ -346,8 +346,8 @@
   "turns_each_way_deg": 60
  },
  "reactor": {
-  "root_d": 4.0,
-  "crest_d": 5.0,
+  "root_d": 5.3,
+  "crest_d": 6.3,
   "starts": 3,
   "pitch": 2.0,
   "lead": 6.0,
