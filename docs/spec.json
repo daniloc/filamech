@@ -489,6 +489,19 @@
     "coupons/joint_cup"
    ]
   },
+  "new_test": {
+   "about": "Everything changed on 2026-12-18 and not yet printed: the pelvis with its two-leg waist post, the flat-topped core, and a thigh as it is beside one with a keyhole. All with scattered seams. Uses a chest you already have",
+   "filament": "pla",
+   "process": {
+    "seam_position": "random"
+   },
+   "parts": [
+    "skeleton/pelvis",
+    "skeleton/thigh",
+    "coupons/thigh_keyhole",
+    "extras/reactor"
+   ]
+  },
   "hip_test": {
    "about": "The pelvis and two thighs, one as it is and one with a keyhole at the end of the slot between its jaws. Snap each on and off ten times",
    "filament": "pla",
