@@ -69,6 +69,7 @@ The first whole figure (2026-12-18, about 215 mm, PETG bones, PLA armor) stood a
 - **PLA for everything.** Everyone has it and it has the colors. PETG works too.
 - **A figure is two plates:** bones first, so there is something to pose while the armor prints.
 - **Balls on the torso, cups on the limbs.** It keeps the silhouette human and lets any limb fit any ball.
+- **Cup jaws are not thinned to trade for more squeeze.** One thigh on the full PLA skeleton (2026-12-18) gripped loosely; the user found a subtle break in it, so it was a damaged cup, not a loose design. Thinner jaws would break more often.
 - **Cup jaws are never rounded at the lip**, and never ribbed. Rounding cut away the part that holds the ball; a rib would crack first. For more grip, thicken the whole jaw.
 - **Everything that bends, bends along its layers.** That decides how each part lies on the bed.
 - **The armor is the foot and the head.** There are no bones for them.
