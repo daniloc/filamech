@@ -25,7 +25,7 @@ SHOULDER_Y = 33.0
 HIP_X, WAIST_Y, NECK_Y = 15.0, 11.0, CHEST_Y1 + NECK_STEM
 
 # Waist: a post on the pelvis with two lugs, twist-locked into the chest. Turns only.
-POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.12), 4.3
+POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.12), 3.3       # the flat is low enough that both legs stand on the bed
 POST_Z = BED + POST_FLAT              # post axis in the pelvis; it lies on the bed on a flat
 BORE_Z = 3.4                          # the same axis in the chest
 LUG_R, LUG_HALF, LUG_Y0, LUG_Y1 = 6.6, 2.4, 8.5, 12.5
