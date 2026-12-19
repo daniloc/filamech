@@ -434,6 +434,9 @@
   "figure_bones": {
    "about": "Every bone, both fists and the reactor",
    "filament": "pla",
+   "process": {
+    "seam_position": "back"
+   },
    "parts": [
     "skeleton/chest",
     "skeleton/pelvis",
@@ -478,6 +481,9 @@
   "joint_test": {
    "about": "One ball and cup on handles",
    "filament": "pla",
+   "process": {
+    "seam_position": "back"
+   },
    "parts": [
     "coupons/joint_ball",
     "coupons/joint_cup"
@@ -486,6 +492,9 @@
   "core_test": {
    "about": "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits",
    "filament": "pla",
+   "process": {
+    "seam_position": "back"
+   },
    "parts": [
     "skeleton/chest",
     "extras/reactor"

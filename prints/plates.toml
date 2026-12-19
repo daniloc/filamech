@@ -7,6 +7,7 @@
 [figure_bones]
 about = "Every bone, both fists and the reactor"
 filament = "pla"
+process = { seam_position = "back" }     # bones only: by default every wall starts at the end of the slot between the jaws, and they split there
 parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
          "hands/fist_left", "hands/fist_right", "extras/reactor"]
 
@@ -24,11 +25,13 @@ parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/ches
 [joint_test]
 about = "One ball and cup on handles"
 filament = "pla"
+process = { seam_position = "back" }
 parts = ["coupons/joint_ball", "coupons/joint_cup"]
 
 [core_test]
 about = "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits"
 filament = "pla"
+process = { seam_position = "back" }
 parts = ["skeleton/chest", "extras/reactor"]
 
 [shell_test]
