@@ -21,10 +21,10 @@ The toy prints at two-thirds of the size it is drawn at (`S` in `armature/scale.
 |---|---|
 | **A whole skeleton** (`figure_bones`) | Sliced and sent 2026-12-18. First print of the chest, pelvis, upper arms and shins at this size, and of everything below |
 | Bed grip | Metallic PLA lost parts off the bed on the full bones plate (2026-12-18). Since then: first layer at 25 mm/s, bones squared off on the bed side with a 0.3 bevel, no ring grooves on the bed face. Contact up 8 to 24% per bone (upper arm 91 to 105 mm2, shin 104 to 129). Balls still land on their own 12 mm2 flat. Not yet printed |
-| Waist lock | **Printed in PLA 2026-12-18: swivels too loosely.** Its click bumps and dimples were plain numbers, so they shrank to 0.2 mm with the size; the bump only presses 0.1 mm into the wall. **Resized, not yet printed:** bumps and dimples 0.4 mm, 0.25 mm of press between clicks, post clearance 0.15, and 18 clicks of 20 degrees (real-size dimples don't fit 24 round the post) |
+| Waist lock | **Second PLA print 2026-12-18: the whole skeleton "printed PERFECTLY"**, with the resize below. First print swivelled too loosely. Its click bumps and dimples were plain numbers, so they shrank to 0.2 mm with the size; the bump only presses 0.1 mm into the wall. **Resized, not yet printed:** bumps and dimples 0.4 mm, 0.25 mm of press between clicks, post clearance 0.15, and 18 clicks of 20 degrees (real-size dimples don't fit 24 round the post) |
 | Ball necks at shoulders and hips, 3.3 wide | The likeliest thing to break in a drop |
 | Frame detail | Ring groove round every armor port; a channel down the free sides of upper arms, thighs and shins. Chest: a field of diamond facets on the front (0.5 deep, 2.8 by 4), panel lines on the back, a line and three vents on each flank. All cut in, nothing raised. Thinnest spot: about 0.7 of roof over the waist lock under the facets |
-| Reactor | A slotted disc, 5.4 across, that drops into the chest and locks with a quarter turn clockwise. The lip it locks under is a 0.5 overhang inside a tilted seat |
+| Reactor | Rebuilt 2026-12-18, not printed: a core 5 across and 8 to 9 tall, threaded top to bottom (3 starts, 2 mm crest to crest), screwed in about one and a quarter turns clockwise, square to the bed. Its face is cut to the chest's slope. The floor under it has a 3 mm window through the back. The first version (a 1.5 mm disc with a quarter-turn lock) printed and worked |
 | The rest of Sleek | Head, visor, torso, hips, shoulders, shins, boots, gauntlets. Small clearances written as plain numbers inside the shapes shrank with everything else (0.3 became 0.2) and have not been reviewed one by one |
 | Seam lip on shins, torso and hips | Waiting to be rolled out from the thigh |
 | L, R, F and B marks inside the shells | Agreed, not built |
@@ -58,7 +58,7 @@ The first whole figure (2026-12-18, about 215 mm, PETG bones, PLA armor) stood a
 | Trim loose or tight | `PLUG_FIT` in `shells.py` |
 | Rings loose or tight on the bone | `RIB` in `rings.py` |
 | Muzzle won't turn home, or is loose when home | `LOCK_TIGHT` and `LOCK_LOOSE` in `skeleton.py` |
-| Reactor won't turn home, or is loose when home | `EAR_TIGHT` and `EAR_LOOSE` in `skeleton.py` |
+| Reactor core too stiff to screw in, or rattles | `REACTOR_FIT` (room round the thread) and `REACTOR_BITE` (how oversize the top 1.5 mm is) in `skeleton.py` |
 | Drill pulls out or won't spin | `SPIN_BUMP_H` in `skeleton.py` |
 | Drill falls off its adapter | `ADAPT_RIB` in `connectors.py` |
 | Face falls out | `SNAP` in `sets/hero_head.py` |

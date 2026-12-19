@@ -3,6 +3,7 @@
 Tolerances are overlap volumes in mm3. A failure names the pose: look there first.
 """
 import pytest
+from manifold3d import Manifold
 
 from armature import catalog, connectors, joint, rings, sets
 from armature import skeleton as K
@@ -183,16 +184,22 @@ def test_spinner_turns_freely_and_holds():
     assert overlap(forearm, shaft.translate((0, -1, 0))) > .1, "falls out"
 
 
-def test_reactor_turns_home_and_holds():
+def test_reactor_screws_home_and_holds():
     chest = bone("chest")
-    out = tuple(.6 * (a - b) for a, b in zip(K._on_slope(0, 0, 1), K._on_slope(0, 0, 0)))
-    held = lambda turn: overlap(K.reactor(True, turn).translate(out), chest)
-    assert overlap(K.reactor(True, 90), chest) < .01 and held(90) < .01, "it doesn't drop in"
-    assert max(overlap(K.reactor(True, a), chest) for a in range(15, 91, 15)) < .01, "it catches while turning"
-    assert overlap(K.reactor(True), chest) < .3, "it jams before it is home"
-    assert held(0) > 1, "nothing holds it in"
-    assert overlap(K.reactor(True, -15), chest) > 1, "nothing stops it turning too far"
+    lead = K.THREAD_STARTS * K.THREAD_PITCH
+    high = (K._core_top() - K.BED - K.REACTOR_FLOOR) * S
+    assert high > 6, "the core is meant to be tall"
+    assert max(overlap(K.reactor(True, a), chest) for a in range(180, 721, 60)) < .01, "it catches before the last half turn"
+    assert overlap(K.reactor(True), chest) < 5, "the snug band at the top presses too hard"
+    assert overlap(K.reactor(True), chest) > 1, "it isn't snug when home"
+    assert overlap(K.reactor(True).translate((0, 0, .5 * lead / K.THREAD_STARTS)), chest) > 1, "it pulls straight out"
+    assert overlap(K.reactor(True).translate((0, 0, -.5)), chest) > 1, "nothing stops it going too far"
     assert (K.reactor(True) - K.chest_space()).volume() < .01, "it stands proud of the chest, where armor goes"
+    solid = chest + K.reactor_seat()
+    r = K.REACTOR_R + K.THREAD + K.REACTOR_FIT + real(.6)
+    low = K.BED + K.GROOVE_D + .1        # above the back's panel lines
+    inside = Manifold.cylinder(K._core_top() - 3 - low, r, r, 48).translate((*K.REACTOR_AT, low))
+    assert (inside - solid).volume() < .05, "the wall round the core is under 0.6, or it breaks into the waist socket or a port"
 
 
 def elbow_moves(fig, forearm, back):

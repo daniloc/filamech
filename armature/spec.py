@@ -9,7 +9,7 @@ import tomllib
 from . import connectors, joint, plugs, reach, rings, shells
 from . import skeleton as K
 from .build import ROOT
-from .scale import S
+from .scale import S, real
 
 JSON, SYSTEM = ROOT / "docs" / "spec.json", ROOT / "docs" / "SYSTEM.md"
 MARK = ("<!-- spec:connectors: written by `armature spec`, don't edit -->", "<!-- /spec:connectors -->")
@@ -53,7 +53,8 @@ def spec():
             "chest": {"count": 1, "stl": "skeleton/chest.stl", "origin": "the waist joint, on the body's centre line",
                       "balls": {"neck": at(0, K.NECK_Y, 0), "shoulder_left": at(shoulder_x, K.SHOULDER_Y, 0), "shoulder_right": at(-shoulder_x, K.SHOULDER_Y, 0)},
                       "waist_socket": {"mouth": at(0, 0, K.BORE_Z), "axis": "+y"}, "ports": ports(K.CHEST_PORTS),
-                      "reactor_seat": {"centre": at(*K._on_slope(0, 0)), "diameter": mm(2 * K.REACTOR_R), "depth": mm(K.REACTOR_D), "cut": "square to the sloping front"}},
+                      "reactor_seat": {"centre": at(*K._on_slope(0, 0)), "axis": "square to the bed", "depth_at_centre": mm(K._core_top() - K.BED - K.REACTOR_FLOOR), "floor": mm(K.REACTOR_FLOOR),
+                                       "window_d": mm(2 * K.REACTOR_R - 2 * real(.5))}},
             "pelvis": {"count": 1, "stl": "skeleton/pelvis.stl", "origin": "midway between the hip balls",
                        "balls": {"hip_left": at(K.HIP_X, 0, 0), "hip_right": at(-K.HIP_X, 0, 0)},
                        "waist_post": {"base": at(0, K.WAIST_Y, K.POST_Z), "axis": "+y"}, "ports": ports(K.PELVIS_PORTS)},
@@ -75,7 +76,8 @@ def spec():
         "twist_lock": {"post_d": mm(K.SHAFT_D), "post_length": mm(K.LOCK_LEN), "lug_reach_from_axis": mm(K.LOCK_R), "lug_width": mm(2 * K.LOCK_HALF),
                        "lugs_behind_back_face": at(K.LOCK_Y0, K.LOCK_Y1), "turn_deg": 90, "how": "lugs enter along z through notches in the bone's faces, then turn to lie along x"},
         "waist": {"post_d": mm(K.POST_D), "post_length": mm(K.POST_LEN), "click_deg": 360 / K.WAIST_CLICKS, "turns_each_way_deg": K.WAIST_MAX},
-        "reactor": {"disc_d": mm(2 * (K.REACTOR_R - K.REACTOR_FIT)), "ear_proud": mm(K.EAR), "ear_thick": mm(K.EAR_T), "turn_deg": 90, "stl": "extras/reactor.stl"},
+        "reactor": {"root_d": mm(2 * K.REACTOR_R), "crest_d": mm(2 * (K.REACTOR_R + K.THREAD)), "starts": K.THREAD_STARTS, "pitch": mm(K.THREAD_PITCH), "lead": mm(K.THREAD_STARTS * K.THREAD_PITCH),
+                    "hand": "right: clockwise goes in", "clearance": mm(K.REACTOR_FIT), "stl": "extras/reactor.stl"},
         "ring_arm": {"frame": "the elbow ball at the origin, the arm running toward -y",
                      "elbow_ring": {"from_y": mm(rings.TOP_OF_STACK), "must_reach_y": mm(rings.SKIRT), "floor_y": mm(rings.STOP)},
                      "rings_end_y": mm(rings.STACK_END), "muzzle_starts_y": mm(rings.WRIST),
@@ -110,8 +112,9 @@ def table(s):
         ("Armor port", "Shells to bones",
          f"{p['hole_d']:g} hole, {p['peg_d']:g} peg split by a {p['peg_slot']:g} slot, a {p['peg_rib']:g} rib on each prong. Positions for every bone are in `docs/spec.json`"),
         ("Waist post", "Pelvis to chest, twist-lock", f"{s['waist']['post_d']:g} post, {s['waist']['post_length']:g} long, {s['waist']['click_deg']:g} degree clicks"),
-        ("Reactor seat", "An optional disc to the chest",
-         f"{seat['diameter']:g} across, {seat['depth']:g} deep, cut square to the sloping front. Two ears {r['ear_proud']:g} proud; slot upright to drop in, a quarter turn clockwise to lock"),
+        ("Reactor seat", "An optional core to the chest",
+         f"A threaded hole square to the bed, {seat['depth_at_centre']:g} deep at its centre, over a {seat['floor']:g} floor with a {seat['window_d']:g} window. "
+         f"The core is {r['root_d']:g} at the root and {r['crest_d']:g} over a {r['starts']}-start thread, {r['pitch']:g} crest to crest; clockwise goes in, until it stops"),
     ]
     return "\n".join(["| Connector | What it joins | Key sizes |", "|---|---|---|"] + [f"| {a} | {b} | {c} |" for a, b, c in rows])
 

@@ -56,10 +56,10 @@ GROOVE_W, GROOVE_D = real(.5), real(.3)
 RING_GAP = real(.6)                   # between a port and the ring round it
 CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
 FACET_A, FACET_B, FACET_D = real(1.4), real(2.0), real(.5)     # the field of facets on the chest's front: half width, half height and depth of each
-REACTOR_AT, REACTOR_R, REACTOR_D, TABLE_R = (0, 20.3), real(2.7), real(1.5), real(2.7) + 1.4      # a round seat in the table, for an optional reactor
-REACTOR_FIT = real(.1)
-EAR, EAR_T, EAR_HALF = real(.5), real(.6), 15      # the reactor's two ears: how far they stand out, how thick, and their half angle
-EAR_LOOSE, EAR_TIGHT, EAR_STEPS = real(.25), real(.05), 6      # room over the ears going in; how far they bite once turned home
+REACTOR_AT, REACTOR_R, TABLE_R = (0, 20.8), real(2.0), real(2.7) + 1.4      # an optional reactor core, screwed in square to the bed; REACTOR_R is its root
+THREAD, THREAD_STARTS, THREAD_PITCH = real(.5), 3, real(2.0)      # a thread down the whole core: how far it stands out, how many, and crest to crest
+REACTOR_FIT, REACTOR_BITE, BITE_LEN = real(.15), real(.05), real(1.5)     # room round the thread; the top of the core is this much oversize instead, so the last quarter turn bites
+REACTOR_FLOOR, REACTOR_SUNK = real(.8), real(.1)     # what is left of the chest's back under the core, with a window in it; how far the core's face sits in
 
 
 def skin(m, axis, depth):
@@ -130,27 +130,43 @@ def _sector(r0, r1, mid, half, z0, z1):
     return Manifold.extrude(ring ^ fan, z1 - z0).translate((0, 0, z0))
 
 
+def _thread(grow, z0, z1):
+    """A threaded rod up the z axis, grown by `grow` all round. The thread's phase is fixed in z, so rod and hole mesh."""
+    n, lead = 96, THREAD_STARTS * THREAD_PITCH
+    wave = lambda t: abs((THREAD_STARTS * t / (2 * np.pi)) % 1 * 2 - 1)        # 1 at each crest, 0 between
+    pts = [((REACTOR_R + THREAD * wave(t) + grow) * np.cos(t), (REACTOR_R + THREAD * wave(t) + grow) * np.sin(t)) for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+    turn = 360 * (z1 - z0) / lead
+    rod = Manifold.extrude(CrossSection([pts]), z1 - z0, int((z1 - z0) / .2), turn)
+    return rod.rotate((0, 0, 360 * z0 / lead)).translate((0, 0, z0))
+
+
+def _core_top():
+    """Height of the chest's sloping front over the reactor's centre."""
+    return _on_slope(0, 0)[2]
+
+
 def reactor_seat():
-    """Cutter: a round seat cut square to the chest's front, with a quarter-turn lock. The reactor's two ears drop in
-    through two notches and turn clockwise under a lip, which closes down on them, so it ends tight. It only turns one way."""
-    r, out, half, floor = REACTOR_R, REACTOR_R + EAR + real(.15), EAR_HALF + 3, -REACTOR_D
-    cut = [Manifold.cylinder(REACTOR_D + 6, r, r, 64).translate((0, 0, floor))]
-    for k in (0, 180):
-        cut.append(_sector(r - .2, out, 45 + k, half, floor, 6))                                        # the way in
-        for i in range(EAR_STEPS + 1):
-            room = EAR_LOOSE - (EAR_LOOSE + EAR_TIGHT) * i / EAR_STEPS
-            cut.append(_sector(r - .2, out, 45 - 90 * i / EAR_STEPS + k, half, floor, floor + EAR_T + room))
-    return _slope_frame(union(cut))
+    """Cutter: a threaded hole square to the bed, from the chest's sloping front almost to its back, where a window lets light in."""
+    (x, y), floor = REACTOR_AT, BED + REACTOR_FLOOR
+    hole = _thread(REACTOR_FIT, floor, 30) + Manifold.cylinder(REACTOR_FLOOR + 2, REACTOR_R - real(.5), REACTOR_R - real(.5), 48).translate((0, 0, BED - 1))
+    return hole.translate((x, y, 0))
 
 
 def reactor(placed=False, turn=0.0):
-    """An optional disc for the chest, with a slot to turn it by: put it in with the slot upright, turn it level.
-    Prints flat, face up. placed=True puts it where it goes, turn degrees short of home, for the picture and the tests."""
-    r, h = REACTOR_R - REACTOR_FIT, REACTOR_D - real(.1)
-    disc = Manifold.cylinder(h, r, r, 64) + union(_sector(r - .3, REACTOR_R + EAR, -45 + k, EAR_HALF, 0, EAR_T) for k in (0, 180))
-    ring = Manifold.cylinder(1, .62 * r + GROOVE_W, .62 * r + GROOVE_W, 48) - Manifold.cylinder(1, .62 * r, .62 * r, 48)
-    disc -= ring.translate((0, 0, h - real(.4))) + box(-r - 1, r + 1, -real(.4), real(.4), h - real(.6), h + 1)
-    return _slope_frame(disc.translate((0, 0, -REACTOR_D)).rotate((0, 0, turn))) if placed else disc
+    """An optional core for the chest: a rod threaded from top to bottom, its face cut to the chest's slope, with a slot to turn it by.
+    Screw it in clockwise until it stops on the floor; the last of it is snug. Prints standing on its flat end.
+    placed=True puts it where it goes, turn degrees short of home, for the picture and the tests."""
+    (x, y), floor, top = REACTOR_AT, BED + REACTOR_FLOOR, _core_top() + 6
+    rod = _thread(REACTOR_FIT + REACTOR_BITE, floor, top) ^ box(-20, 20, -20, 20, top - 6 - BITE_LEN, top)
+    rod += _thread(0, floor, top) ^ box(-20, 20, -20, 20, floor, top - 6 - BITE_LEN)
+    rod = rod.translate((x, y, 0)) ^ _slope_frame(box(-30, 30, -30, 30, -60, -REACTOR_SUNK))
+    r = .55 * REACTOR_R
+    ring = Manifold.cylinder(2, r + GROOVE_W, r + GROOVE_W, 48) - Manifold.cylinder(2, r, r, 48)
+    rod -= _slope_frame(ring.translate((0, 0, -REACTOR_SUNK - real(.4))) + box(-20, 20, -real(.4), real(.4), -REACTOR_SUNK - real(.7), 2))
+    rod = rod.translate((-x, -y, 0))
+    if not placed:
+        return rod.translate((0, 0, -floor))
+    return rod.rotate((0, 0, turn)).translate((x, y, THREAD_STARTS * THREAD_PITCH * turn / 360))
 
 
 def _strokes(lines, width):

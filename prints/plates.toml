@@ -26,6 +26,11 @@ about = "One ball and cup on handles"
 filament = "pla"
 parts = ["coupons/joint_ball", "coupons/joint_cup"]
 
+[core_test]
+about = "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits"
+filament = "pla"
+parts = ["skeleton/chest", "extras/reactor"]
+
 [shell_test]
 about = "Both shells of one thigh: pegs, snap-off webs and the seam lip. They fit a thigh from figure_bones"
 filament = "pla"

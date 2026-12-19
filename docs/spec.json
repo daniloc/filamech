@@ -116,12 +116,13 @@
    "reactor_seat": {
     "centre": [
      0.0,
-     13.53,
-     5.03
+     13.87,
+     4.85
     ],
-    "diameter": 5.4,
-    "depth": 1.5,
-    "cut": "square to the sloping front"
+    "axis": "square to the bed",
+    "depth_at_centre": 7.59,
+    "floor": 0.8,
+    "window_d": 3.0
    }
   },
   "pelvis": {
@@ -345,10 +346,13 @@
   "turns_each_way_deg": 60
  },
  "reactor": {
-  "disc_d": 5.2,
-  "ear_proud": 0.5,
-  "ear_thick": 0.6,
-  "turn_deg": 90,
+  "root_d": 4.0,
+  "crest_d": 5.0,
+  "starts": 3,
+  "pitch": 2.0,
+  "lead": 6.0,
+  "hand": "right: clockwise goes in",
+  "clearance": 0.15,
   "stl": "extras/reactor.stl"
  },
  "ring_arm": {
@@ -477,6 +481,14 @@
    "parts": [
     "coupons/joint_ball",
     "coupons/joint_cup"
+   ]
+  },
+  "core_test": {
+   "about": "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits",
+   "filament": "pla",
+   "parts": [
+    "skeleton/chest",
+    "extras/reactor"
    ]
   },
   "shell_test": {
