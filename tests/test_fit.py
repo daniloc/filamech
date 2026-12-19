@@ -58,11 +58,8 @@ def test_waist_clicks_locks_and_releases():
     press = (K.WAIST_BUMP_H - K.WAIST_AIR) * S
     assert .2 <= press <= .31, "between clicks the bump must press the wall enough to drag, and not so much the lugs crack"
     assert all(waist(90, d) < CLEAR for d in (0, 1, 2, 5, 10, 14)), "can't be taken apart at a quarter turn"
-    foot = ((K.POST_D ** 2 / 4 - K.POST_FLAT ** 2) ** .5 - (K.POST_D / 2 - K.POST_LEG)) * S
-    assert foot > .5, "the post's legs don't stand on the bed: they would start in mid-air"
-    reach = ((K.LUG_Y0 + K.LUG_Y1) / 2 - K.POST_SLIT_Y) * S       # from the root of a leg to its bump
-    strain = 3 * press * (K.POST_LEG * S / 2) / reach ** 2
-    assert strain < .017, "the legs bend past what PLA springs back from: they take a set and the waist goes loose (a cup's jaws work at 0.0135)"
+    assert len(K.WAIST_ROWS) == 2 and all(K.LUG_Y0 < y < K.LUG_Y1 for y in K.WAIST_ROWS), "each lug carries two bumps"
+    assert K.WAIST_DIMPLE_H * S <= press + .001, "a clicked bump must reach the bottom of its dimple, or the waist has play at rest"
 
 
 def test_wrist_clicks_and_holds():

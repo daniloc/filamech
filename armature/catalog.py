@@ -5,8 +5,8 @@ from . import connectors, joint, rings, sets
 from .hands import HANDS
 from .parts import End, Part
 from .reach import elbow_sweep
-from .scale import S, real
-from .skeleton import BONES, PEG_D, reactor, thigh, wrist_shaft
+from .scale import S
+from .skeleton import BONES, PEG_D, reactor, wrist_shaft
 from .solids import rod
 
 
@@ -30,7 +30,6 @@ def printables():
     ball, cup = joint.coupons()
     out |= {
         "coupons/joint_ball": ball, "coupons/joint_cup": cup,
-        "coupons/thigh_keyhole": thigh(keyhole=real(1.3)),      # a trial: a 2.6 mm round at the end of the slot between the jaws
         "extras/reactor": reactor(),
         "connectors/ball": joint.ball_end(20), "connectors/cup": joint.cup_end(20),
         "connectors/wrist_shaft": wrist_shaft(), "connectors/wrist_adapter": connectors.wrist_adapter(),

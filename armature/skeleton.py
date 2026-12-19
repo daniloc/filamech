@@ -12,7 +12,7 @@ from manifold3d import CrossSection, JoinType, Manifold
 
 from .joint import BED, TOP, ball_end, cap_radius, cup_end
 from .scale import real
-from .solids import box, hull, mirrored, rect, rod, rounded, union
+from .solids import box, hull, mirrored, rod, rounded, union
 
 CHEST_ROUND = 2.6                     # radius along the edges of the chest
 PORT_D, PORT_FIT, PEG_D = 5.0, real(0.15), 4.8
@@ -25,15 +25,15 @@ SHOULDER_Y = 33.0
 HIP_X, WAIST_Y, NECK_Y = 15.0, 11.0, CHEST_Y1 + NECK_STEM
 
 # Waist: a post on the pelvis with two lugs, twist-locked into the chest. Turns only.
-POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.12), 3.3       # the flat is low enough that both legs stand on the bed
+POST_D, POST_LEN, POST_FIT, POST_FLAT = 10.0, 14.0, real(0.12), 4.3
 POST_Z = BED + POST_FLAT              # post axis in the pelvis; it lies on the bed on a flat
 BORE_Z = 3.4                          # the same axis in the chest
 LUG_R, LUG_HALF, LUG_Y0, LUG_Y1 = 6.6, 2.4, 8.5, 12.5
 WAIST_CLICKS, WAIST_MAX = 18, 60      # 20 degree clicks; it unlocks only at 90
 WAIST_BUMP_W, WAIST_BUMP_H = real(1.2), real(0.45)     # the bump on each lug, at real size like the ball joint's
-WAIST_DIMPLE_W, WAIST_DIMPLE_H = real(1.4), real(0.40)
+WAIST_DIMPLE_W, WAIST_DIMPLE_H = real(1.25), real(0.30)   # no wider or deeper than the bump reaches, so a clicked waist has no play
+WAIST_ROWS = (9.5, 11.5)              # where along the post each lug's bumps sit: two rows, for twice the click of one
 WAIST_AIR = real(0.15)                # lug to chamber wall; the bump presses the wall by its height less this
-POST_LEG, POST_SLIT_Y = real(1.4), 0.0     # the post is two legs this thick, split from this far up it. Thin like a cup's jaws, so they spring instead of taking a set
 
 # Wrist: a split shaft on the hand, in a recess in the forearm ringed with dimples.
 SHAFT_D, SHAFT_LEN, SHAFT_FIT, SHAFT_FLAT = 6.5, 15.0, real(0.15), 2.9
@@ -204,9 +204,9 @@ def up(m, y=0.0, x=0.0):
     return m.rotate((0, 0, 90)).translate((x, y, 0))
 
 
-def bone(length, ports, roll=0.0, front=False, keyhole=0.0):
+def bone(length, ports, roll=0.0, front=False):
     """front=True turns the ports a quarter turn: a limb on a sideways ball hangs with its open face outward."""
-    b = up(cup_end(17, keyhole=keyhole)) + up(ball_end(length - 11, roll=roll), -length)   # stems overlap, so no seam
+    b = up(cup_end(17)) + up(ball_end(length - 11, roll=roll), -length)   # stems overlap, so no seam
     b -= union(port(0, y).rotate((0, 90, 0)).translate((0, 0, (BED + TOP) / 2)) if front else port(0, y) for y in ports)
     return channels(hardpoints(b, [(0, y) for y in ports], front), length, front)
 
@@ -256,15 +256,13 @@ def ring(count, r, y, sphere_r):
 
 
 def waist_post():
-    """Post up the y axis from y = 0: two thin legs with a lug on each, which spring in as they click round."""
+    """Post up the y axis from y = 0. The slit lets the two lugs spring in as they click round."""
     r = POST_D / 2
     p = rod(r, (0, -4, 0), "y", POST_LEN + 4, 64) + Manifold.cylinder(1, r + 1, r, 64).rotate((-90, 0, 0))
     p += rod(LUG_R, (0, LUG_Y0, 0), "y", LUG_Y1 - LUG_Y0, 64) ^ box(-9, 9, 0, 30, -LUG_HALF, LUG_HALF)
     rb = cap_radius(WAIST_BUMP_W, WAIST_BUMP_H)
-    p += union(Manifold.sphere(rb, 20).translate((s * (LUG_R + WAIST_BUMP_H - rb), (LUG_Y0 + LUG_Y1) / 2, 0)) for s in (1, -1))
-    h = POST_D / 2 - POST_LEG
-    gap = CrossSection([rect(.6 - h, h - .6, POST_SLIT_Y + .6, 30)]).offset(.6, JoinType.Round, 2, 24)       # square-ended, so the legs are as long as they can be
-    p -= Manifold.extrude(gap, 18).translate((0, 0, -9))
+    p += union(Manifold.sphere(rb, 20).translate((s * (LUG_R + WAIST_BUMP_H - rb), y, 0)) for s in (1, -1) for y in WAIST_ROWS)
+    p -= box(-.7, .7, 1, 30, -9, 9)
     return p ^ box(-9, 9, -4, 30, -POST_FLAT, 9)
 
 
@@ -275,7 +273,7 @@ def waist_socket():
     s += rod(LUG_R + WAIST_BUMP_H + real(.15), (0, -1, 0), "y", LUG_Y1 + 1.2, 64) ^ box(-LUG_HALF - .3, LUG_HALF + .3, -2, 30, -9, 9)
     s += rod(rc, (0, LUG_Y0 - .2, 0), "y", LUG_Y1 - LUG_Y0 + .4, 64)
     rd = cap_radius(WAIST_DIMPLE_W, WAIST_DIMPLE_H)
-    s += ring(WAIST_CLICKS, rc + WAIST_DIMPLE_H - rd, (LUG_Y0 + LUG_Y1) / 2, rd)
+    s += union(ring(WAIST_CLICKS, rc + WAIST_DIMPLE_H - rd, y, rd) for y in WAIST_ROWS)
     return s.translate((0, 0, BORE_Z))
 
 
@@ -346,8 +344,8 @@ def upper_arm():
     return bone(UPPER_ARM, [y for _, y in ARM_PORTS], roll=90)
 
 
-def thigh(keyhole=0.0):
-    return bone(LEG, [y for _, y in LEG_PORTS], roll=90, front=True, keyhole=keyhole)
+def thigh():
+    return bone(LEG, [y for _, y in LEG_PORTS], roll=90, front=True)
 
 
 def shin():

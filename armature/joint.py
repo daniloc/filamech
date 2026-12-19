@@ -15,6 +15,7 @@ SQUEEZE = real(0.30)  # cup is this much smaller than the ball, per side. More =
 MOUTH = 58            # the cup wraps the ball to this angle from the neck. Less = harder to pop out, less tilt.
 JAW, TAPER = real(1.47), 0.5 # shell wall at the sides; the outside sits this far back, so the tips are thinner
 SLOT_W, SLOT_BACK = 2.5, 11.0   # slot that lets the jaws spread. Longer = easier to snap on.
+KEYHOLE = real(1.3)             # radius of the round the slot ends in: wider than the slot, so the bend spreads. Printed, and it stopped the jaws cracking
 NECK, NECK_ROUND = 5.0, 1.0
 CHANNEL, FLARE = 3.2, 0.25      # half width of the opening the neck folds into, and how fast it widens
 BED, TOP = -5.3, 4.8            # underside and top face of every joint and bone
@@ -68,9 +69,9 @@ def neck_sweep(back=True):
     return s + cone + under
 
 
-def cup_end(stem, width=BONE_W, texture=TEXTURE, floor=None, slim=1.0, back=True, keyhole=0.0):
+def cup_end(stem, width=BONE_W, texture=TEXTURE, floor=None, slim=1.0, back=True, keyhole=KEYHOLE):
     """Cup opening toward +x with a stem running back to x = -stem.
-    keyhole: radius of a larger round at the slot's end, to spread the bend there. A trial: no bone uses it yet.
+    keyhole: radius of the round at the slot's end.
     floor: carry the jaws straight down to this z, for a part that is wider than the joint on the bed side;
     slim: how far that lower part is set in from the jaws; back=False hides the ball from the bed side."""
     # outside: round in every direction, flowing into the stem, flat only on the bed and the top
