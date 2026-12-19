@@ -351,7 +351,7 @@ const band = (len, w0, w1 = w0, more = {}) => ({len, w0, w1, boxy: 0, sides: 0, 
 const flow = {join: "flow"}, box = {boxy: 1}, gem = {sides: 8, stagger: true}, spin = {sides: 6, twist: 26};
 
 export const PRESETS = {
-  sleek: {label: "Sleek", bore: 6.6, depth: 10.5, bands: [band(7, 9.4, 10.8, flow), band(11, 10.8, 12.4, flow), band(16, 12.4, 12.8, flow), band(14, 12.8, 12.3, flow), band(13, 12.3, 11.2, flow)]},
+  sleek: {label: "Envelope", bore: 6.6, depth: 10.5, bands: [band(7, 9.4, 10.8, flow), band(11, 10.8, 12.4, flow), band(16, 12.4, 12.8, flow), band(14, 12.8, 12.3, flow), band(13, 12.3, 11.2, flow)]},
   hero: {label: "Hero", bore: 8, depth: 9.1, bands: [band(2, 12.6, 14.2), band(6, 14.2), band(3, 14.2, 11.4), band(2.8, 11.4), band(2.2, 11.4, 13.6), band(10, 13.6), band(15, 13.6, 13), band(2, 13, 11.4), band(1.6, 11.4), band(1.4, 11.4, 12.2), band(15, 12.2, 11)]},
   // the ring arm in armature/rings.py: muzzle block and its neck, front block, stripe, elbow block
   brick: {label: "Brick", bore: 6.4, depth: 7.5, bands: [band(17, 12.4, 12.4, {...box, join: "step"}), band(3, 10.6, 10.6, {...box, join: "step"}), band(10.5, 13, 13, {...box, join: "step"}), band(3, 11.2, 11.2, {boxy: .8, join: "step"}), band(29, 12.4, 12.4, {boxy: .9})]},

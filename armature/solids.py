@@ -113,7 +113,7 @@ def read_stl(path):
     return Manifold(Mesh(points.astype(np.float32), index.reshape(-1, 3).astype(np.uint32)))
 
 
-def write_stl(man, path, drop=True):
+def stl_bytes(man, drop=True):
     """drop: lower it onto the bed, z = 0."""
     m = man.to_mesh()
     tri = m.vert_properties[:, :3][m.tri_verts]
@@ -123,5 +123,9 @@ def write_stl(man, path, drop=True):
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     rec["n"] = n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
     rec["v"] = tri
+    return b"ball_joint".ljust(80, b" ") + np.uint32(len(tri)).tobytes() + rec.tobytes()
+
+
+def write_stl(man, path, drop=True):
     with open(path, "wb") as fh:
-        fh.write(b"ball_joint".ljust(80, b" ") + np.uint32(len(tri)).tobytes() + rec.tobytes())
+        fh.write(stl_bytes(man, drop))

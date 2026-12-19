@@ -18,7 +18,7 @@ The code draws everything 1.5 times larger and scales it by `S` in `armature/sca
 | Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 5.44 x 3.97 x 7 deep |
 | Armor port | Shells to bones | 3.48 hole, 3.2 peg split by a 0.6 slot, a 0.3 rib on each prong. Positions for every bone are in `docs/spec.json` |
 | Waist post | Pelvis to chest, twist-lock | 6.67 post, 9.33 long, 20 degree clicks |
-| Reactor seat | An optional core to the chest | A threaded hole square to the bed, 7.79 deep at its centre, over a 0.8 floor with a 4.3 window. The core is 5.3 at the root and 6.3 over a 3-start thread, 2 crest to crest; clockwise goes in, until it stops |
+| Reactor seat | An optional core to the chest | A threaded hole square to the bed, 5.91 deep at its centre, over a 0.8 floor with a 4.3 window. The core is 5.3 at the root and 6.3 over a 3-start thread, 2 crest to crest; clockwise goes in, until it stops |
 <!-- /spec:connectors -->
 
 Every number the system depends on, with where each ball, socket and port sits on each bone, is in `docs/spec.json`. That file and the table above are written from the code by `armature spec`.
@@ -103,6 +103,6 @@ There is no foot bone: the armor is the foot. A foot is any print with a cup on 
 
 ## Two armor sets
 
-`out/stl/sleek/` is the Sleek set: smooth and one color. Its one optional extra is a color visor: print `head_for_visor.stl` and press in `visor.stl`, or print `head.stl` for a single piece. `out/stl/hero/` is the Hero set: faceted, with press-in trim for a second color. Both fit the same skeleton and follow the rules here, so pieces can be mixed. In `armature/sets/sleek.py` each shell's outside is a short table of control sections; edit the numbers to reshape it, and the insides are cut for you.
+`out/stl/sleek/` is the Envelope set. The files retain the original Sleek names. Its smooth shells have no fins or surface decoration. Its one optional extra is a color visor: print `head_for_visor.stl` and press in `visor.stl`, or print `head.stl` for a single piece. `out/stl/hero/` is the Hero set: faceted, with press-in trim for a second color. Both fit the same skeleton and follow the rules here, so pieces can be mixed. In `armature/sets/sleek.py` each shell's outside is a short table of control sections; edit the numbers to reshape it, and the insides are cut for you. The [Armory](ENVELOPE.md) exposes three adjustable sections on each of the nine Envelope parts. The editor limits their movement around sockets, mating seams and print surfaces.
 
 See `docs/STATUS.md` for which of these have been printed.

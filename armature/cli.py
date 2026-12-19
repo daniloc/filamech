@@ -13,7 +13,7 @@ def main():
     sub.add_parser("list", help="names of everything printable")
     s = sub.add_parser("slice", help="make 3MF plates for an A1 with Bambu Studio")
     s.add_argument("plates", nargs="*", help="plates from prints/plates.toml; all of them if none are named")
-    v = sub.add_parser("view", help="serve the viewer and the cannon forge on this computer")
+    v = sub.add_parser("view", help="serve the viewer, armor designer and cannon forge on this computer")
     v.add_argument("--port", type=int, default=8791)
     sub.add_parser("spec", help="rewrite docs/spec.json and the connector table in docs/SYSTEM.md from the code")
     c = sub.add_parser("check", help="does an STL of your own fit? It is armor for one site, modelled around that bone's STL at printed size")
@@ -45,12 +45,17 @@ def main():
             minutes, grams = slicing.cut(name, every[name])
             print(f"{name:14} {minutes // 60}h {minutes % 60:02}m  {grams:5.1f} g  {every[name]['about']}", flush=True)
     elif a.do == "view":
-        class Quiet(http.server.SimpleHTTPRequestHandler):
-            def log_message(self, *_): pass
-        handler = functools.partial(Quiet, directory=build.ROOT)
-        print(f"Viewer  http://127.0.0.1:{a.port}/viewer/\nForge   http://127.0.0.1:{a.port}/forge/\nCtrl-C to stop", flush=True)
+        from .armory import Handler
+
+        class ArmoryServer(http.server.ThreadingHTTPServer):
+            # A saved design can request all 14 slot previews at once.
+            request_queue_size = 32
+
+        handler = functools.partial(Handler, directory=build.ROOT)
+        print(f"Armory  http://127.0.0.1:{a.port}/armory/\nViewer  http://127.0.0.1:{a.port}/viewer/\nForge   http://127.0.0.1:{a.port}/forge/\nCtrl-C to stop", flush=True)
         try:
-            http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler).serve_forever()
+            with ArmoryServer(("127.0.0.1", a.port), handler) as server:
+                server.serve_forever()
         except KeyboardInterrupt:
             pass
 

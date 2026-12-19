@@ -115,7 +115,7 @@ def test_brick_comes_apart_like_the_one_that_was_printed(cannons):
 
 
 def test_presets_match_the_cannons_they_came_from(cannons):
-    """Same barrel, without the fins and grooves the forge can't make yet. The insides differ now (a bone, not an elbow cup), so both are filled first."""
+    """Same barrel, without the grooves the forge can't make yet. The insides differ now (a bone, not an elbow cup), so both are filled first."""
     core = rod(SHROUD_R, (0, rings.WRIST, 0), "y", rings.TOP_OF_STACK - rings.WRIST, 64)
     for name, end in (("sleek", sets.load("sleek").end("fore")), ("hero", sets.load("hero").end("fore"))):
         made, was = whole(cannons[name][0]) + core, end.solid() + core

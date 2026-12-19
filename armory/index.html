@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Armory • Mech Armature</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="../viewer/parts.js"></script>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M2 4h36l-5 9H7zM3 16h14v18L6 26zm34 0H23v18l11-8z"/></svg>
+  <h1>Armory</h1><span class="brand micro">Mech Armature</span>
+  <div class="spacer"></div>
+  <button id="undo" title="Undo" aria-label="Undo">↶</button><button id="redo" title="Redo" aria-label="Redo">↷</button>
+  <label class="button" title="Open design.json">Open<input type="file" id="open" accept=".json"></label>
+  <button id="share">Copy link</button>
+  <button class="primary" id="kit">↓ &nbsp;Save kit</button>
+</header>
+<main id="stage">
+  <div id="canvas"></div>
+  <div id="readout" class="micro"><b id="title"></b><span id="count"></span></div>
+  <div id="status" role="status">Assembling armor…</div>
+  <div id="handles" hidden></div>
+  <div id="editbar" hidden>
+    <div class="segment"><button id="width">Width</button><button id="depth">Depth</button><button id="angled">3/4</button></div>
+    <button class="primary" id="done">Done</button>
+  </div>
+  <div id="viewbar"><div class="segment" id="views"></div><button id="focus">Focus</button><button id="explode">Explode</button></div>
+  <div class="hint">Pick a part to edit &nbsp; / &nbsp; Drag to orbit &nbsp; / &nbsp; Scroll to zoom</div>
+</main>
+<nav>
+  <section>
+    <div class="micro">Start with a kit</div>
+    <div id="presets"></div>
+    <button id="shuffle" class="full">⤨ &nbsp; Shuffle parts</button>
+  </section>
+  <section class="slots">
+    <div class="micro">Assembly</div>
+    <div id="slots"></div>
+  </section>
+  <footer><a href="../viewer/">Pose viewer ↗</a> <a href="../forge/">Cannon forge ↗</a></footer>
+</nav>
+<aside>
+  <section>
+    <div id="zone" class="micro"></div>
+    <h2 id="part"></h2>
+    <div id="sides" class="segment"></div>
+    <div id="styles"></div>
+    <div id="profile" hidden>
+      <button id="shape" class="full">Edit outline</button>
+      <button id="resetShape" class="full">Reset outline</button>
+    </div>
+    <label class="check" id="gemControl" hidden><input type="checkbox" id="gem">Gem facets</label>
+    <div id="corners" hidden>
+      <label id="roundLabel" class="micro" for="roundness">Roundness</label>
+      <output id="roundValue" for="roundness"></output>
+      <input type="range" id="roundness" min="0" max="100">
+      <div id="legend"><span>Square</span><span>Round</span></div>
+      <p id="mixed" hidden>Move the slider to give all sections the same corners.</p>
+      <div id="sections"></div>
+      <p id="limit" role="status"></p>
+      <p id="sectionHelp"></p>
+    </div>
+    <div id="sculpt">
+      <div id="sliders"></div>
+      <label id="markbox">Squad number <input id="mark" inputmode="numeric" maxlength="2" placeholder="—" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="window">Open reactor window</label>
+    </div>
+    <p id="description"></p>
+    <div id="paints"></div>
+    <button id="piece" class="full"></button>
+  </section>
+  <section>
+    <div class="micro">Filaments</div>
+    <div id="palette"></div>
+    <p>Change a spool to recolor every part using it. The kit ZIP groups STLs by filament.</p>
+  </section>
+  <footer>Modelled · Test one print first<br>PLA / 0.20 mm / Slicer supports off</footer>
+</aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

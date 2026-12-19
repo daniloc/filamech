@@ -1,7 +1,7 @@
 """Does a part someone else made fit the system? `armature check your.stl --as thigh`.
 
 The STL is a piece of armor for one site, at printed size, modelled around that bone's own STL from out/stl/skeleton/
-(paired parts for the left side). It takes the place of the Sleek set's armor there, and the project's own fit tests run
+(paired parts for the left side). It takes the place of the Envelope set's armor there, and the project's own fit tests run
 on the result: it has to seat on its bone, leave the joints their travel, clear the armor next to it and print without supports.
 """
 import dataclasses
@@ -29,7 +29,7 @@ def placed(path, site):
 
 
 def custom_set():
-    """The Sleek set with the part under test in place of its own armor at one site; None when nothing is being checked."""
+    """The Envelope set with the part under test in place of its own armor at one site; None when nothing is being checked."""
     if ENV not in os.environ:
         return None
     from . import sets
