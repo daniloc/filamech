@@ -8,6 +8,7 @@ const production = process.argv.includes('--production')
 const read = (name) => readFileSync('dist/kits/' + name)
 const catalog = JSON.parse(read('catalog.json'))
 const report = JSON.parse(read('slice-report.json'))
+const times = JSON.parse(readFileSync('src/print-times.json'))
 const pending = []
 assert.equal(catalog.version, 1)
 assert.equal(new Set(catalog.frame).size, 13)
@@ -43,6 +44,7 @@ for (const r of catalog.robots) {
     const bytes = read(r.id + '/robot.' + ext)
     const digest = createHash('sha256').update(bytes).digest('hex')
     assert.equal(r.files[ext], digest, 'Artifact changed')
+    assert.equal(times[digest], report[digest]?.seconds, 'Refresh print times with npm run slice')
     const warning = report[digest]?.warning ?? ''
     assert.doesNotMatch(warning, /floating/i, r.name + ' ' + ext + ' · ' + warning)
     if (warning) console.warn(r.name, ext, warning)

@@ -1,6 +1,6 @@
 const shapes: Record<string, string> = {
   snap: 'M3 8h6l2 2H8v4h3l-2 2H3zM21 8h-4v2h-4v4h4v2h4M12 2v3M6 3l2 2M18 3l-2 2M12 22v-3M6 21l2-2M18 21l-2-2',
-  plate: 'M2 15l10-5 10 5-10 5zM2 15v2l10 5 10-5v-2M12 2v5m-3-3 3 3 3-3',
+  clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM12 6v6l4 2',
   pointer: 'M4 3l16 9-7 1 4 7-3 1-4-7-4 5z',
   cube: 'M12 2 2.8 7v10L12 22l9.2-5V7L12 2Zm0 20V12m-9.2-5L12 12l9.2-5',
   expand: 'M21 9V3h-6m6 0-7 7M3 15v6h6m-6 0 7-7',

@@ -1,3 +1,4 @@
+import printTimes from './print-times.json'
 import { breakwater } from './assembly'
 import { models, modelLink, sharedCode, fromCode, type SavedModel } from './models'
 import { modelDialog } from './library'
@@ -41,6 +42,7 @@ import { manual } from './manual'
 import { analytics } from './analytics'
 
 const el = (id: string) => document.getElementById(id)!
+const secondsByFile: Record<string, number> = printTimes
 const input = (id: string) => el(id) as HTMLInputElement
 const select = (id: string) => el(id) as HTMLSelectElement
 const btn = (id: string) => el(id) as HTMLButtonElement
@@ -240,6 +242,18 @@ async function start() {
     el('figure-ref').textContent = 'FM–' + no + '   /   REV. ' + String(robot.revision).padStart(2, '0')
     el('number').textContent = robot.id === 'breakwater' ? 'Advanced kit' : '3D print kit'
     el('piece-count').textContent = robot.pieces + ' pieces'
+    const seconds = secondsByFile[robot.files[format()]]
+    const estimate = el('print-time')
+    estimate.hidden = !seconds
+    if (seconds) {
+      const minutes = Math.round(seconds / 60)
+      const hours = Math.floor(minutes / 60)
+      const time = estimate.querySelector('time')!
+      time.dateTime = 'PT' + minutes + 'M'
+      time.textContent = '≈ ' + hours + 'h ' + (minutes % 60) + 'm'
+      estimate.title = 'Estimated single-color print time on a Bambu Lab A1 with PLA and a 0.4 mm nozzle'
+      time.setAttribute('aria-label', estimate.title + ', ' + hours + ' hours ' + (minutes % 60) + ' minutes')
+    }
     el('diver').hidden = robot.id === 'breakwater'
     document.body.dataset.kit = robot.id
     el('summary').textContent =
@@ -553,9 +567,7 @@ async function start() {
     el('guide-title').textContent = auto ? 'Build your robot' : 'Build guide'
     el('guide-status').textContent = auto
       ? 'Your download should start automatically.'
-      : 'One plate, ' +
-        robot.pieces +
-        ' pieces. Print in one color or choose By color in Customize to match the preview.'
+      : robot.pieces + ' pieces. For the pictured finish, download the color plates below.'
     for (const [id, ext] of [
       ['again', file],
       ['other', other],
@@ -584,7 +596,7 @@ async function start() {
           'Bambu Studio flagged a possible floating region. Check the hip panels and breakaway webs in the sliced preview before printing.'
         const mins = Math.round(data[key].seconds / 60)
         el('estimate').textContent =
-          'A1 estimate · ' +
+          'A1 estimate · Single color · ' +
           Math.floor(mins / 60) +
           ' h ' +
           (mins % 60) +

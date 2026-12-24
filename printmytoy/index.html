@@ -6,7 +6,7 @@
     <title>Filamech Armor System · printmytoy.app</title>
     <meta
       name="description"
-      content="Pose a robot, design its armor and print the whole kit on one plate. Free Bambu 3MF and STL downloads."
+      content="Pose a robot, design its armor and see estimated print times for each kit. Free Bambu 3MF and STL downloads."
     />
     <meta name="theme-color" content="#f5f2e9" />
     <link rel="icon" href="/bot.svg" />
@@ -84,7 +84,8 @@
             </div>
             <p class="sub">
               <span><i data-icon="cube"></i><span id="piece-count"></span></span
-              ><span><i data-icon="plate"></i>One plate</span><span><i data-icon="snap"></i>No glue</span>
+              ><span id="print-time" hidden><i data-icon="clock"></i><time></time></span
+              ><span><i data-icon="snap"></i>No glue</span>
             </p>
           </div>
           <div id="home-controls">

@@ -122,6 +122,9 @@ def main():
                        cwd=root, env={**os.environ,'PMT_SAMPLE':str(sample)}, check=True)
         print('Mixed editor export', check(sample, '3mf', catalog['frame']), flush=True)
     (kits/'slice-report.json').write_text(json.dumps(report,indent=2))
+    # Ship display times on fresh checkouts without treating them as release proof.
+    times = {digest: row['seconds'] for digest, row in report.items()}
+    (root/'src/print-times.json').write_text(json.dumps(times,indent=2)+'\n')
 
 
 if __name__=='__main__':
