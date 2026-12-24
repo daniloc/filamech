@@ -6,7 +6,7 @@ a test fails if they are stale, so they can't drift from the geometry.
 import json
 import tomllib
 
-from . import connectors, joint, plugs, reach, rings, shells
+from . import connectors, contact, joint, plugs, reach, rings, shells
 from . import skeleton as K
 from .build import ROOT
 from .scale import S, real
@@ -35,6 +35,8 @@ def spec():
         "scale": {"S": round(S, 4), "note": "The code draws in design units and scales every print by S. Here everything is already scaled. In code, a printed size is written real(mm)."},
         "print": {"nozzle": 0.4, "layer": 0.2, "material": "PLA; PETG also works", "supports": "none from the slicer: they are built into the parts",
                   "bones": {"walls": 6, "infill": "15% gyroid"}, "armor": {"walls": 2, "infill": "10% gyroid"},
+                  "bed_contact": {"common_section_depths_mm": contact.BASE, "min_peak_fraction": contact.FRACTION,
+                                  "min_mm2_per_mm_height": contact.AREA_PER_MM, "linear_ramp_to_mm": contact.FULL_HEIGHT},
                   "detail": {"raised_min_width": 0.8, "groove_min_width": 0.5, "relief_min": 0.4, "max_overhang_deg": 45,
                              "on_bones": "cut detail in, never raise it; keep off ball necks, cup jaws, ball surfaces and the forearm's wrist end"}},
         "frames": {
@@ -66,9 +68,14 @@ def spec():
             "shin": {"count": 2, "stl": "skeleton/shin.stl", **limb(K.LEG), "ports": ports(K.LEG_PORTS)},
         },
         "armor_port": {"hole_d": round(mm(K.PORT_D) + mm(K.PORT_FIT), 2), "peg_d": mm(2 * plugs.PLUG_R), "peg_flat_below_axis": mm(plugs.FLAT),
-                       "peg_slot": mm(plugs.SLOT), "peg_rib": mm(plugs.RIB), "gap_between_two_pegs_in_one_port": mm(shells.TIP_GAP)},
+                       "peg_slot": mm(plugs.SLOT), "slot_end_radius": mm(plugs.SLOT / 2), "peg_rib": mm(plugs.RIB), "gap_between_two_pegs_in_one_port": mm(shells.TIP_GAP)},
         "peg_support": {"web": mm(plugs.WEB), "web_top": mm(plugs.CAP), "tooth": mm(plugs.TOOTH), "gap_under_peg": mm(plugs.AIR), "tab_past_tip": mm(plugs.HANDLE)},
         "seam_lip": {"thickness": mm(shells.LIP), "air_under": mm(shells.LIP_AIR), "laps": mm(shells.LIP_OVER), "gap_between_shells": mm(2 * shells.GAP)},
+        "leg_release": {"key_across_flats": 2.0, "y": mm(K.LEG_PORTS[0][1]), "opening": mm(shells.PRY_OPENING),
+                        "straight_span": mm(shells.PRY_SPAN), "stop_wall": mm(shells.PRY_STOP),
+                        "sides": {"thigh": "outboard", "shin": "both"}},
+        "torso_fit": {"back_pocket": mm(shells.BACK_GAP), "lip_side_gap": mm(shells.TORSO_AIR),
+                      "gap_between_shells": mm(shells.TORSO_SEAM[0]-shells.TORSO_SEAM[1])},
         "wrist": {"shaft_d": mm(K.SHAFT_D), "length": mm(K.SHAFT_LEN), "flat_below_axis": mm(K.SHAFT_FLAT), "fit": mm(K.SHAFT_FIT), "click_deg": 360 / K.WRIST_CLICKS,
                   "bump_from_tip_end": mm(K.SHAFT_BUMP_Y), "stl": "connectors/wrist_shaft.stl",
                   "adapter_pocket": {"size": at(connectors.ADAPT_W + 2 * connectors.ADAPT_FIT, 2 * (K.SHAFT_FLAT + connectors.ADAPT_FIT), connectors.ADAPT_LEN + .5),
@@ -87,7 +94,7 @@ def spec():
             "elbow_and_knee_shroud_radius": mm(reach.SHROUD_R), "elbow_bends_back_deg": reach.BACK_BEND, "knee_bends_back_deg": reach.KNEE_BACK,
             "shoulder": {"note": "measured inward from the ball's centre toward the body, by radius from the shoulder axis",
                          "within_r": mm(reach.COLLAR_R), "leave": mm(reach.COLLAR), "out_to_r": mm(reach.SOCKET_R), "leave_for_pad": mm(reach.DEEP), "beyond_leave": mm(reach.SHALLOW)},
-            "torso_shells_top_y": mm(shells.TORSO_TOP), "thigh_armor_bottom_y": mm(shells.THIGH_LOW), "shoulder_pad_bottom_y": mm(shells.PAD_LOW),
+            "torso_shells_top_y": mm(shells.TORSO_TOP), "thigh_armor_bottom_y": mm(shells.THIGH_BED), "shoulder_pad_bottom_y": mm(shells.PAD_BED),
             "head_jaw_room_half_width": mm(shells.JAW_ROOM), "ankle_ball_to_sole": mm(K.ANKLE_H),
             "cutters": ["connectors/elbow_sweep_cutter.stl"]},
         "armor_sites": {site: {"label": label, "bone": {"chest_back": "chest"}.get(site, site)} for site, label in __import__("armature.parts", fromlist=["SITES"]).SITES.items()},

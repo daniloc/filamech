@@ -20,7 +20,7 @@ from armature.solids import read_stl
 def test_editor_and_solids_agree_on_all_handles():
     script = """
       globalThis.ARMATURE={profiles:JSON.parse(process.argv[1])};
-      const {adjust,dragSpan,section,validProfile,markFor,profileValues,withOutline}=await import('./armory/sections.mjs');
+      const {adjust,boundVisor,combinePlates,shinPlates,dragSpan,section,validProfile,markFor,profileValues,withOutline}=await import('./armory/sections.mjs');
       const results={};
       for(const [site,config] of Object.entries(ARMATURE.profiles)) {
         const base=['gem',5,5,0,1,0];
@@ -39,6 +39,22 @@ def test_editor_and_solids_agree_on_all_handles():
           const spec=withOutline(base,p);
           if(!validProfile(spec,config) || markFor(spec)!==markFor(base) ||
              String(profileValues(spec))!==String(p)) throw Error(site+' '+j);
+        }
+        if(site==='shin') {
+          const pair=shinPlates([],config);
+          pair[1]=p;
+          const split=withOutline(base,combinePlates(pair));
+          if(!validProfile(split,config) || split.length!==36 ||
+             validProfile([...split.slice(0,-1),2],config)) throw Error('independent plates');
+          if(combinePlates([p,p]).length!==15) throw Error('matching plates');
+        }
+        if(site==='head') {
+          for(const lens of [[0,192,90,35,18],[1,192,14,-35,32],[2,160,90,12,12],[3,160,70,0,32]]) {
+            const fixed=boundVisor(lens,config.visor);
+            if(validProfile(withOutline(base,[...p,...lens]),config) ||
+               !validProfile(withOutline(base,[...p,...fixed]),config) ||
+               fixed[2]+Math.abs(fixed[3])*2>112) throw Error('visor limits');
+          }
         }
         results[site]=[p,[0,1,2].map(i=>{
           const s=section(p,i,config);
@@ -125,3 +141,70 @@ def test_fully_edited_neighbors_clear_each_other():
         assert figure.knee(bend, 30) < .3
     for pitch, roll in ((-27, 0), (27, 0), (0, -30), (0, 30)):
         assert figure.ankle(foot, pitch, roll) < 1.5
+
+
+@pytest.mark.parametrize("style", ["sleek", "gem"])
+def test_calf_profile_survives_export_without_changing_the_shin(tmp_path, style):
+    p = profiles.editors()["shin"][0]
+    calf = p.defaults.copy()
+    calf[0] = p.limits[0][1]
+    slots = {slot: [style, 5, 5, 0, 1, 0] for slot in armory.SLOTS}
+    slots["shinR"] += p.defaults + calf
+    design = dict(version=1, palette=["#abcdef"]*5, slots=slots)
+    with zipfile.ZipFile(io.BytesIO(armory.kit(design, ["shinR"]))) as archive:
+        assert json.loads(archive.read("design.json")) == design
+        front, back = armory.resolve("shinR", slots["shinR"])
+        stock = armory.resolve("shinL", slots["shinL"])[0]
+        assert front.solid.volume() == pytest.approx(stock.solid.volume())
+        path = archive.extract("primary-abcdef/shinR-shin_back.stl", tmp_path)
+        expected = back.prints()["shin_back_right"].scale(S)
+        on_bed = expected.translate((0, 0, -expected.bounding_box()[2]))
+        assert read_stl(path).bounding_box() == pytest.approx(on_bed.bounding_box(), abs=.0001)
+    for bad in (slots["shinR"][:-1], slots["shinR"][:-1]+[2]):
+        with pytest.raises(ValueError):
+            armory.resolve("shinR", bad)
+
+
+def test_custom_visor_preview_and_saved_kit(tmp_path):
+    head = profiles.editors()["head"][0]
+    slots = {slot: ["gem", 5, 5, 0, 1, 0] for slot in armory.SLOTS}
+    base = slots["head"]+head.defaults
+    slots["head"] = base+[0, 192, 90, 8, 18]
+    design = dict(version=1, palette=["#112233"]*5, slots=slots)
+    preview = json.loads(armory.preview("head", tuple(slots["head"])))
+    assert [p["m"] for p in preview] == ["armor", "trim"]
+    with zipfile.ZipFile(io.BytesIO(armory.kit(design, ["head"]))) as archive:
+        assert json.loads(archive.read("design.json")) == design
+        assert len([n for n in archive.namelist() if n.endswith(".stl")]) == 2
+        for part in armory.resolve("head", slots["head"]):
+            name = next(n for n in archive.namelist() if n.endswith("-"+part.name+".stl"))
+            printed = read_stl(archive.extract(name, tmp_path))
+            assert printed.volume() == pytest.approx(part.solid.volume()*S**3, rel=1e-5)
+    for lens in ([1, 120], [0, 192, 90, 12, 18], [4, 120, 60, 0, 15],
+                 [1, 160, 46, 0, 24], [2, 120, 14, 0, 12], [3, 161, 55, 0, 18]):
+        with pytest.raises(ValueError):
+            armory.resolve("head", base+lens)
+    with pytest.raises(ValueError):
+        armory.resolve("footL", slots["head"])
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to exercise editor controls")
+def test_boot_dial_accepts_old_and_new_recipes():
+    config = profiles.editor_data()["foot"]
+    script = """
+      globalThis.ARMATURE={};
+      const {bootProfile,validProfile}=await import('./armory/sections.mjs');
+      const c=JSON.parse(process.argv[1]), base=['gem',5,5,0,1,0];
+      const old=[119,105,129,93,116,41,14,191,251,14,14,14,0,1,0];
+      if(!validProfile([...base,...old],c) || bootProfile(old,c)!==27 ||
+         bootProfile([],c)!==50) throw Error('boot migration');
+      for(const n of [-1,0,1,27,50,100,101,1.2,true]) {
+        if(validProfile([...base,n],c)!==(Number.isInteger(n)&&n>=0&&n<=100))
+          throw Error('boot value '+n);
+      }
+    """
+    subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(config)],
+                   cwd=build.ROOT, check=True)
+    for n in (0, 27, 100):
+        spec = ("gem", 5, 5, 0, 1, 0, n)
+        assert len(json.loads(armory.preview("footL", spec))) == 1

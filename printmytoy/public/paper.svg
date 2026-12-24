@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="210">
+  <filter id="grain" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".79" numOctaves="3" stitchTiles="stitch" seed="19"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncR type="linear" slope="1.6" intercept="-.3"/><feFuncG type="linear" slope="1.6" intercept="-.3"/><feFuncB type="linear" slope="1.6" intercept="-.3"/></feComponentTransfer>
+  </filter>
+  <path fill="#fff" filter="url(#grain)" d="M0 0H210V210H0Z"/>
+</svg>

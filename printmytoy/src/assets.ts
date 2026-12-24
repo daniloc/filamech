@@ -1,0 +1,250 @@
+import { checkedCache } from './checked.ts'
+import { gunzipSync, strFromU8 } from 'fflate'
+import { fresh, paint, slots, toolKeys, covered, type Design, type Catalog } from './design.ts'
+export type MeshData = [string, string, creaseHeights?: number[]]
+export interface Piece {
+  slot: string
+  key: string
+  color: string
+  file: string
+  print?: MeshData
+  mesh: MeshData
+  jetMoves?: string
+}
+interface Worn {
+  key: string
+  trim: boolean
+  mesh: MeshData
+  jetMoves?: string
+}
+const cache = new Map<string, Promise<any>>()
+export function load<T>(name: string): Promise<T> {
+  if (!cache.has(name))
+    cache.set(
+      name,
+      fetch('/kits/' + name)
+        .then(async (r) => {
+          if (!r.ok) throw Error('Could not load ' + name)
+          return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))))
+        })
+        .catch((e) => {
+          cache.delete(name)
+          throw e
+        })
+    )
+  return cache.get(name)!
+}
+export function arrays([v, f]: MeshData) {
+  const bytes = (s: string) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)).buffer
+  return { positions: new Float32Array(bytes(v)), indices: new Uint32Array(bytes(f)) }
+}
+export interface Proof {
+  L: { gap: number; poses: number }
+  R: { gap: number; poses: number }
+}
+interface Generated {
+  preview: Record<string, Worn[]>
+  prints: Record<string, MeshData[]>
+  checks: Proof
+}
+const library = new Map<string, Generated>()
+function recipe(d: Design) {
+  return JSON.stringify(
+    Object.fromEntries(
+      slots.map((k) => {
+        const { color, ...spec } = d.slots[k]
+        if (spec.tool)
+          spec.tool = {
+            cap: spec.tool.cap,
+            jet: spec.tool.jet,
+            rings: spec.tool.rings.map(({ color, ...r }) => r),
+          }
+        return [k, spec]
+      })
+    )
+  )
+}
+// Persist only an accepted assembly. Never trust an imported code to supply
+// meshes or a fit result. The cache is scoped to the recipe and bundle.
+const version: string = import.meta.env?.VITE_CAD_VERSION ?? import.meta.url
+export async function keepGeometry(d: Design, id: string) {
+  const payload = recipe(d)
+  const result = library.get(payload)
+  await checkedCache(id, result ? { version, payload, result } : null)
+}
+function remember(payload: string, result: Generated) {
+  library.delete(payload)
+  if (library.size >= 6) library.delete(library.keys().next().value!)
+  library.set(payload, result)
+  return result
+}
+async function build(
+  d: Design,
+  preview: (slots: Generated['preview']) => void,
+  signal?: AbortSignal,
+  localId?: string
+): Promise<Generated> {
+  const payload = recipe(d)
+  const cached = library.get(payload)
+  if (cached) return remember(payload, cached)
+  if (localId) {
+    const saved = (await checkedCache(localId).catch(() => null)) as {
+      version: string
+      payload: string
+      result: Generated
+    } | null
+    signal?.throwIfAborted()
+    if (
+      saved?.version === version &&
+      saved.payload === payload &&
+      saved.result?.checks?.L &&
+      saved.result.checks.R
+    )
+      return remember(payload, saved.result)
+  }
+  const response = await fetch('/live/armor', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    signal,
+  })
+  if (response.status === 429) throw Error('Geometry engine busy. Retry this revision in a moment.')
+  if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('ndjson'))
+    throw Error('Geometry service unavailable (' + response.status + '). Start the CAD worker and retry.')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  // Keep accepted custom parts in place while the next batch streams in.
+  const views: Generated['preview'] = {}
+  const previousViews: Generated['preview'] = {}
+  const last = Array.from(library).at(-1)
+  if (last) {
+    const previous = JSON.parse(last[0])
+    const current = JSON.parse(payload)
+    for (const k of slots) {
+      if (last[1].preview[k] && JSON.stringify(previous[k]) === JSON.stringify(current[k]))
+        previousViews[k] = last[1].preview[k]
+    }
+  }
+  let pending = ''
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      pending += value
+      let split
+      while ((split = pending.indexOf('\n')) >= 0) {
+        const row = JSON.parse(pending.slice(0, split))
+        pending = pending.slice(split + 1)
+        if (row.error) throw Error(row.error)
+        if (row.preview) {
+          views[row.preview] = row.pieces
+          const visible = { ...previousViews, ...views }
+          // Avoid replacing the dragged surface with the base kit while
+          // waiting for the corresponding CAD part to arrive.
+          if (slots.every((k) => visible[k] || (!d.slots[k].shape && !d.slots[k].tool) || covered(d, k)))
+            preview(visible)
+        } else if (row.prints && row.checks) {
+          for (const k of slots.filter((k) => !covered(d, k) && (d.slots[k].shape || d.slots[k].tool))) {
+            if (!views[k]?.length || views[k].length !== row.prints[k]?.length)
+              throw Error('Missing checked print for ' + k)
+          }
+          const result = { preview: views, prints: row.prints, checks: row.checks }
+          return remember(payload, result)
+        }
+      }
+    }
+    throw Error('Geometry connection closed before checks completed')
+  } finally {
+    await reader.cancel()
+  }
+}
+export async function inventory(
+  d: Design,
+  catalog: Catalog,
+  onPreview?: (parts: Piece[]) => void,
+  signal?: AbortSignal,
+  localId?: string
+) {
+  // A published outline can use its static proof only while every geometric
+  // parameter matches. Painting leaves the proof valid. Edits go through CAD.
+  const base = catalog.robots.find((r) => r.id === d.base)
+  const baked = base?.slots && recipe(fresh(base)) === recipe(d) ? base : undefined
+  const rows = await Promise.all(
+    slots.map(async (slot) => {
+      const part = d.slots[slot]
+      if (slot.startsWith('hand')) {
+        const key = slot === 'handL' ? 'fist_left' : 'fist_right'
+        const { fist } = await load<Record<string, MeshData>>('frame.bin')
+        return [{ slot, key, color: paint(d, slot), file: key + '.part', mesh: fist }]
+      }
+      const model = await load<Record<string, Worn[]>>(part.kit + '/model.bin')
+      if (part.profile) {
+        const name = 'cuffs/' + part.profile.join('-')
+        return [
+          {
+            slot,
+            key: model[slot][0].key,
+            file: name + '.part',
+            color: paint(d, slot),
+            mesh: await load<MeshData>(name + '.bin'),
+          },
+        ]
+      }
+      const pieces = model[slot]
+      return pieces.map((p) => ({
+        slot,
+        key: p.key,
+        file: part.kit + '/' + p.key + '.part',
+        color: paint(d, slot, p.trim),
+        mesh: p.mesh,
+      }))
+    })
+  )
+  const compose = (view: Generated['preview'], prints?: Generated['prints']): Piece[] =>
+    slots.flatMap((slot, i) => {
+      const tool = d.slots[slot].tool
+      if (covered(d, slot)) return []
+      if (!view[slot]) return rows[i]
+      const keys = tool ? toolKeys(tool, slot) : rows[i].map((r) => r.key)
+      if (view[slot].length !== keys.length) throw Error('Missing pieces for ' + slot)
+      return view[slot].map((p, j) => {
+        if (keys[j] !== p.key) throw Error('Geometry mismatch for ' + slot)
+        return {
+          slot,
+          key: p.key,
+          color: tool
+            ? p.key.startsWith('bell_plug_')
+              ? (tool.plugColor ?? d.colors[2])
+              : p.key.startsWith('cap_')
+                ? (tool.color ?? d.colors[1])
+                : (tool.rings[j].color ?? paint(d, slot))
+            : paint(d, slot, p.trim),
+          mesh: p.mesh,
+          jetMoves: p.jetMoves,
+          file: baked ? baked.id + '/' + p.key + '.part' : '',
+          print: prints?.[slot]?.[j],
+        }
+      })
+    })
+  if (slots.some((k) => d.slots[k].shape || d.slots[k].tool)) {
+    const output: Generated = baked
+      ? {
+          preview: await load<Generated['preview']>(baked.id + '/model.bin'),
+          prints: {},
+          checks: { L: baked.checks.left, R: baked.checks.right },
+        }
+      : await build(d, (view) => onPreview?.(compose(view)), signal, localId)
+    const list = compose(output.preview, output.prints)
+    const expected = slots.reduce((n, k) => {
+      const tool = d.slots[k].tool
+      return tool ? n + toolKeys(tool, k).length - 2 : n
+    }, 22)
+    if (list.length !== expected) throw Error('Incomplete armor')
+    return Object.assign(list, { checks: output.checks as Proof | undefined })
+  }
+  return Object.assign(rows.flat() as Piece[], { checks: undefined as Proof | undefined })
+}
+export function frameParts(catalog: Catalog, d: Design) {
+  return catalog.frame
+    .filter((k) => !k.startsWith('fist_'))
+    .map((key) => ({ key, file: key + '.part', color: d.colors[1], slot: 'frame' }))
+}

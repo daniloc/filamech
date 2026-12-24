@@ -196,6 +196,27 @@ function pile(d) {
       o.r[a] = v;
     }
   }
+  // Each piece stands on its own first ring. Widen the outer surface
+  // locally when the opening leaves too little material under the stack.
+  // Do this after the slope pass: added material tapers inward as Z rises.
+  const rule = globalThis.FORGE.contact;
+  const area = r => r.reduce((sum, v, i) => sum + v * r[(i + 1) % N], 0) * Math.sin(STEP) / 2;
+  for (const {name, y0, y1} of spans(d)) {
+    const first = out.findLastIndex(o => o.y < y0 + 1e-6), last = out.findIndex(o => o.y > y1 - 1e-6);
+    const rows = out.slice(first, last + 1), muzzle = name === "muzzle";
+    const hole = muzzle ? (bore ? area(bore.r) * d.bore ** 2 : 0) : rule.hole;
+    const peak = Math.max(...rows.map(o => area(o.r))) - (muzzle ? 0 : hole);
+    const height = (y1 - y0 + (muzzle ? rule.post : 0)) * S;
+    const target = requiredArea(peak * S * S, height) / (S * S);
+    const base = area(rows[0].r);
+    if (base - hole >= target * 1.05) continue;
+    const scale = Math.sqrt((hole + target * 1.12) / base);
+    const foot = rows[0].r.map(v => v * scale);
+    for (const o of rows) {
+      const taper = Math.max(0, o.y - y0 - .8 / S);
+      o.r = o.r.map((v, i) => Math.max(v, foot[i] - taper));
+    }
+  }
   const kept = out.filter((o, i) => !i || o.y - out[i - 1].y > 1e-6 || o.r.some((v, a) => Math.abs(v - out[i - 1].r[a]) > 1e-4));
   kept.gems = gems; return kept;
 }
@@ -253,6 +274,30 @@ export function pieces({Manifold, Mesh}, fixed, design) {
       return {name, y0, y1, solid: m.simplify(0)};
     });
   } finally { for (const b of bin) b.delete(); }
+}
+
+function requiredArea(peak, h) {
+  const rule = globalThis.FORGE.contact;
+  return Math.max(peak * rule.fraction, h * rule.rate * Math.min(1, h / rule.ramp));
+}
+
+// Check the finished, cut solid when saving. Keep the interactive preview fast.
+export function checkContact({name, solid}) {
+  const bin = [], keep = m => (bin.push(m), m);
+  try {
+    const part = keep(solid.rotate([90, 0, 0])), bounds = part.boundingBox();
+    const z = bounds.min[2], h = (bounds.max[2] - z) * S;
+    const slice = t => keep(part.slice(z + t / S));
+    let column = slice(.1);
+    for (const depth of globalThis.FORGE.contact.depths) {
+      if (depth < h && depth !== .1) column = keep(column.intersect(slice(depth)));
+    }
+    const count = Math.max(1, Math.ceil((h - .301) / .5));
+    let peak = 0;
+    for (let i = 0; i <= count; i++) peak = Math.max(peak, slice(.3 + (h - .301) * i / count).area());
+    const attached = column.area() * S * S, need = requiredArea(peak * S * S, h);
+    if (attached < need) return `Widen the first band of the ${name}. Bed contact is ${attached.toFixed(1)} mm² and needs ${need.toFixed(1)} mm².`;
+  } finally { for (const m of bin) m.delete(); }
 }
 
 /** STL bytes at printed size, standing as it prints: +y up, lowest point on the bed. */

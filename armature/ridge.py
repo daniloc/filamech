@@ -15,11 +15,12 @@ def vents(body, n, face, middle):
     """Recesses across a flat panel. The returning wall climbs at 45 degrees in either print direction."""
     relief = real(.8)
     half = real(.5) / 2
+    over = 2                 # past anything that flares out beyond the face, or a loose fin is left there
     cuts = []
     for i in range(n):
         y = middle + (i - (n - 1) / 2) * real(2.9)
         yz = [(y - half, face - relief), (y + half, face - relief),
-              (y + half + relief + 1, face + 1), (y - half - relief - 1, face + 1)]
+              (y + half + relief + over, face + over), (y - half - relief - over, face + over)]
         cuts.append(ex(yz, -40, 40).transform(np.array([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]], float)))
     return body - union(cuts) if cuts else body
 

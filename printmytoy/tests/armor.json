@@ -1,0 +1,38 @@
+[
+  {
+    "part": "head",
+    "shape": {
+      "surface": "faceted",
+      "dimensions": { "browWidth": 21.5, "crownWidth": 17.5, "visorWidth": 13.2, "visorHeight": 6.0 },
+      "visor": "T"
+    }
+  },
+  {
+    "part": "chest",
+    "shape": { "surface": "faceted", "dimensions": { "ribsWidth": 24.2, "chestDepth": 12.8 } }
+  },
+  { "part": "chest_back", "shape": { "dimensions": { "backDepth": 9.2 }, "roundness": 55 } },
+  {
+    "part": "upper_arm",
+    "shape": { "dimensions": { "domeWidth": 17.4, "domeDepth": 12.4 }, "creases": ["Dome"] }
+  },
+  {
+    "part": "forearm",
+    "shape": {
+      "surface": "faceted",
+      "dimensions": { "wristWidth": 14.2, "middleDepth": 16, "upperWidth": 17.8 },
+      "roundness": 40
+    }
+  },
+  {
+    "part": "hand",
+    "shape": { "dimensions": { "wristWidth": 4.5, "knuckleWidth": 6.2, "tipWidth": 3.5, "rise": 2.2 } }
+  },
+  { "part": "pelvis", "shape": { "surface": "faceted", "dimensions": { "hipWidth": 12.4 } } },
+  { "part": "thigh", "shape": { "surface": "faceted", "dimensions": { "lowerThighWidth": 11.6 } } },
+  { "part": "shin", "shape": { "dimensions": { "calfWidth": 15.4 }, "calf": { "calfDepth": 18.1 } } },
+  {
+    "part": "foot",
+    "shape": { "surface": "faceted", "dimensions": { "bulk": 73, "toeBevel": 4.6, "heelBevel": 3.8 } }
+  }
+]

@@ -52,14 +52,34 @@
     <div id="styles"></div>
     <div id="profile" hidden>
       <button id="shape" class="full">Edit outline</button>
+      <button id="editVisor" class="full" hidden>Edit visor</button>
       <button id="resetShape" class="full">Reset outline</button>
     </div>
+    <div id="bootControls" hidden>
+      <label class="micro" for="bootProfile">Boot profile</label>
+      <output id="bootValue" for="bootProfile"></output>
+      <input type="range" id="bootProfile">
+      <div class="legend"><span>Compact</span><span>Heavy</span></div>
+    </div>
     <label class="check" id="gemControl" hidden><input type="checkbox" id="gem">Gem facets</label>
+    <div id="headTabs" class="segment" role="group" aria-label="Helmet editing" hidden>
+      <button id="shellTab">Shell</button><button id="visorTab">Visor</button>
+    </div>
+    <div id="visorControls" hidden>
+      <div id="lensShapes" role="group" aria-label="Visor shape"></div>
+      <div id="lensSliders"></div>
+      <div id="lensPresets"><button id="slit">Narrow slit</button><button id="wrap">Wraparound</button></div>
+      <p id="lensHelp"></p>
+      <p id="visorRelease">To remove the visor, take the helmet off and push the lens forward through the slot inside the chin.</p>
+    </div>
     <div id="corners" hidden>
+      <div id="plates" class="segment" role="group" aria-label="Lower leg plates" hidden>
+        <button id="linked">Together</button><button id="shinPlate">Shin</button><button id="calfPlate">Calf</button>
+      </div>
       <label id="roundLabel" class="micro" for="roundness">Roundness</label>
       <output id="roundValue" for="roundness"></output>
       <input type="range" id="roundness" min="0" max="100">
-      <div id="legend"><span>Square</span><span>Round</span></div>
+      <div class="legend"><span>Square</span><span>Round</span></div>
       <p id="mixed" hidden>Move the slider to give all sections the same corners.</p>
       <div id="sections"></div>
       <p id="limit" role="status"></p>

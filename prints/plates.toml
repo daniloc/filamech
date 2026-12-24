@@ -7,7 +7,8 @@
 [figure_bones]
 about = "Every bone, both fists and the reactor"
 filament = "pla"
-process = { seam_position = "random" }   # bones only: a seam in one place is a line of joints up a jaw, wherever the slicer turns the part. Scattered, no two layers share one
+ball_ties = true  # one-layer ties with raised peel tabs, remove before assembly
+process = { seam_position = "random", wall_generator = "arachne", outer_wall_speed = ["50"], bridge_speed = ["25"] }   # bones only: a seam in one place is a line of joints up a jaw, wherever the slicer turns the part. Scattered, no two layers share one
 parts = ["skeleton/chest", "skeleton/pelvis", "skeleton/upper_arm x2", "skeleton/forearm x2", "skeleton/thigh x2", "skeleton/shin x2",
          "hands/fist_left", "hands/fist_right", "extras/reactor"]
 
@@ -16,9 +17,9 @@ about = "All Sleek armor, both gauntlets, and the Brick cannon"
 filament = "pla"
 walls = 2
 infill = "10%"
-parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet x2",
+parts = ["sleek/head_for_visor", "sleek/visor", "sleek/chest_front", "sleek/chest_back", "sleek/shoulder_left", "sleek/shoulder_right", "sleek/gauntlet_left", "sleek/gauntlet_right",
          "sleek/pelvis_front", "sleek/pelvis_back", "sleek/thigh_front_left", "sleek/thigh_front_right", "sleek/thigh_back_left", "sleek/thigh_back_right",
-         "sleek/shin_front x2", "sleek/shin_back x2", "sleek/boot_left", "sleek/boot_right",
+         "sleek/shin_front_left", "sleek/shin_front_right", "sleek/shin_back_left", "sleek/shin_back_right", "sleek/boot_left", "sleek/boot_right",
          "rings/elbow_block", "rings/stripe", "rings/front_block", "rings/muzzle"]
 
 # ---- tests: quick prints for a new printer or filament
@@ -33,6 +34,13 @@ about = "The chest and pelvis, to try the waist's grip"
 filament = "pla"
 process = { seam_position = "random" }
 parts = ["skeleton/chest", "skeleton/pelvis"]
+
+[torso_test]
+about = "Chest and back armor with the 2+1 plugs. Fit the back first"
+filament = "pla"
+walls = 2
+infill = "10%"
+parts = ["sleek/chest_front", "sleek/chest_back"]
 
 [core_test]
 about = "The chest and its reactor core, to try the thread. Print the core again in translucent PETG if it fits"
@@ -65,7 +73,7 @@ about = "Torso and both sleeves"
 filament = "pla"
 walls = 2
 infill = "10%"
-parts = ["hero/chest_front", "hero/chest_back", "hero/gauntlet x2"]
+parts = ["hero/chest_front", "hero/chest_back", "hero/gauntlet_left", "hero/gauntlet_right"]
 
 [hero_lower]
 about = "Hips, legs and boots"
@@ -73,7 +81,7 @@ filament = "pla"
 walls = 2
 infill = "10%"
 parts = ["hero/pelvis_front", "hero/pelvis_back", "hero/thigh_front_left", "hero/thigh_front_right", "hero/thigh_back_left", "hero/thigh_back_right",
-         "hero/shin_front x2", "hero/shin_back x2", "hero/boot_left", "hero/boot_right"]
+         "hero/shin_front_left", "hero/shin_front_right", "hero/shin_back_left", "hero/shin_back_right", "hero/boot_left", "hero/boot_right"]
 
 [hero_helmet]
 about = "Helmet"

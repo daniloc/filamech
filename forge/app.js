@@ -207,6 +207,10 @@ const HOW = "Print each piece standing as it opens, with supports off. Slide the
 /** One STL per piece, each at printed size and standing the way it prints. */
 async function save() {
   settle(); if (stale) rebuild();
+  for (const p of current) {
+    const problem = C.checkContact(p);
+    if (problem) { say(problem); return; }
+  }
   const files = current.map(p => ({filename: `cannon-${p.name}.stl`, data: new Blob([C.stl(p.solid.getMesh())])}));
   try {
     for (const f of files) {

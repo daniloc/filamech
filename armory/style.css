@@ -102,7 +102,9 @@ p{color:var(--dull);font-size:14px;margin:14px 0 0}
 .span .edge:before{content:'↔';color:#1a2226;font:700 15px sans-serif}
 .editing #styles,.editing #description{display:none}
 #gemControl{margin-top:16px;font-weight:600}
-#corners{margin-top:16px}
+#corners,#bootControls{margin-top:16px}
+#plates{margin-bottom:16px}
+#plates button{padding:7px 4px}
 #sections{margin:8px -10px 0}
 .sectionRow{display:grid;grid-template-columns:36px 1fr auto;gap:10px;padding:6px 10px;border-radius:6px;align-items:center}
 .sectionRow.selected{background:#efeee8;box-shadow:inset 3px 0 var(--orange)}
@@ -111,7 +113,7 @@ p{color:var(--dull);font-size:14px;margin:14px 0 0}
 .sectionRow strong{font-size:14px;font-weight:600}
 .sectionRow small{font:500 11px var(--mono);color:var(--dull);margin-left:6px}
 .sectionRow button{font-size:12px;padding:5px 8px}
-#legend{display:flex;justify-content:space-between;font-size:12px;color:var(--dull)}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--dull)}
 #limit{color:#ac360d}
 #limit:empty{display:none}
 #corners p{margin-top:8px}
@@ -130,3 +132,13 @@ p{color:var(--dull);font-size:14px;margin:14px 0 0}
 .span .edge:disabled:before{content:none}
 .span.short .rise{left:calc(100% + 18px);transform:translateY(-50%) rotate(calc(-1 * var(--angle)));transform-origin:left center}
 .span.short .edge:enabled{width:19px;height:19px}
+
+.editing #editVisor{display:none}
+#headTabs,#visorControls{margin-top:14px}
+#lensShapes,#lensPresets{display:flex;gap:5px}
+#lensShapes button{flex:1;flex-direction:column;gap:5px;padding:9px 3px;font-size:13px}
+#lensShapes svg{width:32px;height:20px;fill:currentColor}
+#lensSliders>div,#lensPresets{margin-top:14px}
+#lensSliders input{display:block;margin-top:5px}
+#lensPresets button{flex:1;font-size:14px;padding:8px 3px}
+#lensHelp,#visorRelease{font-size:13px}

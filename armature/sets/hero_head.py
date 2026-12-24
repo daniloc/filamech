@@ -116,10 +116,13 @@ def hero(cup=True):
     # raised rim round the face, ending on the cheek guards
     rim = (opening.offset(1.3, JoinType.Miter) - opening) ^ cs([(-12, 9), (12, 9), (12, 30), (-12, 30)])
     h += ex(rim, 4, 14.2)
-    # pods over the ears; their lower edge is a 45 degree point, so they print without support
+    # Pods over the ears. Keep both the point and the outward flare supported.
     pod = [(18, -8.4), (23.4, -3), (23.4, 3), (20.6, 6), (15.4, 6), (12.6, 3), (12.6, -3)]
     for k in (1, -1):
-        h += Manifold.hull_points(np.array([(k * 13, y, z) for y, z in pod] + [(k * 16.6, 18 + (y - 18) * .78, (z + 1) * .78 - 1) for y, z in pod]))
+        ear = Manifold.hull_points(np.array([(k * 13, y, z) for y, z in pod] +
+            [(k * 16.6, 18 + (y - 18) * .78, (z + 1) * .78 - 1) for y, z in pod]))
+        # Start at x = ±13, z = -6.8 inside the helmet, then rise 1:1.
+        h += ear.trim_by_plane((-k, 0, 1), -(13 + 6.8) / np.sqrt(2))
     # cheek vents
     for y in (7.4, 9.2, 11.0):
         h -= ex(pair([(11.6, y), (13.5, y + .75), (13.5, y + 1.45), (11.6, y + .7)]), 9.0, 30)

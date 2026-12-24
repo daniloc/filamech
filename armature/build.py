@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import catalog, connectors, joint, reach, rings, sets
+from . import catalog, connectors, contact, joint, reach, rings, sets
 from . import skeleton as K
 from .parts import SITES, TURN
 from .solids import write_stl
@@ -15,7 +15,10 @@ STL, VIEWER, FORGE = ROOT / "out" / "stl", ROOT / "viewer", ROOT / "forge"
 
 
 def stls():
-    files = catalog.printables() | catalog.cutters()
+    files = catalog.printables()
+    for name, mesh in files.items():
+        contact.require(name, mesh)
+    files |= catalog.cutters()
     for name, m in files.items():
         path = STL / f"{name}.stl"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -69,7 +72,7 @@ def viewer_data():
                         "worn": {site: _pieces(parts, TURN.get(site, (0, 0, 0))) for site, parts in s.worn.items()}}
     ends["fore"] |= {e.key: _end(e) for e in rings.arms()}
     return {
-        "bones": {k: {"label": label, "ports": ports, "n": n, "side": front, **_pack(make())} for k, (label, make, ports, n, front) in K.BONES.items()},
+        "bones": {k: {"label": label, "ports": ports, "n": n, "side": front, **_pack(catalog.bone(k))} for k, (label, _, ports, n, front) in K.BONES.items()},
         "extras": {"reactor": _pack(K.reactor(True))},
         "profiles": editor_data(),
         "sites": SITES, "sets": armor, "ends": ends, "limits": reach.side_limits(),
@@ -95,7 +98,9 @@ def forge():
     post = K.lock_post() ^ box(-9, 9, -1, 9, -9, 9)             # rooted 1 deep, so a bore can come within a wall of the wrist
     data = {"cutter": _pack((reach.elbow_bowl(rings.STOP) + rings.hole(rings.STACK_END - 1, 0)).simplify(.02)),
             "ribs": _pack(rings.ribs(rings.STACK_END - 2, 0)), "post": _pack(post.translate((0, rings.WRIST, 0))),
-            "bone": _pack(K.forearm()), "arm": _pack(K.upper_arm()), "pad": _pack(sleek.on("upper_arm")), "upperArm": K.UPPER_ARM,
+            "bone": _pack(catalog.bone("forearm")), "arm": _pack(catalog.bone("upper_arm")), "pad": _pack(sleek.on("upper_arm")), "upperArm": K.UPPER_ARM,
+            "contact": dict(depths=contact.BASE, fraction=contact.FRACTION, rate=contact.AREA_PER_MM, ramp=contact.FULL_HEIGHT,
+                            hole=rings.hole(0, 1).volume(), post=K.LOCK_LEN),
             "dims": dict(S=S, RIM=rings.TOP_OF_STACK, WRIST=rings.WRIST, STACK_END=rings.STACK_END, SKIRT=rings.SKIRT, STOP=rings.STOP, BOWL=reach.SHROUD_R,
                          HOLE=round(float(np.hypot(rings.HOLE_X - rings.HOLE_R, rings.HOLE_Z - rings.HOLE_R)) + rings.HOLE_R, 3))}     # the bone hole's farthest corner
     path = FORGE / "parts.js"

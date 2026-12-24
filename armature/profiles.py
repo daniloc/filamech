@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from functools import cached_property
 
+from . import shells, visor
 from .scale import S
 from .sets import sleek
 
@@ -54,7 +55,7 @@ class Profile:
             rows.append((y+d[i+6], l-left, r+w-left, b-back, f+z-back))
         return rows
 
-    def skin(self, rows, values, gem=False, **kwargs):
+    def skin(self, rows, values, gem=False, *, nominal_rows=None, **kwargs):
         """Apply only the deltas at matching stations, retaining mechanical anchors."""
         sections = self.sections(values)
         lookup = {row[0]: i for i, row in enumerate(self.rows)}
@@ -79,7 +80,8 @@ class Profile:
             raise ValueError("section crosses a fixed station")
         stations = []
         if gem:
-            nominal = [rows[0][0], *(r[0] for r in self.rows), rows[-1][0]]
+            reference = nominal_rows or rows
+            nominal = [reference[0][0], *(r[0] for r in self.rows), reference[-1][0]]
             moved = [rows[0][0], *(r[0] for r in sections), rows[-1][0]]
             for i, (a, b) in enumerate(zip(moved, moved[1:])):
                 count = sleek.gem_count(nominal[i+1]-nominal[i])
@@ -90,7 +92,7 @@ class Profile:
                 if y not in creases:
                     even = moved[0] + j*(moved[-1]-moved[0])/len(stations)
                     stations[j] = .55*y + .45*even
-        return sleek.skin(adjusted, gem=gem, n=sleek.gem_sides(rows) if gem else None,
+        return sleek.skin(adjusted, gem=gem, n=sleek.gem_sides(nominal_rows or rows) if gem else None,
                           creases=creases, stations=stations, **kwargs)
 
 
@@ -103,6 +105,9 @@ def editors():
 
 def editor_data():
     data = {site: p.data() for site, (p, _) in editors().items()}
+    data["foot"]["dial"] = {"min": 0, "max": 100, "default": 50}
+    data["head"]["visor"] = visor.editor_data()
+    data["shin"]["seams"] = (shells.MID+shells.GAP, shells.MID-shells.GAP)
     data["forearm"] = dict(sleek.profile_data(), names=("Wrist", "Middle", "Upper"),
                            center=(0, -16, 0), size=63, depth="both", axes=(0, 1, 2))
     return data

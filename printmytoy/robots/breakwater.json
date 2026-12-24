@@ -1,0 +1,310 @@
+{
+  "id": "breakwater",
+  "name": "Breakwater",
+  "number": 3,
+  "revision": 1,
+  "colors": ["#ff9f12", "#29424b", "#33f4ec", "#29424b"],
+  "filaments": {
+    "#ff9f12": "Orange",
+    "#29424b": "Slate",
+    "#33f4ec": "Aqua",
+    "#f2e9ce": "Cream"
+  },
+  "physical": null,
+  "slots": {
+    "head": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "faceWidth": 23.8,
+          "faceDepth": 18.5,
+          "faceHeight": 8,
+          "browWidth": 25.7,
+          "browDepth": 19.2,
+          "browHeight": 12.5,
+          "crownWidth": 22.5,
+          "crownDepth": 16.6,
+          "crownHeight": 15.7,
+          "visorWidth": 17.8,
+          "visorHeight": 3,
+          "visorOffset": 0.5
+        },
+        "roundness": 6,
+        "creases": ["Brow", "Crown"],
+        "visor": "Capsule"
+      }
+    },
+    "chest": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "waistWidth": 17.2,
+          "waistDepth": 11.2,
+          "waistHeight": 7.1,
+          "ribsWidth": 25.7,
+          "ribsDepth": 13.8,
+          "ribsHeight": 12.6,
+          "chestWidth": 28.9,
+          "chestDepth": 13.6,
+          "chestHeight": 17.3
+        },
+        "roundness": 95,
+        "creases": ["Ribs"]
+      }
+    },
+    "upper_armL": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "lowerWidth": 13.1,
+          "lowerDepth": 10,
+          "lowerHeight": 4.4,
+          "domeWidth": 18.2,
+          "domeDepth": 13.3,
+          "domeHeight": 9.6,
+          "crownWidth": 16.8,
+          "crownDepth": 12,
+          "crownHeight": 14.9
+        },
+        "roundness": 100,
+        "creases": []
+      },
+      "color": "#f2e9ce"
+    },
+    "upper_armR": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "lowerWidth": 13.1,
+          "lowerDepth": 10,
+          "lowerHeight": 4.4,
+          "domeWidth": 18.2,
+          "domeDepth": 13.3,
+          "domeHeight": 9.6,
+          "crownWidth": 16.8,
+          "crownDepth": 12,
+          "crownHeight": 14.9
+        },
+        "roundness": 100,
+        "creases": []
+      },
+      "color": "#f2e9ce"
+    },
+    "forearmL": {
+      "kit": "prism",
+      "tool": {
+        "cap": "cannon",
+        "jet": {
+          "profile": "octagon",
+          "width": 27.6,
+          "bell": 14.6,
+          "length": 21
+        },
+        "rings": [
+          {
+            "profile": "round",
+            "height": 19,
+            "thickness": 2.5,
+            "flare": 6
+          },
+          {
+            "profile": "round",
+            "height": 9,
+            "thickness": 5.1,
+            "color": "#29424b"
+          }
+        ]
+      }
+    },
+    "forearmR": {
+      "kit": "prism",
+      "color": "#f2e9ce",
+      "tool": {
+        "cap": "wrench",
+        "rings": [
+          {
+            "profile": "octagon",
+            "height": 19.5,
+            "thickness": 2.2
+          },
+          {
+            "profile": "round",
+            "height": 2,
+            "thickness": 1.7,
+            "color": "#29424b"
+          },
+          {
+            "profile": "hex",
+            "height": 4,
+            "thickness": 3.1
+          },
+          {
+            "profile": "round",
+            "height": 2.5,
+            "thickness": 2.2,
+            "color": "#33f4ec"
+          }
+        ]
+      }
+    },
+    "pelvis": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "hemWidth": 7.4,
+          "hemDepth": 13.5,
+          "hipWidth": 12.9,
+          "hipDepth": 16.6,
+          "hipHeight": 6.5,
+          "waistWidth": 13.1,
+          "waistDepth": 14.8,
+          "waistHeight": 12.4
+        },
+        "roundness": 20,
+        "creases": ["Hip"]
+      },
+      "color": "#29424b"
+    },
+    "thighL": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "kneeWidth": 10.5,
+          "kneeDepth": 12.7,
+          "kneeHeight": 2.1,
+          "lowerThighWidth": 10.9,
+          "lowerThighDepth": 14.1,
+          "lowerThighHeight": 6.8,
+          "midThighWidth": 12.5,
+          "midThighDepth": 16.2,
+          "midThighHeight": 9.8
+        },
+        "roundness": 93,
+        "creases": ["Mid thigh"]
+      },
+      "color": "#29424b"
+    },
+    "thighR": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "kneeWidth": 10.5,
+          "kneeDepth": 12.7,
+          "kneeHeight": 2.1,
+          "lowerThighWidth": 10.9,
+          "lowerThighDepth": 14.1,
+          "lowerThighHeight": 6.8,
+          "midThighWidth": 12.5,
+          "midThighDepth": 16.2,
+          "midThighHeight": 9.8
+        },
+        "roundness": 93,
+        "creases": ["Mid thigh"]
+      },
+      "color": "#29424b"
+    },
+    "shinL": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "ankleWidth": 23.3,
+          "ankleDepth": 16.6,
+          "ankleHeight": 8.7,
+          "calfWidth": 17.2,
+          "calfDepth": 16.2,
+          "calfHeight": 13.8,
+          "upperShinWidth": 13.2,
+          "upperShinDepth": 16.6,
+          "upperShinHeight": 18.7
+        },
+        "roundness": 95,
+        "creases": ["Ankle", "Upper shin"],
+        "calf": {
+          "calfDepth": 17.8
+        }
+      }
+    },
+    "shinR": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "ankleWidth": 23.3,
+          "ankleDepth": 16.6,
+          "ankleHeight": 8.7,
+          "calfWidth": 17.2,
+          "calfDepth": 16.2,
+          "calfHeight": 13.8,
+          "upperShinWidth": 13.2,
+          "upperShinDepth": 16.6,
+          "upperShinHeight": 18.7
+        },
+        "roundness": 95,
+        "creases": ["Ankle", "Upper shin"],
+        "calf": {
+          "calfDepth": 17.8
+        }
+      }
+    },
+    "footL": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "bulk": 100,
+          "toeBevel": 5.8,
+          "heelBevel": 4.4
+        }
+      }
+    },
+    "footR": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "bulk": 100,
+          "toeBevel": 5.8,
+          "heelBevel": 4.4
+        }
+      }
+    },
+    "chest_back": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "waistWidth": 17.2,
+          "waistDepth": 5.5,
+          "waistHeight": 7.1,
+          "ribsWidth": 24.8,
+          "ribsDepth": 9.1,
+          "ribsHeight": 12.6,
+          "backWidth": 28.8,
+          "backDepth": 9.9,
+          "backHeight": 17.3
+        },
+        "roundness": 10,
+        "creases": ["Ribs", "Back"]
+      },
+      "color": "#29424b"
+    },
+    "handL": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "wristWidth": 6,
+          "knuckleWidth": 6.4,
+          "tipWidth": 5.6,
+          "rise": 3.1
+        }
+      }
+    },
+    "handR": {
+      "kit": "prism",
+      "shape": {
+        "dimensions": {
+          "wristWidth": 6,
+          "knuckleWidth": 6.4,
+          "tipWidth": 5.6,
+          "rise": 3.1
+        }
+      }
+    }
+  }
+}

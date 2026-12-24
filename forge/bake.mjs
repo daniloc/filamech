@@ -15,6 +15,10 @@ const v1 = d => "cannon1:" + btoa(JSON.stringify(JSON.parse(atob(C.encode(d).sli
 const [, , folder, ...names] = process.argv;
 for (const n of names) {
   const [from, how] = n.split(":"), start = C.clean(C.PRESETS[from] || C.surprise(seeded(+from))), d = how ? edits[how](start) : start, t = performance.now(), made = C.pieces(wasm, fixed, d), ms = performance.now() - t, c = C.clean(d);
+  for (const p of made) {
+    const problem = C.checkContact(p);
+    if (problem) throw Error(n + " " + problem);
+  }
   for (const p of made) writeFileSync(`${folder}/${n.replace(":", "-")}-${p.name}.stl`, C.stl(p.solid.getMesh()));
   // low: where each piece's bed is in the elbow's frame, to put the STL back on the arm
   console.log(JSON.stringify({name: n, ms: Math.round(ms), pieces: made.map(p => ({name: p.name, low: p.solid.boundingBox().min[1]})), clear: C.clearAt(c),

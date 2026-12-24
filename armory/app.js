@@ -1,5 +1,5 @@
 import {profileEditor} from './profile.js';
-import {markFor,profileFor,profileValues,siteOf,validProfile,withOutline} from './sections.mjs';
+import {bootProfile,markFor,profileFor,profileValues,siteOf,validProfile,withOutline} from './sections.mjs';
 import {studio,geometry} from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -66,9 +66,22 @@ const profile = profileEditor(stage,checkpoint,values=>{
   assembly();update(45);
 });
 $('shape').onclick=()=>profile.active ? profile.close() : profile.show(selected()[0],current());
-$('resetShape').onclick=()=>change(()=>{
-  for(const id of selected()) design.slots[id]=withOutline(design.slots[id],[]);
+$('editVisor').onclick=()=>profile.show(selected()[0],current(),true,true);
+$('resetShape').onclick=()=>profile.resetPart() || change(()=>{
+  for(const id of selected()) {
+    const lens=id==='head'?profileValues(design.slots[id]).slice(15):[];
+    design.slots[id]=withOutline(design.slots[id],lens.length?[...profileFor(id).defaults,...lens]:[]);
+  }
 });
+const boot=$('bootProfile');
+let sizingBoot=false;
+boot.oninput=()=>{
+  if(!sizingBoot){checkpoint();sizingBoot=true;}
+  $('bootValue').textContent=boot.value+'%';
+  for(const id of selected()) design.slots[id]=withOutline(design.slots[id],[+boot.value]);
+  assembly();update(45);
+};
+boot.onchange=boot.onblur=boot.onpointercancel=()=>{sizingBoot=false;};
 const undo=[], redo=[];
 if(split(active)) side='Left';
 let timer, toast, rendering=false, queued=false, failed=false;
@@ -112,16 +125,17 @@ document.addEventListener('keydown',e=>{
 });
 async function post(path,data) {
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(r.status===422) throw Object.assign(Error(await r.text()),{weakContact:true});
   if(!r.ok) throw Error(r.status);
   return r;
 }
-// Left and right reuse one mesh. Discard old edits once no slot uses them.
+// Keep separate meshes for the left and right interior marks.
 const cache=new Map(), mounted=new Map();
 function modelKey(id,spec) {
   const [style,w,d,n,window] = spec, k=siteOf(id), mark=markFor(spec);
-  if(family(style)==='sleek') return [k,style,...profileValues(spec)].join('/');
+  if(family(style)==='sleek') return [id,style,...profileValues(spec)].join('/');
   if(k==='upper_arm' && style==='ridge' && mark) return [id,w,d,mark].join('/');
-  return [k,style,...(style==='ridge'?[w,d,n,k==='chest'?window:0]:[])].join('/');
+  return [id,style,...(style==='ridge'?[w,d,n,k==='chest'?window:0]:[])].join('/');
 }
 async function render() {
   // While a drag is in progress, show each completed mesh and queue only the
@@ -293,8 +307,20 @@ function inspector() {
   $('gem').checked=style==='gem';
   const editable=family(style)==='sleek' && !!profileFor(active);
   $('profile').hidden=!editable;
+  $('editVisor').hidden=!editable || active!=='head';
   if(editable) profile.refresh(selected()[0],current());
   else if(profile.active) profile.close();
+  const dial=editable && profileFor(active).dial;
+  $('bootControls').hidden=!dial;
+  if(dial) {
+    boot.min=dial.min;boot.max=dial.max;
+    boot.value=bootProfile(profileValues(current()),profileFor(active));
+    $('bootValue').textContent=boot.value+'%';
+  }
+  if(!profile.active) {
+    $('shape').textContent=dial?'Inspect boot':'Edit outline';
+    $('resetShape').textContent=dial?'Reset profile':'Reset outline';
+  }
   $('sculpt').hidden=style!=='ridge';
   $('sliders').replaceChildren();
   slider(active==='forearm'?'Cuff width':'Width',1,10);
@@ -308,6 +334,7 @@ function inspector() {
     style==='hero'?(['forearm','foot'].includes(active)?'Faceted armor printed in a single color.':'Faceted armor. Separate inserts use the trim spool.'):'A continuous shell shaped by smooth cross-sections.';
   if(style==='gem') $('description').textContent='Staggered rows of flat triangular faces, cut into the printed shell.';
   if(editable) $('description').textContent='Move and resize three sections. The mounting points stay fixed.';
+  if(dial) $('description').textContent='The toe, heel and sole grow together. The ankle socket stays fixed.';
   showMark();
   $('piece').hidden=$('paints').hidden=style==='bare';
   $('piece').textContent='↓  Save '+(selected().length===2?'pair':'part');
@@ -365,8 +392,8 @@ async function download(ids,name) {
     const r=await post('kit',{design,selected:ids});
     const a=document.createElement('a');
     a.download=name+'.zip';a.href=URL.createObjectURL(await r.blob());a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000);status('ZIP ready · Reopen design.json to edit');
-  } catch {status('Export failed. Check that armature view is running.');}
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);status('ZIP ready · Open armor.3mf in Bambu Studio, or use the STLs');
+  } catch(e) {status(e.weakContact?e.message:'Export failed. Check that armature view is running.',e.weakContact?0:5000);}
   finally {$('kit').disabled=$('piece').disabled=false;}
 }
 $('kit').onclick=()=>download(slots,'armory-kit');

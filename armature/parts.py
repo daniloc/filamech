@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 
 from manifold3d import Manifold
 
+from . import labels
 from .solids import union
 
 # Where a part can be worn. A left-side part on a paired bone is mirrored for the right.
@@ -36,14 +37,33 @@ class Part:
     overlay: tuple | None = None
     printable: bool = True
 
+    def mirrored(self, hand):
+        # Interchangeable shells are drawn on the left in the Armory.
+        return bool(hand and hand != (self.side or "left") and (self.side or self.name in labels.UNIVERSAL))
+
+    def marked(self, hand):
+        """The worn solid in its final hand, without printing aids."""
+        flip = self.mirrored(hand)
+        body = self.solid.mirror((1, 0, 0)) if flip else self.solid
+        if self.name in labels.WALL and (hand or self.name != "gauntlet"):
+            body -= labels.cutter(self.name, hand, flip, self.lay)
+        return body
+
+    def print_for(self, hand):
+        body = self.marked(hand)
+        if self.supports:
+            body += self.supports.mirror((1, 0, 0)) if self.mirrored(hand) else self.supports
+        return body.rotate(LAY[self.lay])
+
     def prints(self):
         """{file name: solid as it lies on the bed}"""
-        m = self.solid + self.supports if self.supports else self.solid
-        m = m.rotate(LAY[self.lay])
+        out = {}
+        if self.side or self.name in labels.UNIVERSAL:
+            for hand in ("left", "right"):
+                out[f"{self.name}_{hand}"] = self.print_for(hand)
         if not self.side:
-            return {self.name: m}
-        other = {"left": "right", "right": "left"}[self.side]
-        return {f"{self.name}_{self.side}": m, f"{self.name}_{other}": m.mirror((1, 0, 0))}
+            out[self.name] = self.print_for("")
+        return out
 
 
 @dataclass(frozen=True)

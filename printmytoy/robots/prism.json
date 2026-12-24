@@ -1,0 +1,10 @@
+{
+  "id": "prism",
+  "name": "Prism",
+  "number": 2,
+  "revision": 2,
+  "family": "gem",
+  "colors": ["#10335a", "#c07142", "#c07142", "#10335a"],
+  "filaments": { "#10335a": "Deep navy-teal silk", "#c07142": "Metallic copper" },
+  "physical": null
+}

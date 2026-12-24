@@ -3,7 +3,8 @@ import argparse
 import functools
 import http.server
 
-from . import build, slicing
+from . import build, contact, slicing
+from .parts import SITES
 
 
 def main():
@@ -20,10 +21,20 @@ def main():
     c.add_argument("stl")
     c.add_argument("--as", dest="site", required=True, help="chest, chest_back, pelvis, upper_arm, forearm, thigh or shin")
     c.add_argument("--lay", help="how it goes on the bed: flat (as modelled), stand (+y up) or headfirst (+y down). Each site has a usual one")
+    p = sub.add_parser("preflight", help="sample shell insertion paths with manufacturing and alignment allowances")
+    p.add_argument("design", nargs="?", help="Armory design.json to regenerate (default: stock Envelope)")
+    p.add_argument("--site", choices=SITES, help="limit to one site (torso checks both shells)")
+    p.add_argument("--tolerance", type=float, default=.10, help="combined surface allowance in printed mm (default 0.10)")
+    p.add_argument("--offset", type=float, default=.10, help="lateral assembly error in printed mm (default 0.10)")
+    p.add_argument("--step", type=float, default=.5, help="insertion step in printed mm (default 0.5)")
+    p.add_argument("--json", action="store_true", help="include offsets and contact diagnostics as JSON")
     a = ap.parse_args()
 
     if a.do == "build":
-        files = build.stls()
+        try:
+            files = build.stls()
+        except contact.WeakContact as exc:
+            raise SystemExit(str(exc)) from exc
         print(f"{len(files)} STLs in {build.STL.relative_to(build.ROOT)}/, viewer data in {build.viewer().relative_to(build.ROOT)} and {build.forge().relative_to(build.ROOT)}")
     elif a.do == "list":
         from . import catalog
@@ -31,6 +42,12 @@ def main():
     elif a.do == "spec":
         from . import spec
         print(*(p.relative_to(build.ROOT) for p in spec.write()), sep="\n")
+    elif a.do == "preflight":
+        from . import inspect_fit
+        try:
+            raise SystemExit(inspect_fit.run(a))
+        except (OSError, TypeError, ValueError, KeyError) as exc:
+            p.error(str(exc))
     elif a.do == "check":
         from . import check
         passed, report = check.run(a.stl, a.site, a.lay)
@@ -42,7 +59,10 @@ def main():
         if unknown:
             raise SystemExit(f"No such plate: {', '.join(sorted(unknown))}. There are: {', '.join(every)}")
         for name in a.plates or every:
-            minutes, grams = slicing.cut(name, every[name])
+            try:
+                minutes, grams = slicing.cut(name, every[name])
+            except contact.WeakContact as exc:
+                raise SystemExit(str(exc)) from exc
             print(f"{name:14} {minutes // 60}h {minutes % 60:02}m  {grams:5.1f} g  {every[name]['about']}", flush=True)
     elif a.do == "view":
         from .armory import Handler

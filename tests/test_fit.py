@@ -2,10 +2,12 @@
 
 Tolerances are overlap volumes in mm3. A failure names the pose: look there first.
 """
+import dataclasses
+
 import pytest
 from manifold3d import Manifold
 
-from armature import catalog, connectors, joint, rings, sets
+from armature import catalog, connectors, contact, joint, rings, sets, walls
 from armature import skeleton as K
 from armature.fit import Figure, bone, overlap, printability, squeeze, tilt_limit, tip_gaps
 from armature.joint import ball_end, cup_end
@@ -90,13 +92,12 @@ def test_plugs_never_meet(fig):
     """For shells split into <site>_front and <site>_back, as the sets here are."""
     part = {p.name: p.solid for p in fig.armor.parts()}
     pair = lambda name: (part[f"{name}_front"], part[f"{name}_back"]) if {f"{name}_front", f"{name}_back"} <= set(part) else None
-    for name, ports in (("chest", K.CHEST_PORTS), ("pelvis", K.PELVIS_PORTS)):
+    if pair("pelvis"):
+        gaps = tip_gaps(*pair("pelvis"), K.PELVIS_PORTS)
+        assert len(gaps) == 1 and gaps[0] > 1.0, f"pelvis: {gaps}"
+    for name, ports in (("chest", K.CHEST_PORTS), ("thigh", K.LEG_PORTS), ("shin", K.LEG_PORTS)):
         if pair(name):
-            gaps = tip_gaps(*pair(name), ports)
-            assert len(gaps) == len(ports) and min(gaps) > 1.0, f"{name}: {gaps}"
-    for name in ("thigh", "shin"):
-        if pair(name):
-            assert not tip_gaps(*pair(name), K.LEG_PORTS), f"two {name} plugs share a hole"
+            assert not tip_gaps(*pair(name), ports), f"two {name} plugs share a hole"
 
 
 @pytest.mark.parametrize("raised", [0, 15, 30, 45, 60, 75, 90, 100, 135, 180])
@@ -227,9 +228,18 @@ PRINTS = catalog.printables()
 
 @pytest.mark.parametrize("name", PRINTS)
 def test_prints_without_slicer_supports(name):
+    contact.require(name, PRINTS[name])
     floating, islands = printability(PRINTS[name])
     assert not floating, f"{floating} pieces hang above the bed"
     assert not islands, f"something starts in mid-air at {islands} mm"
+
+
+def test_armor_walls_are_wide_enough_to_print(fig):
+    """Without the snap-off webs. A part being checked with `armature check` comes through here too."""
+    for parts in fig.armor.worn.values():
+        for p in parts:
+            if p.printable and p.color == "armor":
+                walls.require(p.name, dataclasses.replace(p, supports=None).print_for(p.side or "").scale(S))
 
 
 def test_joint_grip_is_the_proven_one():

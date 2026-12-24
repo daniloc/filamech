@@ -2,58 +2,71 @@
 Read from a sliced plate, because the slicer turns each part as it likes when it arranges them."""
 import re
 import zipfile
+from xml.etree import ElementTree as ET
 
 import numpy as np
 
 from . import slicing
-from .build import STL
-from .solids import read_stl
 
 
-def on_plate(name):
-    """Wall-loop starts of every object on a sliced plate in out/plates, as the slicer really turned and placed it:
-    a list of (stl name, rows of (layer height, x, y, is it the outer wall)) in the STL's own millimetres."""
-    z = zipfile.ZipFile(slicing.PLATES / f"{name}.3mf")
-    names = dict(re.findall(r'<object id="(\d+)">\s*<metadata key="name" value="([^"]*)"', z.read("Metadata/model_settings.config").decode()))
-    items = []
-    for i, t in re.findall(r'<item objectid="(\d+)"[^>]*transform="([^"]*)"', z.read("3D/3dmodel.model").decode()):
-        m = [float(v) for v in t.split()]
-        items.append((names[i], np.array([[m[0], m[3]], [m[1], m[4]]]), np.array([m[9], m[10]])))
-    obj, feature, x, y, h, was = None, None, None, None, 0.0, False
-    found, seen = {}, {}
-    for line in z.read("Metadata/plate_1.gcode").decode().splitlines():
+def _starts(lines):
+    """Bambu relative extrusion, absolute XY. Speed-only lines don't end a path."""
+    obj, feature, x, y, h, extruding = None, None, None, None, 0., False
+    found = {}
+    for line in lines:
         if line.startswith("; start printing object"):
             obj = int(line.split(":")[1])
+            feature, extruding = None, False
         elif line.startswith("; stop printing object"):
-            obj = None
+            obj, extruding = None, False
         elif line.startswith("; FEATURE:"):
             feature = line[10:].strip()
         elif line.startswith("; Z_HEIGHT:"):
             h = float(line.split(":")[1])
-        elif line.startswith("G1 "):
-            mx, my, me = (re.search(rf" {k}(-?[\d.]+)", line) for k in "XYE")
-            lays = bool(me and float(me.group(1)) > 0 and (mx or my))
-            wall = feature in ("Inner wall", "Outer wall")
-            if lays and not was and wall and x is not None and obj:
+        elif line.startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
+            move = dict(re.findall(r" ([XYEZ])(-?[.\d]+)", line.partition(";")[0]))
+            if not move:
+                continue
+            travels = "X" in move or "Y" in move
+            lays = travels and float(move.get("E", 0)) > 0
+            if (lays and not extruding and obj is not None and x is not None and y is not None
+                    and feature in ("Inner wall", "Outer wall")):
                 found.setdefault(obj, []).append((h, x, y, feature == "Outer wall"))
-            x, y = float(mx.group(1)) if mx else x, float(my.group(1)) if my else y
-            if lays and wall and obj:
-                seen.setdefault(obj, []).append((x, y))
-            was = lays
-    boxes = {label: read_stl(STL / kind / label).bounding_box() for label in {i[0] for i in items} for kind in ("skeleton", "hands", "extras", "coupons") if (STL / kind / label).exists()}
-    out = []
-    for o in sorted(found):       # each object is the item whose outline its walls fill
-        walls = np.array(seen[o])
+            if "X" in move:
+                x = float(move["X"])
+            if "Y" in move:
+                y = float(move["Y"])
+            extruding = lays
+    return found
 
-        def miss(item):
-            label, turn, at = item
-            back, box = (walls - at) @ turn, boxes[label]
-            return np.abs(np.concatenate([back.min(0), back.max(0)]) - (box[0], box[1], box[3], box[4])).max()
-        label, turn, at = best = min(items, key=miss)
-        if miss(best) > 1:
-            raise SystemExit(f"{name}: can't tell which part object {o} is")
-        rows = np.array(found[o])
-        out.append((label, np.column_stack([rows[:, 0], (rows[:, 1:3] - at) @ turn, rows[:, 3]])))      # plate -> the STL's frame
+
+def on_plate(name):
+    """Return (STL name, [height, x, y, outer]) per object in its print frame.
+
+    Use the actual instance IDs. Two copies of the same STL can be rotated
+    differently, and a wall made of arcs can have very few endpoints.
+    """
+    with zipfile.ZipFile(slicing.PLATES / f"{name}.3mf") as z:
+        config = ET.fromstring(z.read("Metadata/model_settings.config"))
+        model = ET.fromstring(z.read("3D/3dmodel.model"))
+        found = _starts(z.read("Metadata/plate_1.gcode").decode().splitlines())
+    names = {obj.get("id"): obj.find("metadata[@key='name']").get("value")
+             for obj in config.findall("object")}
+    items = {}
+    for node in model.findall("{*}build/{*}item"):
+        mat = np.fromstring(node.get("transform"), sep=" ").reshape(4, 3)
+        items.setdefault(node.get("objectid"), []).append(mat)
+    poses = {}
+    for instance in config.find("plate").findall("model_instance"):
+        data = {m.get("key"): m.get("value") for m in instance.findall("metadata")}
+        oid = data["object_id"]
+        poses[int(data["identify_id"])] = (names[oid], items[oid][int(data["instance_id"])])
+    out = []
+    for obj, starts in sorted(found.items()):
+        label, pose = poses[obj]
+        rows = np.asarray(starts)
+        rows[:, 1:3] = (rows[:, 1:3] - pose[3, :2]) @ np.linalg.inv(pose[:2, :2])
+        out.append((label, rows))
     return out
 
 

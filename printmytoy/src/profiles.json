@@ -1,0 +1,197 @@
+{
+  "chest": {
+    "fields": {
+      "waistWidth": [18.2, 17.2, 20.6],
+      "waistDepth": [11.2, 11.2, 12.4],
+      "waistHeight": [5.9, 4.7, 7.1],
+      "ribsWidth": [22.9, 21.2, 25.7],
+      "ribsDepth": [11.6, 10.8, 13.8],
+      "ribsHeight": [12.5, 10.9, 14.1],
+      "chestWidth": [26.9, 25.3, 28.9],
+      "chestDepth": [12.1, 11.5, 13.7],
+      "chestHeight": [18.5, 17.3, 19.7]
+    },
+    "sections": ["Waist", "Ribs", "Chest"],
+    "gap": 2.5,
+    "rows": [
+      [10.0, -13.65, 13.65, -0.6, 16.2],
+      [20.0, -17.2, 17.2, -0.6, 16.8],
+      [29.0, -20.2, 20.2, -0.6, 17.5]
+    ],
+    "depth": "front",
+    "symmetricLimit": null
+  },
+  "chest_back": {
+    "fields": {
+      "waistWidth": [18.2, 17.0, 20.2],
+      "waistDepth": [5.9, 5.2, 7.0],
+      "waistHeight": [5.9, 4.7, 7.1],
+      "ribsWidth": [22.9, 21.2, 25.4],
+      "ribsDepth": [7.1, 6.0, 9.1],
+      "ribsHeight": [12.5, 10.9, 14.1],
+      "backWidth": [26.9, 25.3, 28.9],
+      "backDepth": [8.0, 7.4, 9.9],
+      "backHeight": [18.5, 17.3, 19.7]
+    },
+    "sections": ["Waist", "Ribs", "Back"],
+    "gap": 2.5,
+    "rows": [
+      [10.0, -13.65, 13.65, -9.8, -1.0],
+      [20.0, -17.2, 17.2, -11.7, -1.0],
+      [29.0, -20.2, 20.2, -13.0, -1.0]
+    ],
+    "depth": "back",
+    "symmetricLimit": null
+  },
+  "upper_arm": {
+    "fields": {
+      "lowerWidth": [13.7, 13.1, 15.5],
+      "lowerDepth": [10.3, 9.9, 12.0],
+      "lowerHeight": [5.1, 4.3, 6.1],
+      "domeWidth": [16.4, 15.6, 18.2],
+      "domeDepth": [11.9, 11.3, 13.3],
+      "domeHeight": [10.4, 9.6, 11.2],
+      "crownWidth": [15.9, 15.5, 16.8],
+      "crownDepth": [11.1, 10.7, 12.0],
+      "crownHeight": [14.4, 13.9, 14.9]
+    },
+    "sections": ["Lower", "Dome", "Crown"],
+    "gap": 2.0,
+    "rows": [
+      [-14.0, -10.3, 10.3, -4.5, 11.0],
+      [-6.0, -12.3, 12.3, -4.5, 13.4],
+      [0.0, -11.9, 11.9, -4.5, 12.2]
+    ],
+    "depth": "front",
+    "symmetricLimit": null
+  },
+  "head": {
+    "fields": {
+      "faceWidth": [19.2, 18.0, 24.7],
+      "faceDepth": [16.6, 15.6, 20.6],
+      "faceHeight": [9.3, 7.6, 11.1],
+      "browWidth": [18.7, 17.1, 25.7],
+      "browDepth": [16.4, 15.0, 21.9],
+      "browHeight": [14.0, 11.9, 15.8],
+      "crownWidth": [15.5, 10.0, 22.5],
+      "crownDepth": [14.4, 9.9, 19.9],
+      "crownHeight": [18.0, 15.7, 22.8],
+      "visorWidth": [14.4, 9.0, 19.2],
+      "visorHeight": [4.8, 1.4, 9.0],
+      "visorOffset": [0.0, -3.5, 3.5],
+      "visorStroke": [1.8, 1.2, 3.2]
+    },
+    "sections": ["Face", "Brow", "Crown"],
+    "gap": 2.2,
+    "rows": [
+      [8.0, -14.4, 14.4, -11.0, 13.85],
+      [15.0, -14.0, 14.0, -11.0, 13.6],
+      [21.0, -11.6, 11.6, -11.0, 10.6]
+    ],
+    "depth": "front",
+    "symmetricLimit": null
+  },
+  "thigh": {
+    "fields": {
+      "kneeWidth": [10.5, 10.5, 11.9],
+      "kneeDepth": [12.7, 12.7, 14.1],
+      "kneeHeight": [2.7, 2.1, 3.4],
+      "lowerThighWidth": [10.9, 10.9, 13.1],
+      "lowerThighDepth": [14.1, 14.1, 16.1],
+      "lowerThighHeight": [6.0, 5.2, 6.8],
+      "midThighWidth": [11.1, 11.1, 12.5],
+      "midThighDepth": [15.1, 15.1, 16.3],
+      "midThighHeight": [9.3, 8.6, 9.9]
+    },
+    "sections": ["Knee", "Lower thigh", "Mid thigh"],
+    "gap": 1.7,
+    "rows": [
+      [-27.0, -6.455418, 9.266749, -9.030309, 10.004144],
+      [-22.0, -6.5, 9.8, -10.0, 11.2],
+      [-17.0, -6.394358, 10.2773, -10.896427, 11.778432]
+    ],
+    "depth": "both",
+    "symmetricLimit": null
+  },
+  "shin": {
+    "fields": {
+      "ankleWidth": [15.3, 14.4, 23.3],
+      "ankleDepth": [16.8, 16.0, 22.8],
+      "ankleHeight": [7.7, 6.7, 8.7],
+      "calfWidth": [13.8, 12.9, 20.6],
+      "calfDepth": [16.8, 16.0, 22.8],
+      "calfHeight": [13.1, 12.1, 14.1],
+      "upperShinWidth": [13.9, 13.0, 18.3],
+      "upperShinDepth": [17.4, 16.6, 21.4],
+      "upperShinHeight": [17.7, 16.7, 18.7]
+    },
+    "sections": ["Ankle", "Calf", "Upper shin"],
+    "gap": 2.0,
+    "rows": [
+      [-34.0, -11.440745, 11.440745, -12.325, 12.8],
+      [-26.0, -10.361418, 10.361418, -12.91875, 12.2375],
+      [-19.0, -10.446484, 10.446484, -13.825, 12.343555]
+    ],
+    "depth": "both",
+    "symmetricLimit": 16
+  },
+  "pelvis": {
+    "fields": {
+      "hemWidth": [6.1, 6.1, 7.5],
+      "hemDepth": [12.7, 12.7, 13.9],
+      "hemHeight": [3.1, 2.5, 3.8],
+      "hipWidth": [11.5, 11.5, 13.1],
+      "hipDepth": [15.3, 15.3, 17.3],
+      "hipHeight": [7.1, 6.3, 7.9],
+      "waistWidth": [13.6, 13.1, 14.6],
+      "waistDepth": [14.8, 14.8, 16.3],
+      "waistHeight": [11.7, 11.0, 12.4]
+    },
+    "sections": ["Hem", "Hip", "Waist"],
+    "gap": 2.0,
+    "rows": [
+      [-8.0, -4.6, 4.6, -8.2, 10.8],
+      [-2.0, -8.6, 8.6, -10.8, 12.2],
+      [5.0, -10.2, 10.2, -10.6, 11.6]
+    ],
+    "depth": "both",
+    "symmetricLimit": null
+  },
+  "forearm": {
+    "fields": {
+      "wristWidth": [12.5, 12.0, 19.2],
+      "wristDepth": [12.2, 12.0, 19.2],
+      "wristHeight": [0.0, 0.0, 7.5],
+      "middleWidth": [14.0, 12.5, 19.3],
+      "middleDepth": [14.4, 12.5, 19.3],
+      "middleHeight": [6.1, 3.6, 11.6],
+      "upperWidth": [15.7, 14.8, 18.8],
+      "upperDepth": [16.4, 14.8, 18.8],
+      "upperHeight": [13.5, 10.0, 15.2]
+    },
+    "sections": ["Wrist", "Middle", "Upper"],
+    "gap": 3.6,
+    "rows": [
+      [-35.2, -9.4, 9.4, -8.9, 9.4],
+      [-26.0, -10.5, 10.5, -10.6, 11.0],
+      [-15.0, -11.8, 11.8, -12.2, 12.4]
+    ],
+    "depth": "both",
+    "symmetricLimit": null
+  },
+  "foot": {
+    "fields": {
+      "bulk": [50, 0, 100],
+      "toeBevel": [3.2, 2.8, 6.0],
+      "heelBevel": [3.0, 2.8, 4.5]
+    }
+  },
+  "hand": {
+    "fields": {
+      "wristWidth": [5, 4, 6],
+      "knuckleWidth": [6, 4.4, 6.4],
+      "tipWidth": [4, 2, 5.6],
+      "rise": [1.6, 0.8, 3.2]
+    }
+  }
+}

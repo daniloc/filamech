@@ -1,7 +1,7 @@
 """Everything that can be printed, as {"folder/name": solid lying on the bed}."""
 from functools import lru_cache
 
-from . import connectors, joint, rings, sets
+from . import connectors, joint, limb_cup, rings, sets
 from .hands import HANDS
 from .parts import End, Part
 from .reach import elbow_sweep
@@ -15,8 +15,19 @@ def hands():
     return [End("hand", k, label, [Part(k, make(), "bone", side="right")]) for k, (label, make) in HANDS.items()]
 
 
+def bone(name, *, supports=False):
+    """Finished bone in design units. Keep the unsplit stock for clearance checks."""
+    stock = BONES[name][1]()
+    if name not in limb_cup.LIMBS:
+        return stock
+    part = limb_cup.socket(stock.scale(S))
+    if supports:
+        part = limb_cup.supported(part)
+    return part.scale(1 / S)
+
+
 def printables():
-    out = {f"skeleton/{k}": make() for k, (_, make, *_) in BONES.items()}
+    out = {f"skeleton/{k}": bone(k, supports=True) for k in BONES}
     for end in hands():
         for p in end.parts:
             out |= {f"hands/{n}": m for n, m in p.prints().items()}

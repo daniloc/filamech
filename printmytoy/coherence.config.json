@@ -1,0 +1,8 @@
+{
+  "name": "printmytoy",
+  "language": ["typescript","python"],
+  "ignore": ["node_modules","dist","public",".wrangler",".staging-*"],
+  "typecheck": ["npm","run","typecheck"],
+  "test": "node --test --test-name-pattern='{filter}' tests/*.test.js",
+  "testMatch": "pass [1-9][0-9]*"
+}

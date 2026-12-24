@@ -77,7 +77,14 @@ def _hip_flank_clearance():
 
 
 def parts(site, values, gem=False):
-    """Build both halves from one outline before cutting the internal fittings."""
+    """Each selected half keeps the standard split plane, web and mounting peg."""
+    if site == "shin" and len(values) == 30:
+        front, rear = values[:15], values[15:]
+        shin, calf = parts(site, front, gem)[0], parts(site, rear, gem)[1]
+        if front != rear:
+            fitted = shells.tuck_calf(_shin_skin(tuple(front), gem), calf.solid)
+            calf = replace(calf, solid=fitted, side=shin.side or calf.side)
+        return [shin, calf]
     PROFILES[site].sections(values)
     return list(_parts(site, tuple(values), gem))
 
@@ -89,11 +96,11 @@ def _parts(site, values, gem):
     if tuple(profile.defaults) == values:
         return tuple(stock.worn[site])
 
-    skin = _skin(site, values, gem)
+    skin = _shin_skin(values, gem) if site == "shin" else _skin(site, values, gem)
     if site == "thigh":
         halves = shells.thigh(skin)
     elif site == "shin":
-        halves = shells.shin(skin - sleek.ankle_cut() - _knee_back_clearance())
+        halves = shells.shin(skin)
     else:
         thigh_front, thigh_back = stock.worn["thigh"]
         halves = shells.hips(skin, thigh_front.solid + thigh_back.solid)
@@ -105,7 +112,14 @@ def _parts(site, values, gem):
                  for p, half in zip(stock.worn[site], halves))
 
 
-def _flared_shin(rings):
+@lru_cache(maxsize=128)
+def _shin_skin(values, gem):
+    if tuple(PROFILES["shin"].defaults) == values:
+        return sleek.shin(gem)
+    return _skin("shin", values, gem) - sleek.ankle_cut() - _knee_back_clearance()
+
+
+def _flared_shin(rings, gem):
     """Limit flare along fixed rays so even the diagonals print knee first.
 
     Matching points by superellipse parameter can twist a triangle sideways
@@ -113,6 +127,17 @@ def _flared_shin(rings):
     rings shares radial edges. Both triangles of every quad then have one
     edge whose outward slope is bounded by the layer spacing.
     """
+    # A large calf immediately above a pinched ankle used to leave the
+    # seam cover standing nearly 3 mm off the side like a fin. Ease only
+    # the outer flank as it narrows, keeping it under the printable lip.
+    for i in range(len(rings)-2, -1, -1):
+        ring, previous = rings[i], rings[i+1]
+        floor = previous[:, 0].max() - .9*(previous[0, 1]-ring[0, 1])
+        width = ring[:, 0].max()
+        if width < floor:
+            ring[ring[:, 0] > 0, 0] *= floor/width
+    if gem:
+        return supported_skin(rings, gem=True, top_first=True)
     angles = np.linspace(0, 2*np.pi, 128, endpoint=False)
     rays = np.column_stack((np.cos(angles), np.sin(angles)))
     result = []
@@ -141,9 +166,9 @@ def _skin(site, values, gem):
         flare = max(0, values[0]-p.defaults[0]-p.symmetric_limit)/(10*S)
         rows = [(y, left, right+flare, back, front, e)
                 for y, left, right, back, front, e in rows[:2]] + rows[2:]
-        if not gem and any(values[j]-p.defaults[j] > (20 if j%2 else p.symmetric_limit)
-                           for j in range(6)):
-            return p.skin(rows, values, finish=_flared_shin)
+        if any(values[j]-p.defaults[j] > (20 if j%2 else p.symmetric_limit)
+               for j in range(6)):
+            return p.skin(rows, values, gem=gem, finish=lambda rings: _flared_shin(rings, gem))
     center = (1, 0) if site == "thigh" else (0, 0)
     return PROFILES[site].skin(rows, values, gem=gem, c=center, finish=lambda rings: supported_skin(
         rings, center=center, gem=gem, top_first=site != "thigh", limit=.78))

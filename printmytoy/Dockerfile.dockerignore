@@ -1,0 +1,13 @@
+**
+!armature/
+!armature/**/*.py
+!studies/
+!studies/maintenance/
+!studies/maintenance/*.py
+!printmytoy/
+!printmytoy/geometry/
+!printmytoy/geometry/*.py
+!printmytoy/scripts/
+!printmytoy/scripts/*.py
+!printmytoy/robots/
+!printmytoy/robots/*.json

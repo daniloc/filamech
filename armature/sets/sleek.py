@@ -7,14 +7,14 @@ from functools import lru_cache
 import numpy as np
 from manifold3d import CrossSection, JoinType, Manifold, Mesh, Mesh64
 
-from .. import shells
+from .. import shells, visor as lenses
 from ..connectors import TONGUE_Y0, elbow_adapter, elbow_pocket
 from ..joint import cup_end
 from ..parts import ArmorSet, End, Part
 from ..scale import S, real
 from ..reach import BACK_BEND, elbow_bowl
 from ..shells import HIPS_TOP, JAW_ROOM, JAW_TOP, PAD_LOW, PLUG_FIT, TORSO_SEAM, neck_socket
-from ..skeleton import ANKLE_H, FOOT_BED, FOREARM, HEAD_BED, LEG
+from ..skeleton import ANKLE_H, FOOT_BED, FOREARM, HEAD_BED, LEG, NECK_Y
 from ..solids import both, box, ex, union
 
 
@@ -448,29 +448,66 @@ def buster():
 # ---------------------------------------------------------------- boot
 
 
-def boot(sole, bed, gem=False, *, edit_rows=None, creases=(), finish=None, stations=()):
-    """Right boot, flat side inward, drawn and printed like the Hero one: x to the toes, y up, z outward."""
-    to = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float)                 # the tube runs along x; its width lies along z
-    def body(rows):                                                      # rows: (x, inner z, outer z, top y, squareness)
-        def sections(profile):
-            return [(x, a, b, 2*sole-t, t, e) for x, a, b, t, e in profile]
+def boot(sole, bed, gem=False, *, bulk=50):
+    """Right boot, printed on the inside. X toward the toe, Y up, Z outward.
 
-        nominal = sections(rows)
-        shape = sections(edit_rows(rows)) if edit_rows else nominal
-        return skin(shape, n=gem_sides(nominal) if gem else None, c=(1.5, sole), gem=gem,
-                    bed=bed, creases=creases, finish=finish, stations=stations).transform(to)
-    low = [(-15, -8, 9, -13.4, 2.6), (-8, -10.6, 11.8, -11.6, 3), (8, -10.8, 12.2, -11.6, 3), (16, -10.3, 11.8, -12.6, 2.8), (22, -8.8, 10.4, -14, 2.5), (25, -5, 7.6, -16.7, 2.3)]
-    m = body(low)
-    m += body([(9.9, -9, 9, -4, 2.6), (13, -8.6, 9, -6, 2.5), (18, -7.8, 8.4, -10.2, 2.4), (23, -4, 6, -14.8, 2.2)])                 # instep rising to the ankle
-    m += body([(-17.6, -3, 5, -5.2, 2.4), (-14, -7, 8.4, -4.2, 2.6), (-9.9, -8.6, 9, -4.2, 2.8)])                                   # heel, swept back
-    m ^= box(-60, 60, sole, 60, bed, 60)
-    return m + cup_end(16, floor=bed, slim=2.0).rotate((0, 0, 90))
+    Interpolate a short runner and a broad sabaton. The foot grows outwards
+    only. The level sole, jaw gap and bridge over the cup root stay fixed.
+    """
+    t = bulk / 100
+    heel, toe, outer = -15.5-2*t, 23+5*t, 11+4*t
+    deck = sole + 3.4
+    # A continuous, chamfered outsole under the heel, socket and toe box.
+    outline = [(heel+1, sole), (toe-1.4, sole), (toe, sole+1.4), (toe, deck),
+               (heel, deck), (heel, sole+1)]
+    tread = CrossSection([outline])
+    base = Manifold.hull_points(np.vstack([
+        np.column_stack((poly, np.full(len(poly), z)))
+        for inset, z in ((0, bed), (0, outer-.9), (.9, outer))
+        for poly in tread.offset(-inset, JoinType.Miter).to_polygons()
+    ]))
+
+    # Make each station reach the bed with a short, printable ramp. This
+    # also keeps the gem toe supported when its first facet slopes inward.
+    def supported(rings):
+        result = []
+        for ring in rings:
+            x, y, z = ring.T
+            run = .7*np.maximum(0, x-bed)
+            result.append(np.vstack((ring, (bed, y[0], min(z+run)), (bed, y[0], max(z-run)))))
+        return _gem_bands(result)
+
+    def armor(rows):
+        # Sweep the upper half of a superellipse along the length of the boot.
+        # Its widest point lands just below the raised lip of the sole.
+        mid = deck-.8
+        sections = [(x, bed-1, out, 2*mid-top, top, 3.2+t) for x, out, top in rows]
+        upper = skin(sections, c=(1, mid), gem=gem, step=.8, finish=supported,
+                     stations=[row[0] for row in rows])
+        return upper.transform(np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float))
+
+    # Ankle guards flank the moving jaws. Give the toe a real end wall
+    # even at the smallest setting, with a swept instep and a clipped nose.
+    upper = armor([
+        (heel+.45, outer-4, -9.4), (-13.8-t, outer-1.8, -5.4), (-12.2, outer-1.4, -5),
+        (-9.9, outer-1.8, -11.6), (0, outer-2.8, -11.9),
+        (9.9, outer-1.8, -11.6), (12.8, outer-1.2, -5), (15, outer-1, -5.6),
+        (toe-4.5, outer-1, -10+1.6*t), (toe-.5, outer-3.5, -13+2.4*t),
+    ]) ^ box(-60, 60, deck-.5, 60, bed, 60)
+    socket = cup_end(16, floor=bed, slim=2.0).rotate((0, 0, 90))
+    # Carry the swept toe and heel through the tread. The inside lies
+    # on the bed, so the two leading bevels grow less than 1:1 per layer.
+    footprint = [(heel+2.4, bed), (toe-2.4, bed), (toe, bed+3),
+                 (toe, outer-4), (toe-4, outer), (heel+4, outer),
+                 (heel, outer-4), (heel, bed+3)]
+    plan = ex(footprint, -60, 60).rotate((90, 0, 0))
+    return (((base + upper) ^ plan) + socket).simplify(0)
 
 
 # ---------------------------------------------------------------- head
 
 
-VISOR_BACK, VISOR_HALF = 8.6, 10.8     # the colour insert's flat back, and where it ends at the sides
+VISOR_BACK, VISOR_HALF = lenses.BACK, 10.8     # the colour insert's flat back, and where it ends at the sides
 
 
 def visor_rows():
@@ -482,12 +519,20 @@ def visor_rows():
     return rows, c
 
 
-def visor(insert=False, gem=False, *, skin_override=None):
-    """Helmet with a visor. Prints on its back; the cavity round the neck jaws closes with a 10 mm bridge.
-    insert=True leaves a slot for a visor in a second color and returns (helmet, visor)."""
-    rows, c = visor_rows()
-    m = skin(rows, c=c, step=.5, gem=gem) if skin_override is None else skin_override
-    m ^= box(-40, 40, -6, 60, HEAD_BED, 60)
+@lru_cache
+def _neck_clearance():
+    """Inside this cone the rim clears the flat shoulder deck at any heading.
+
+    The low edge toward the chest drops by r*sin(nod) as the head nods.
+    Leave the socket intact and lift only the outer corners of the skirt.
+    """
+    angle = np.radians(25)
+    gap = NECK_Y - shells.TORSO_TOP - real(.1)
+    radius = lambda y: (gap + y*np.cos(angle))/np.sin(angle)
+    return Manifold.cylinder(72, radius(-7), radius(65), 96).rotate((-90, 0, 0)).translate((0, -7, 0))
+
+
+def _hollow_helmet(m):
     def vault(w, z, y0, y1):
         o = CrossSection([[(w, -60), (w, z), (5, z + w - 5), (-5, z + w - 5), (-w, z), (-w, -60)][::-1]])
         o = o if o.area() > 0 else CrossSection([[(w, -60), (w, z), (5, z + w - 5), (-5, z + w - 5), (-w, z), (-w, -60)]])
@@ -498,11 +543,27 @@ def visor(insert=False, gem=False, *, skin_override=None):
     neck += under.transform(np.array([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]], float))
     m -= neck
     m += both(ex([(6.3, 5.6), (10, 5.6), (10, 12), (6.3, 12)], HEAD_BED, -6.4))
-    m += neck_socket()
-    # A single capsule-shaped lens, slightly recessed into the same surface as the helmet.
+    return (m + neck_socket()) ^ _neck_clearance()
+
+
+def visor(insert=False, gem=False, *, skin_override=None, lens_values=lenses.DEFAULT):
+    """Helmet with a visor. Prints on its back; the cavity round the neck jaws closes with a 10 mm bridge.
+    insert=True leaves a slot for a visor in a second color and returns (helmet, visor)."""
+    rows, c = visor_rows()
+    m = skin(rows, c=c, step=.5, gem=gem) if skin_override is None else skin_override
+    m ^= box(-40, 40, -6, 60, HEAD_BED, 60)
+    if lens_values != lenses.DEFAULT:
+        return lenses.fitted(m, lens_values, _hollow_helmet)
     radius = 3.6
     ends = [CrossSection.circle(radius, 48).translate((s * (VISOR_HALF - radius), 10)) for s in (-1, 1)]
     hole = CrossSection.batch_hull(ends)
+    if skin_override is not None:
+        # A low, pinched crown can otherwise leave the upper insert ribs
+        # detached. Keep material around the lens before cutting the socket.
+        seat = hole.offset(real(.8), JoinType.Round)
+        m += Manifold.extrude(seat, VISOR_BACK+2.2-HEAD_BED).translate((0, 0, HEAD_BED))
+    m = _hollow_helmet(m)
+    # A single capsule-shaped lens, slightly recessed into the same surface as the helmet.
     cut = lambda o: Manifold.extrude(o, 40).translate((0, 0, VISOR_BACK))
     fill = m.translate((0, 0, -.75))
     if not insert:
@@ -513,7 +574,7 @@ def visor(insert=False, gem=False, *, skin_override=None):
         col = hole ^ CrossSection.square((.02, 60), True).translate((x, 0))
         _, low, _, high = col.bounds()
         ribs += [Manifold.cylinder(3.4, .3, .3, 12).translate((k * x, y, VISOR_BACK)) for y in (low + PLUG_FIT, high - PLUG_FIT) for k in (1, -1)]
-    return m - cut(hole), lens + union(ribs)
+    return m - cut(hole) - lenses.push_slot(lens_values), lens + union(ribs)
 
 
 # ---------------------------------------------------------------- the set

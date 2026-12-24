@@ -116,8 +116,15 @@ def printability(m, layer=0.2):
     while z + layer < top:
         z += layer
         here = m.slice(z)
+        supported = here
         for piece in here.decompose():
-            if piece.area() > .05 and (piece ^ below).area() < 1e-4 and not piece.offset(-.2, JoinType.Round).is_empty():   # slivers narrower than the nozzle never print
+            if (piece ^ below).area() >= 1e-4:
+                continue
+            # A floating sliver may be too small for a line now and widen
+            # into an island later. Never credit it as a base for the next slice.
+            if piece.area() <= .05 or piece.offset(-.2, JoinType.Round).is_empty():
+                supported = supported - piece
+            else:
                 islands.append(round(z - low, 1))
-        below = here
+        below = supported
     return floating, islands

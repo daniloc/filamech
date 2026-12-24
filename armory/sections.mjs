@@ -68,13 +68,66 @@ function obstacle(p,c) {
   return '';
 }
 
+// Match the insert's printable window. Leave enough space above and below
+// the opening, and keep the bars of the three symbols distinct.
+export function visorLimits([kind,,height],c) {
+  const limits=c.limits.map(pair=>pair.slice());
+  const travel=Math.min(limits[3][1],c.halfWindow-Math.ceil(height/2));
+  limits[3]=[-travel,travel];
+  if(kind) {
+    limits[1][1]=c.symbolWidth;
+    limits[2][0]=c.symbolHeight;
+    limits[4][1]=Math.min(limits[4][1],Math.floor(height*2/5));
+  }
+  return limits;
+}
+
+export function boundVisor(values,c) {
+  const result=values.slice();
+  for(const i of [0,1,2,3,4]) {
+    const [low,high]=visorLimits(result,c)[i];
+    result[i]=Math.min(high,Math.max(low,result[i]));
+  }
+  return result;
+}
+
+// v1 boots stored six spans before their station heights. Preserve their
+// overall size in the dial, just like end_profiles.boot_bulk on export.
+export function bootProfile(p,c) {
+  const {min,max,default:base}=c.dial;
+  if(!p.length) return base;
+  if(p.length===1) return p[0];
+  const bulk=p.slice(0,6).reduce((v,x,i)=>v+x-c.defaults[i],base);
+  return Math.max(min,Math.min(max,bulk));
+}
+
 export function validProfile(spec,c=gauntlet) {
   const p=profileValues(spec);
+  if(c?.dial && p.length===1)
+    return Number.isInteger(p[0]) && p[0]>=c.dial.min && p[0]<=c.dial.max;
+  if(c?.visor && p.length===20) {
+    const lens=p.slice(15);
+    return lens.every(Number.isInteger) && boundVisor(lens,c.visor).every((v,i)=>v===lens[i])
+      && validProfile(withOutline(spec,p.slice(0,15)),c);
+  }
+  if(c?.seams && p.length===30) return [0,15].every(start=>
+    validProfile(withOutline(spec,p.slice(start,start+15)),c));
   if(!c || !(p.length===c.limits.length || (c.floor && p.length===6))) return false;
   if(!p.every((v,j)=>Number.isInteger(v)&&v>=c.limits[j][0]&&v<=c.limits[j][1])) return false;
   if(p.length===6) return true;
   if(!c.floor && new Set(p.slice(9,12)).size!==1) return false;
   return p.slice(0,6).every((v,j)=>v>=spanMin(p,j,c)) && !obstacle(p,c);
+}
+
+// A single outline still shapes both plates. Store front then rear only
+// when the two diverge, so earlier recipes remain directly editable.
+export function shinPlates(values,c) {
+  if(values.length===30) return [values.slice(0,15),values.slice(15)];
+  const pair=expand(values,c);
+  return [pair,pair];
+}
+export function combinePlates([front,back]) {
+  return front.every((v,i)=>v===back[i]) ? front : [...front,...back];
 }
 
 // Keep mixed legacy roundness settings until the slider moves.

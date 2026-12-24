@@ -1,0 +1,961 @@
+import { breakwater } from './assembly'
+import { models, modelLink, sharedCode, fromCode, type SavedModel } from './models'
+import { modelDialog } from './library'
+import { liveSlider } from './slider'
+import { outlineOf } from './morph'
+import type { Shape } from './shapes'
+import './style.css'
+import './cover.css'
+import './icons'
+import type { studio } from './studio'
+import { keepGeometry, inventory, frameParts, type Piece } from './assets'
+import {
+  labels,
+  examples,
+  jetIndex,
+  covered,
+  sites,
+  colors,
+  pairs,
+  sides,
+  steps,
+  defaults,
+  slotNames,
+  fresh,
+  change,
+  paint,
+  confirmed,
+  validate,
+  assertRevision,
+  type Design,
+  type Catalog,
+  type Side,
+  type Site,
+  type Edit,
+} from './design'
+import { toolEditor } from './tools'
+import { outlineForm } from './outline'
+import type { Proof } from './assets'
+import { connect } from './live'
+import { manual } from './manual'
+import { analytics } from './analytics'
+
+const el = (id: string) => document.getElementById(id)!
+const input = (id: string) => el(id) as HTMLInputElement
+const select = (id: string) => el(id) as HTMLSelectElement
+const btn = (id: string) => el(id) as HTMLButtonElement
+const link = (id: string) => el(id) as HTMLAnchorElement
+const pressed = (b: HTMLElement, v: boolean) => b.setAttribute('aria-pressed', String(v))
+const on = (id: string, fn: () => unknown) =>
+  (el(id).onclick = () => void Promise.resolve().then(fn).catch(report))
+let toastTimer: number
+function report(error: unknown) {
+  el('toast').textContent = String(error).replace(/^Error: /, '')
+  el('toast').hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => (el('toast').hidden = true), 3900)
+}
+function download(blob: Blob, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+}
+function controls(id: string, choices: string[], choose: (s: string) => void) {
+  for (const name of choices) {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = () => choose(name)
+    el(id).append(b)
+  }
+}
+function setChoice(id: string, chosen: string) {
+  for (const b of el(id).querySelectorAll('button')) pressed(b, b.textContent === chosen)
+}
+async function start() {
+  const track = analytics(import.meta.env.PROD, import.meta.env.VITE_ANALYTICS_HOST)
+  const catalog: Catalog = await fetch('/kits/catalog.json').then((r) => r.json())
+  const robots = catalog.robots
+  let robot = robots.find((r) => r.id === new URLSearchParams(location.search).get('robot')) ?? robots[0]
+  let design = fresh(robot),
+    revision = 0,
+    site: Site = 'head',
+    side: Side = 'Both',
+    page = 'home',
+    tab = 'design'
+  let viewer: Awaited<ReturnType<typeof studio>> | undefined,
+    pieces: Piece[] = [],
+    socket: WebSocket | undefined
+  let exploded = false,
+    bare = false,
+    focus = false,
+    posing = false
+  let last: Design | undefined
+  const undo: Design[] = [],
+    redo: Design[] = []
+  let proof: Proof | undefined,
+    checking: AbortController | undefined,
+    remoteCheck: AbortController | undefined
+  let packing = false
+  const first = () => slotNames(site, side)[0]
+  let shelf: ReturnType<typeof models> | undefined, active: SavedModel | undefined
+  function backup() {
+    try {
+      shelf ??= models(localStorage, catalog)
+      return shelf.last()
+    } catch {
+      return undefined
+    }
+  }
+  let previousDraft = backup()
+  function save(name = active?.name ?? robot.name, copy = false) {
+    if (!shelf) throw Error('Local saving unavailable. Download a design file instead.')
+    active = shelf.save(design, name, copy ? undefined : active)
+    previousDraft = active
+    last = design
+    keepGeometry(design, active.id).catch(() =>
+      report('Design saved. Mesh storage unavailable, so reopening may require a fit check.')
+    )
+    return active
+  }
+  const format = () => select('format').value
+  function syncLink() {
+    // The history entry may reconnect a reload to its local copy. The
+    // shareable URL carries no storage ID or other browser-specific state.
+    try {
+      const url = new URL(modelLink(design, location.origin))
+      if (format() === 'stl') url.searchParams.set('format', 'stl')
+      history.replaceState({ modelId: active?.id }, '', url)
+    } catch {
+      report('Could not update the robot link. Download JSON to keep a copy.')
+    }
+  }
+  let ring = 0
+  // The inspector can get ahead of the single CAD worker. Coalesce subsequent
+  // changes against the latest local draft, never against a stale proof.
+  let editing: Design | undefined, queued: Design | undefined
+  let outlineKey = ''
+  function showSelection(model = editing ?? design) {
+    const active = page === 'edit' && tab === 'design'
+    const slots = active ? slotNames(site, side) : []
+    const tool = model.slots[first()].tool
+    const outline = el('outline')
+    const detail = outline.hidden
+      ? ''
+      : site === 'head' && outline.dataset.section === '3'
+        ? 'visor'
+        : site === 'shin'
+          ? 'shin_' + outline.dataset.panel
+          : ''
+    viewer?.selection(slots, tool && !el('stack').hidden ? ring : undefined, detail)
+    showModeNote()
+  }
+  function showModeNote() {
+    const note = el('mode-note')
+    note.textContent = bare
+      ? 'Armor is hidden. Turn off Skeleton to see your edits.'
+      : posing
+        ? 'Switch to Select part to highlight armor and edit it on the model.'
+        : exploded && !el('stack').hidden
+          ? 'Turn off exploded view to use the gauntlet handles.'
+          : ''
+    note.hidden = !note.textContent
+  }
+  let live: Shape | undefined
+  let frame = 0
+  function drawPreview() {
+    frame = 0
+    if (live) viewer?.previewOutline(site, slotNames(site, side), live)
+  }
+  function lockFiles(busy: boolean) {
+    for (const id of ['library', 'open', 'resume', 'save']) btn(id).disabled = busy
+    if (busy) for (const id of ['export', 'plug-export', 'undo', 'redo']) btn(id).disabled = true
+  }
+  function preview(shape: Shape) {
+    if (!live) {
+      el('proof').hidden = true
+      el('checking').hidden = false
+      el('checking').textContent = 'Preview · Release to check fit'
+      lockFiles(true)
+    }
+    live = shape
+    if (!frame) frame = requestAnimationFrame(drawPreview)
+  }
+  function endPreview() {
+    if (!live) return
+    if (frame) {
+      cancelAnimationFrame(frame)
+      drawPreview()
+    }
+    live = undefined
+    el('checking').hidden = !checking
+  }
+  function syncOutline(model: Design) {
+    const shape = model.slots[first()].shape
+    const key = (value: typeof shape) => JSON.stringify([site, side, value])
+    if (outlineKey === key(shape)) return
+    outlineKey = key(shape)
+    outlineForm(
+      el('outline'),
+      site,
+      shape,
+      (shape) => {
+        outlineKey = key(shape)
+        patch({ shape })
+      },
+      () => showSelection(),
+      preview
+    )
+  }
+  const renderTool = toolEditor(
+    el('stack'),
+    (tool, index) => {
+      if (index !== undefined) ring = index
+      patch({ tool })
+    },
+    (index) => {
+      ring = index
+      display()
+    }
+  )
+  function showHandles(model = design) {
+    const editing = page === 'edit' && tab === 'design' && site === 'forearm'
+    viewer?.rings(
+      editing ? model : undefined,
+      side === 'Both' ? '' : first(),
+      el('stack').hidden ? 0 : ring,
+      !!checking
+    )
+  }
+  function display() {
+    if (live) return
+    if (pieces.length && !checking) viewer?.update(design, pieces)
+    const model = editing ?? design
+    el('name').textContent = robot.name
+    const no = String(robots.indexOf(robot) + 1).padStart(2, '0')
+    pages.forEach((button, index) => button.setAttribute('aria-current', String(robots[index] === robot)))
+    el('figure-ref').textContent = 'FM–' + no + '   /   REV. ' + String(robot.revision).padStart(2, '0')
+    el('number').textContent = robot.id === 'breakwater' ? 'Advanced kit' : '3D print kit'
+    el('piece-count').textContent = robot.pieces + ' pieces'
+    el('diver').hidden = robot.id === 'breakwater'
+    document.body.dataset.kit = robot.id
+    el('summary').textContent =
+      (format() === '3mf' ? 'Bambu Studio' : 'STL · 100% scale') + ' · Single color · Free download'
+    btn('undo').disabled = !!checking || !undo.length
+    btn('redo').disabled = !!checking || !redo.length
+    lockFiles(!!checking)
+    el('resume').hidden = !previousDraft || JSON.stringify(previousDraft.design) === JSON.stringify(design)
+    el('side').hidden = !pairs.includes(site)
+    setChoice('side', side)
+    select('parts').value = site
+    const p = model.slots[first()]
+    const mixed =
+      pairs.includes(site) &&
+      side === 'Both' &&
+      JSON.stringify(model.slots[site + 'L']) !== JSON.stringify(model.slots[site + 'R'])
+    const blocked = slotNames(site, side).some((k) => covered(model, k))
+    el('covered').hidden = !blocked
+    el('mixed').hidden = !mixed || blocked
+    el('paint-label').textContent = p.tool ? 'Ring base color' : 'Part color'
+    input('local-paint').setAttribute('aria-label', p.tool ? 'Ring base color' : 'Selected part color')
+    select('scope').options[2].textContent =
+      pairs.includes(site) && side === 'Both' ? 'Selected pair' : p.tool ? 'Full gauntlet' : 'Selected part'
+    select('style').disabled = blocked
+    input('local-paint').disabled = btn('inherit').disabled = blocked
+    el('tool-presets').hidden = site !== 'forearm'
+    el('stack').hidden = !p.tool || mixed
+    if (p.tool && !mixed) {
+      ring = Math.min(ring, p.tool.rings.length - 1)
+      renderTool(p.tool, paint(model, first()), model.colors[1], model.colors[2], ring)
+    }
+    for (const name of ['tool', 'custom'])
+      el('style')
+        .querySelector('option[value="' + name + '"]')
+        ?.remove()
+    if (site === 'forearm' && p.tool) select('style').add(new Option('Tool stack', 'tool'))
+    if (site === 'forearm') select('style').add(new Option('Custom profile', 'custom'))
+    select('style').value = mixed ? '' : p.tool ? 'tool' : p.shape ? 'sculpt' : p.profile ? 'custom' : p.kit
+    el('outline').hidden = !p.shape || mixed || blocked
+    if (p.shape && !mixed && !blocked) syncOutline(model)
+    else outlineKey = ''
+    showHandles(model)
+    showSelection(model)
+    el('proof').hidden = !proof || !!checking
+    if (proof)
+      el('proof').textContent =
+        'Fit checked · ' +
+        (proof.L.poses + proof.R.poses) +
+        ' poses · ' +
+        Math.min(proof.L.gap, proof.R.gap).toFixed(3) +
+        ' mm min gap'
+    btn('plug-export').disabled = !!checking || packing
+    btn('export').disabled = !!checking || packing || (blocked && select('scope').value === 'part')
+    input('local-paint').value = paint(model, first())
+    el('local-hex').textContent = mixed ? 'Mixed' : input('local-paint').value.toUpperCase()
+    el('profile').hidden = site !== 'forearm' || !!p.shape || !!p.tool || mixed
+    el('profile')
+      .querySelectorAll('input')
+      .forEach((slider, i) => {
+        const n = (p.profile ?? defaults)[i]
+        slider.value = String(steps[i].indexOf(n))
+        slider.nextElementSibling!.textContent = i === 3 ? n + '%' : n + ' mm'
+      })
+    el('palette')
+      .querySelectorAll('input')
+      .forEach((picker, i) => (picker.value = model.colors[i]))
+    el('export-note').textContent =
+      select('export-type').value === 'zip'
+        ? 'One STL plate per color, plus your design.'
+        : 'Single color. Choose By color for separate spool plates.'
+  }
+  async function commit(
+    next: Design,
+    rev = revision,
+    source: 'edit' | 'undo' | 'redo' | 'load' | 'agent' | 'open' | 'link' = 'edit',
+    saved?: SavedModel,
+    name?: string
+  ) {
+    if (live) throw Error('Finish the slider adjustment first')
+    validate(next, catalog)
+    const agent = socket,
+      originPage = page
+    if (checking) {
+      if (source !== 'load' && source !== 'link') throw Error('Please wait for the current fit check')
+      checking.abort()
+    }
+    const job = new AbortController()
+    checking = job
+    editing = source === 'edit' ? next : undefined
+    queued = undefined
+    lockFiles(true)
+    showHandles(next)
+    if (source === 'agent') remoteCheck = job
+    const pending = Object.values(next.slots).some((s) => s.shape || s.tool)
+    const timer = window.setTimeout(() => job.abort(), 43000)
+    const badge = el('checking')
+    badge.hidden = !pending
+    el('proof').hidden = true
+    badge.textContent = 'Building armor…'
+    try {
+      const meshes = await inventory(
+        next,
+        catalog,
+        (preview) => {
+          if (checking !== job || job.signal.aborted || originPage !== page || rev !== revision) return
+          if (live || queued) return
+          viewer?.update(next, preview)
+          if (viewer) el('loading').hidden = true
+          badge.textContent = 'Preview · Checking walls and joint travel…'
+        },
+        job.signal,
+        saved?.id
+      )
+      if (checking !== job || job.signal.aborted) throw Error('Fit check cancelled')
+      if (originPage !== page && source !== 'load') throw Error('Editor closed')
+      assertRevision(rev, revision)
+      if (source === 'agent' && (!agent || agent !== socket || agent.readyState !== 1))
+        throw Error('Session ended')
+      if (source === 'open' || source === 'link') {
+        active = saved
+        undo.length = redo.length = 0
+        robot = robots.find((r) => r.id === next.base)!
+      } else if (source !== 'load') {
+        if (source === 'undo') {
+          redo.push(design)
+          undo.pop()
+        } else {
+          undo.push(design)
+          if (undo.length > 60) undo.shift()
+          if (source === 'redo') redo.pop()
+          else redo.length = 0
+        }
+      }
+      design = next
+      pieces = meshes
+      proof = meshes.checks
+      revision++
+      if (page === 'edit' && source !== 'load') {
+        last = design
+        try {
+          save(name)
+        } catch {
+          report('Could not autosave. Download a design file to keep this change.')
+        }
+        if (source === 'agent' || source === 'edit')
+          track('design_updated', design.base, { source: source === 'agent' ? 'agent' : 'editor' })
+      }
+      if (page === 'edit' && (source !== 'load' || last === design)) syncLink()
+    } catch (error) {
+      if (checking === job && page === 'edit' && !queued) {
+        outlineKey = ''
+        report(error)
+      }
+      throw error
+    } finally {
+      clearTimeout(timer)
+      if (remoteCheck === job) remoteCheck = undefined
+      if (checking === job) {
+        checking = undefined
+        const followUp = queued
+        editing = queued = undefined
+        if (!live) badge.hidden = true
+        if (followUp && page === 'edit' && originPage === page) {
+          if (live) editing = followUp
+          else void commit(followUp).catch(() => {})
+        } else display()
+      }
+    }
+  }
+  function patch(edit: Partial<Edit>, palette?: string[]) {
+    try {
+      endPreview()
+      const next = change(editing ?? design, catalog, palette ? [] : [{ part: site, side, ...edit }], palette)
+      if (editing && checking) {
+        queued = editing = next
+        el('checking').textContent = 'Changes queued · Checking fit…'
+      } else if (checking) {
+        throw Error('Please wait for the current fit check')
+      } else {
+        void commit(next).catch(() => {})
+      }
+      display()
+    } catch (e) {
+      outlineKey = ''
+      display()
+      report(e)
+    }
+  }
+  function selectPart(name: Site, s: Side = 'Both') {
+    const previous = first()
+    site = name
+    side = s
+    if (focus && previous !== first()) viewer?.isolate(first())
+    display()
+  }
+  function resetTools() {
+    focus = bare = posing = exploded = false
+    viewer?.expand(false)
+    viewer?.skeleton(false)
+    viewer?.guide(0)
+    viewer?.isolate('')
+    viewer?.mode(page !== 'edit')
+    pressed(el('explode'), false)
+    el('bare').setAttribute('aria-checked', 'false')
+    el('bare').title = 'Hide armor to see the skeleton'
+    pressed(el('select-mode'), true)
+    pressed(el('pose-mode'), false)
+    el('focus').textContent = 'Focus'
+  }
+  function selectSlot(slot: string, index?: number, piece?: string) {
+    const changedRing = index !== undefined && ring !== index
+    if (index !== undefined) ring = index
+    const part = sites.find((s) => slotNames(s).includes(slot))
+    if (part) {
+      const changed = tab !== 'design' || first() !== slot || (pairs.includes(part) && side === 'Both')
+      const outline = el('outline')
+      if (piece && (editing ?? design).slots[slot].shape) {
+        if (part === 'head' && (piece === 'visor' || outline.dataset.section === '3')) {
+          outline.dataset.site = part
+          outline.dataset.section = piece === 'visor' ? '3' : '0'
+          outline.dataset.panel = 'front'
+          outlineKey = ''
+        } else if (part === 'shin') {
+          if (outline.dataset.site !== part) outline.dataset.section = '0'
+          outline.dataset.site = part
+          outline.dataset.panel = piece.includes('back') ? 'back' : 'front'
+          outlineKey = ''
+        }
+      }
+      if (tab !== 'design') switchTab('design')
+      selectPart(part, slot.endsWith('L') ? 'Left' : slot.endsWith('R') ? 'Right' : 'Both')
+      if (changed || changedRing || piece === 'visor') el('editor').scrollTop = 0
+    }
+  }
+  const studioTask = import('./studio')
+    .then(({ studio }) =>
+      studio(el('studio'), selectSlot, (slot, tool) =>
+        patch({ part: 'forearm', side: slot.endsWith('L') ? 'Left' : 'Right', tool })
+      )
+    )
+    .then((v) => {
+      viewer = v
+      resetTools()
+      display()
+    })
+    .catch((e) => {
+      el('loading').textContent = '3D preview unavailable. You can still download the kit.'
+      console.warn(e)
+    })
+  function switchTab(t: string) {
+    tab = t
+    showHandles(editing ?? design)
+    showSelection()
+    for (const name of ['design', 'mcp']) {
+      el(name).hidden = name !== tab
+      pressed(el(name + '-tab'), name === tab)
+    }
+  }
+  function stop() {
+    remoteCheck?.abort()
+    if (socket) {
+      socket.onclose = null
+      socket.close()
+      socket = undefined
+    }
+    activity('Session off')
+    el('connected').hidden = true
+    input('mcp-url').value = ''
+    btn('connect').textContent = 'Start session'
+    el('dot').classList.remove('on')
+  }
+  function activity(message: string, url?: string) {
+    el('activity').textContent = message
+    if (url) {
+      track('mcp_session_started', design.base)
+      input('mcp-url').value = url
+      el('connected').hidden = false
+      el('dot').classList.add('on')
+    } else if (message === 'Disconnected' && socket) stop()
+  }
+  const sheets = manual((value) => viewer?.guide(value))
+  function guide(auto: boolean) {
+    const file = format(),
+      other = file === '3mf' ? 'stl' : '3mf'
+    const info = confirmed(robot) ? 'Print tested' : 'Model checked · Physical fit unconfirmed'
+    el('guide-robot').textContent = robot.name + ' / ' + (file === '3mf' ? 'Bambu 3MF' : 'STL')
+    const tools = robot.id === 'breakwater'
+    el('sleeve-assembly').hidden = tools
+    el('tool-assembly').hidden = !tools
+    el('tool-assembly').replaceChildren(
+      ...breakwater.slice(1).map((line, i) => {
+        const row = document.createElement('p')
+        if (i === 0) {
+          const heading = document.createElement('b')
+          heading.textContent = 'A · Tool gauntlets '
+          row.append(heading)
+        }
+        row.append(line)
+        return row
+      })
+    )
+    el('finish-tip').textContent = tools
+      ? 'For the four-color build, use orange, slate, cream and translucent aqua. ' + breakwater[0]
+      : robot.id === 'prism'
+        ? 'For the pictured finish, use deep navy–teal silk PLA for the shells and metallic copper PLA for the frame and visor. Use the two color plates below.'
+        : 'For the pictured finish, use white for armor, black for the frame, hips and boots, and orange for the visor.'
+    link('spools').href = '/kits/' + robot.id + '/colors.zip'
+    link('spools').download = 'PrintMyToy-' + robot.name + '-colors.zip'
+    link('spools').onclick = () =>
+      track('download_requested', robot.id, { format: 'zip', scope: 'full', source: 'manual' })
+    el('guide-title').textContent = auto ? 'Build your robot' : 'Build guide'
+    el('guide-status').textContent = auto
+      ? 'Your download should start automatically.'
+      : 'One plate, ' +
+        robot.pieces +
+        ' pieces. Print in one color or choose By color in Customize to match the preview.'
+    for (const [id, ext] of [
+      ['again', file],
+      ['other', other],
+    ]) {
+      const a = link(id)
+      a.onclick = (e) =>
+        track('download_requested', robot.id, {
+          format: ext,
+          scope: 'full',
+          source: e.isTrusted ? 'manual' : 'automatic',
+        })
+      a.href = '/kits/' + robot.id + '/robot.' + ext
+      a.download = 'PrintMyToy-' + robot.name + '-r' + robot.revision + '.' + ext
+      if (id === 'other') a.textContent = 'Get ' + ext.toUpperCase()
+      else a.querySelector('span')!.textContent = auto ? 'Download again' : 'Get ' + ext.toUpperCase()
+    }
+    el('slice-advice').hidden = true
+    el('estimate').textContent = info
+    const key = robot.files[file]
+    fetch('/kits/slice-report.json')
+      .then((r) => r.json())
+      .then((data) => {
+        if (key !== robot.files[format()] || !data[key]) return
+        el('slice-advice').hidden = !Object.values(robot.files).some((hash) => data[hash]?.warning)
+        el('slice-advice').textContent =
+          'Bambu Studio flagged a possible floating region. Check the hip panels and breakaway webs in the sliced preview before printing.'
+        const mins = Math.round(data[key].seconds / 60)
+        el('estimate').textContent =
+          'A1 estimate · ' +
+          Math.floor(mins / 60) +
+          ' h ' +
+          (mins % 60) +
+          ' min · ' +
+          data[key].grams +
+          ' g PLA · ' +
+          info
+      })
+      .catch(() => {})
+    el('guide-settings').textContent =
+      file === '3mf'
+        ? 'Open the project in Bambu Studio. Select your printer and keep the separate frame and shell settings.'
+        : 'Use 0.20 mm layers, 6 walls, 15% gyroid infill, Arachne, random seams, a 25 mm/s first layer, 50 mm/s outer walls and 25 mm/s bridges.'
+    if (auto) link('again').click()
+  }
+  function go(to: string, auto = false, push = true, restoringLink = false) {
+    if (page === 'edit' && to !== 'edit') {
+      endPreview()
+      stop()
+      previousDraft = backup()
+    }
+    if (to !== page) {
+      queued = undefined
+      checking?.abort()
+    }
+    page = to
+    document.title =
+      (page === 'home' ? '' : page === 'edit' ? 'Customize · ' : 'Build guide · ') +
+      'Filamech Armor System · printmytoy.app'
+    document.body.dataset.page = page
+    if (push)
+      history.pushState(
+        {},
+        '',
+        (page === 'home' ? '/' : page === 'guide' ? '/print' : '/customize') +
+          '?robot=' +
+          robot.id +
+          '&format=' +
+          format()
+      )
+    track('$pageview', robot.id)
+    for (const id of ['identity', 'home-controls']) el(id).hidden = page !== 'home'
+    for (const id of ['editor', 'edit-tools', 'library']) el(id).hidden = page !== 'edit'
+    el('guide').hidden = page !== 'guide'
+    el('guide-btn').hidden = el('fullscreen').hidden = page !== 'home'
+    el('back').hidden = page === 'home'
+    el('editor').scrollTop = el('guide').scrollTop = 0
+    resetTools()
+    sheets(page === 'guide' ? robot : undefined)
+    if (page === 'guide') guide(auto)
+    if (page === 'edit') {
+      switchTab(tab)
+      if (last && !restoringLink) commit(last, revision, 'load').catch(report)
+    } else if (last && design === last) commit(fresh(robot), revision, 'load').catch(report)
+    display()
+  }
+  async function openShared(code: string) {
+    const href = location.href
+    try {
+      const next = fromCode(code, catalog)
+      const id = history.state?.modelId
+      const saved = id
+        ? shelf?.list().find((item) => item.id === id && JSON.stringify(item.design) === JSON.stringify(next))
+        : undefined
+      await commit(next, revision, 'link', saved)
+    } catch (error) {
+      if (page !== 'edit' || location.href !== href) return
+      // Bad links and failed checks must never replace a saved model.
+      if (!pieces.length) await commit(design, revision, 'load')
+      if (page !== 'edit' || location.href !== href) return
+      syncLink()
+      report('Could not open shared robot. ' + (error instanceof Error ? error.message : String(error)))
+    }
+  }
+  function route(initial = false) {
+    const q = new URLSearchParams(location.search)
+    select('format').value = q.get('format') === 'stl' ? 'stl' : '3mf'
+    const code = sharedCode(new URL(location.href))
+    if (code !== null) {
+      go('edit', false, false, true)
+      return openShared(code)
+    }
+    const target = robots.find((r) => r.id === q.get('robot')) ?? robots[0]
+    if (target !== robot) {
+      robot = target
+      active = undefined
+      last = undefined
+      undo.length = redo.length = 0
+      commit(fresh(robot), revision, 'load').catch(report)
+    }
+    const isPrint = location.pathname === '/print'
+    go(
+      isPrint ? 'guide' : location.pathname === '/customize' ? 'edit' : 'home',
+      initial &&
+        isPrint &&
+        q.has('format') &&
+        performance
+          .getEntriesByType('navigation')
+          .every((e) => (e as PerformanceNavigationTiming).type === 'navigate'),
+      false
+    )
+  }
+  window.onpopstate = () => {
+    route()?.catch(report)
+  }
+  for (const button of document.querySelectorAll<HTMLElement>('[data-go]'))
+    button.onclick = () => go(button.dataset.go!)
+  for (const r of robots) select('style').add(new Option(r.name, r.id))
+  select('style').add(new Option('Custom outline', 'sculpt'))
+  const option = new Option('Mixed', '')
+  option.disabled = true
+  select('style').add(option, 0)
+  for (const part of sites) select('parts').add(new Option(labels[part], part))
+  select('parts').onchange = () => {
+    selectPart(select('parts').value as Site)
+    el('editor').scrollTop = 0
+  }
+  controls('side', [...sides], (s) => selectPart(site, s as Side))
+  for (const name of ['wrench', 'cannon'] as const)
+    on(name, () => {
+      ring = name === 'cannon' ? jetIndex : 0
+      patch({ tool: examples[name] })
+    })
+  async function diver(source: 'load' | 'edit') {
+    const rev = revision
+    const kit = robots.find((r) => r.id === 'breakwater')!
+    await commit(fresh(kit), rev, source === 'edit' ? 'open' : source, undefined, 'Breakwater')
+    last = design
+    if (source === 'load') {
+      robot = kit
+      syncLink()
+      display()
+    }
+    ring = jetIndex
+    selectPart('forearm', 'Left')
+    viewer?.pose()
+  }
+  on('diver', () => diver('edit'))
+  el('style').onchange = () => {
+    const value = select('style').value
+    if (value === 'tool') return
+    if (value === 'sculpt') {
+      patch({ shape: { dimensions: {} } })
+    } else if (value === 'custom') patch({ profile: defaults })
+    else patch({ kit: value })
+  }
+  el('profile').innerHTML = '<span class="caption">Build a gauntlet</span>'
+  for (const [i, name] of ['Wrist', 'Middle', 'Elbow', 'Roundness'].entries()) {
+    const label = document.createElement('label'),
+      slider = document.createElement('input')
+    slider.type = 'range'
+    slider.min = '0'
+    slider.max = String(steps[i].length - 1)
+    label.append(name, slider, document.createElement('output'))
+    el('profile').append(label)
+    const value = () => {
+      const profile = ((editing ?? design).slots[first()].profile ?? defaults).slice()
+      profile[i] = steps[i][+slider.value]
+      return profile
+    }
+    liveSlider(
+      slider,
+      () => {
+        slider.nextElementSibling!.textContent = steps[i][+slider.value] + (i === 3 ? '%' : ' mm')
+        preview(outlineOf({ kit: robot.id, profile: value() }))
+      },
+      () => patch({ profile: value() })
+    )
+  }
+  for (const [i, name] of colors.entries()) {
+    const label = document.createElement('label'),
+      picker = document.createElement('input')
+    picker.type = 'color'
+    label.append(picker, name)
+    el('palette').append(label)
+    picker.onchange = () => {
+      const palette = (editing ?? design).colors.slice()
+      palette[i] = picker.value
+      patch({}, palette)
+    }
+  }
+  input('local-paint').onchange = () => patch({ color: input('local-paint').value })
+  on('inherit', () => patch({ color: null }))
+  on('undo', () => undo.length && commit(undo.at(-1)!, revision, 'undo'))
+  on('redo', () => redo.length && commit(redo.at(-1)!, revision, 'redo'))
+  on('save', () => download(new Blob([JSON.stringify(design, null, 2)]), 'design.json'))
+  on('open', () => input('file').click())
+  input('file').onchange = async () => {
+    const file = input('file').files?.[0]
+    input('file').value = ''
+    if (!file) return
+    try {
+      if (file.size > 32000) throw Error('Design too large')
+      await commit(
+        JSON.parse(await file.text()),
+        revision,
+        'open',
+        undefined,
+        file.name.replace(/\.json$/i, '')
+      )
+    } catch (e) {
+      report(e)
+    }
+  }
+  on('resume', () => previousDraft && commit(previousDraft.design, revision, 'open', previousDraft))
+  on('library', () =>
+    modelDialog(
+      catalog,
+      shelf,
+      design,
+      robot.name,
+      active,
+      (name, copy) => {
+        const saved = save(name, copy)
+        syncLink()
+        display()
+        return saved
+      },
+      (next, item) => commit(next, revision, 'open', item, item?.name),
+      () => {
+        previousDraft = backup()
+        display()
+      }
+    )
+  )
+  on('design-tab', () => switchTab('design'))
+  on('mcp-tab', () => switchTab('mcp'))
+  on('connect', () => {
+    if (socket) return stop()
+    el('connect').textContent = 'Disconnect'
+    activity('Connecting…')
+    socket = connect(
+      catalog,
+      () => ({ design, revision, checks: proof }),
+      (next, rev) => commit(next, rev, 'agent'),
+      activity,
+      (view) => {
+        if (!viewer) throw Error('3D viewer unavailable')
+        return viewer.snapshot(view)
+      }
+    )
+  })
+  for (const id of ['config', 'copy'])
+    on(id, async () => {
+      const url = input('mcp-url').value
+      await navigator.clipboard.writeText(
+        id === 'copy' ? url : JSON.stringify({ mcpServers: { printmytoy: { type: 'http', url } } }, null, 2)
+      )
+      report('Copied')
+    })
+  for (const id of ['reset', 'wave', 'stride'])
+    on(id, () => {
+      focus = false
+      el('focus').textContent = 'Focus'
+      viewer?.pose(id)
+    })
+  on('focus', () => {
+    focus = !focus
+    el('focus').textContent = focus ? 'Full robot' : 'Focus'
+    viewer?.isolate(focus ? first() : '')
+  })
+  on('explode', () => {
+    exploded = !exploded
+    pressed(el('explode'), exploded)
+    viewer?.expand(exploded)
+    showModeNote()
+  })
+  on('bare', () => {
+    bare = !bare
+    el('bare').setAttribute('aria-checked', String(bare))
+    viewer?.skeleton(bare)
+    showModeNote()
+    el('bare').title = bare ? 'Show armor' : 'Hide armor to see the skeleton'
+  })
+  for (const id of ['pose-mode', 'select-mode'])
+    on(id, () => {
+      posing = id === 'pose-mode'
+      pressed(el('select-mode'), !posing)
+      pressed(el('pose-mode'), posing)
+      viewer?.mode(posing)
+      showModeNote()
+    })
+  on('fullscreen', () =>
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+  )
+  async function chooseRobot(index: number) {
+    const next = robots[(index + robots.length) % robots.length]
+    if (next === robot || checking) return
+    await commit(fresh(next), revision, 'load')
+    robot = next
+    active = undefined
+    last = undefined
+    undo.length = redo.length = 0
+    history.replaceState({}, '', '/?robot=' + robot.id + '&format=' + format())
+    track('robot_selected', robot.id)
+    display()
+  }
+  on('prev', () => chooseRobot(robots.indexOf(robot) - 1))
+  on('next', () => chooseRobot(robots.indexOf(robot) + 1))
+  const pages = robots.map((kit, index) => {
+    const button = document.createElement('button')
+    button.setAttribute('aria-label', 'Show ' + kit.name)
+    button.title = kit.name
+    button.onclick = () => void chooseRobot(index).catch(report)
+    el('robot-pages').append(button)
+    return button
+  })
+  select('format').onchange = () => {
+    history.replaceState({}, '', '/?robot=' + robot.id + '&format=' + format())
+    track('format_selected', robot.id, { format: format() })
+    display()
+  }
+  on('print', () => {
+    track('print_requested', robot.id, { format: format() })
+    go('guide', true)
+  })
+  select('scope').onchange = () => {
+    const full = select('scope').value === 'full'
+    select('export-type').options[0].disabled = !full
+    if (!full && select('export-type').value === '3mf') select('export-type').value = 'stl'
+    display()
+  }
+  select('export-type').onchange = display
+  on('export', () => exportParts(select('scope').value, select('export-type').value))
+  on('plug-export', () => exportParts('bell-plug', 'stl'))
+  function exportParts(scope: string, format: string) {
+    const base = design.base
+    if (live || checking || viewer?.dragging) throw Error('Finish editing and wait for fit checks')
+    const selected =
+      scope === 'bell-plug'
+        ? pieces.filter((p) => slotNames(site, side).includes(p.slot) && p.key.startsWith('bell_plug_'))
+        : scope === 'part'
+          ? pieces.filter((p) => slotNames(site, side).includes(p.slot))
+          : scope === 'armor'
+            ? pieces.filter((p) => !p.slot.startsWith('hand') || design.slots[p.slot].shape)
+            : pieces
+    if (!selected.length) throw Error('Wait for the robot to load')
+    const parts = [
+      ...(scope === 'full' ? frameParts(catalog, design) : []),
+      ...selected.map(({ mesh, ...p }) => p),
+    ]
+    const worker = new Worker(new URL('./export.worker.ts', import.meta.url), { type: 'module' })
+    packing = true
+    btn('plug-export').disabled = btn('export').disabled = true
+    el('export-note').textContent = 'Packing ' + parts.length + ' pieces…'
+    function finish() {
+      worker.terminate()
+      packing = false
+      display()
+    }
+    worker.onerror = () => {
+      finish()
+      report('Could not pack this kit')
+    }
+    worker.onmessage = ({ data }) => {
+      finish()
+      if (data.error) return report(data.error)
+      const fileName = 'PrintMyToy-' + scope + '.' + format
+      download(new Blob([data.out]), fileName)
+      track('download_requested', base, { format, scope, source: 'editor' })
+      report('Download requested · ' + fileName)
+    }
+    worker.postMessage({ parts, format, base: design.base, design: JSON.stringify(design, null, 2) })
+  }
+  const shared = route(true)
+  await Promise.all([studioTask, shared ?? commit(design, revision, 'load')])
+  el('loading').hidden = !!viewer
+  if (!shared && page === 'edit' && new URLSearchParams(location.search).get('example') === 'breakwater')
+    await diver('load').catch(report)
+}
+start().catch((e) => {
+  el('loading').textContent = 'Could not load the robot. Reload to retry.'
+  report(e)
+})

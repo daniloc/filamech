@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from manifold3d import JoinType, Manifold, Mesh
 
-from armature import build, rings, sets
+from armature import build, contact, rings, sets
 from armature import skeleton as K
 from armature.fit import Figure, bone, overlap, printability, tilt_limit
 from armature.reach import BACK_BEND, SHROUD_R
@@ -62,6 +62,7 @@ def test_cannon(cannons, name):
 
     for piece, standing, _ in pieces:           # at printed size, where a layer is 0.2 mm
         assert len(standing.decompose()) == 1, f"the {piece} is in more than one body"
+        contact.require(piece, standing)
         floating, islands = printability(standing)
         assert not floating and not islands, f"the {piece} starts in mid-air at {islands} mm"
         z, top = .1, standing.bounding_box()[5]

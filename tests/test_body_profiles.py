@@ -44,7 +44,11 @@ def test_body_profiles_preserve_mounts_and_print_direction(site, gem, upper):
         skin = _shoulder_skin(p, values, gem)
     else:
         skin = _torso_skin(p, values, gem, 1 if site == "chest" else -1)
-    mesh = skin.rotate(LAY[changed.lay]).to_mesh()
+    _check_slope(skin, changed.lay)
+
+
+def _check_slope(skin, lay):
+    mesh = skin.rotate(LAY[lay]).to_mesh()
     tri = mesh.vert_properties[mesh.tri_verts][:, :, :3]
     normals = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])
     areas = np.linalg.norm(normals, axis=1)
@@ -80,8 +84,9 @@ def test_edited_body_clears_mixed_neighbors(gem, upper):
         figure = Figure(replace(stock, worn=mix))
         front, back = figure.armor.on("chest"), figure.armor.on("chest_back")
         assert overlap(front, back) < .01
-        gaps = tip_gaps(front, back, CHEST_PORTS)
-        assert len(gaps) == len(CHEST_PORTS) and min(gaps) > 1.0
+        # A flush contact along the lap has no volume and can still bind.
+        assert front.min_gap(back, 1) > real(.2)
+        assert not tip_gaps(front, back, CHEST_PORTS), "two torso plugs share a hole"
         for raised, forward in product((0, 30, 60, 90, 100), range(0, 360, 45)):
             assert figure.arm(raised, forward, padded=True) < .3, (raised, forward)
         if alternate:
@@ -108,3 +113,24 @@ def test_each_handle_and_roundness_changes_the_shell(site, gem):
     a = parts(site, rounded, gem)[0].solid
     b = parts(site, square, gem)[0].solid
     assert (a - b).volume() + (b - a).volume() > 1
+
+
+@pytest.mark.parametrize("gem", [False, True])
+def test_short_square_shoulder_flare_prints_from_the_round_base(gem):
+    # Move the widest, deepest section down, then pinch in the dome.
+    # Setting all controls to the same end misses the twisted diagonals.
+    p = PROFILES["upper_arm"]
+    ends = (1, 1, 0, 0, 1, 0, 0, 0, 0)
+    values = [limit[end] for limit, end in zip(p.limits, ends)] + [0]*6
+    _check_slope(_shoulder_skin(p, values, gem), "stand")
+
+
+@pytest.mark.parametrize("gem", [False, True])
+def test_shoulders_end_in_one_cap_without_pointed_tips(gem):
+    p = PROFILES["upper_arm"]
+    for values in (p.defaults, _extreme("upper_arm", False), _extreme("upper_arm", True)):
+        solid = parts("upper_arm", values, gem)[0].solid.rotate((90, 0, 0))
+        for y in np.arange(-3, solid.bounding_box()[5], .15):
+            section = solid.slice(y)
+            assert section.num_contour() == 1, y
+            assert section.offset(-real(.4)).num_contour() == 1, y

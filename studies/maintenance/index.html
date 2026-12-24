@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casing details · Armory</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ef;color:#1b333b;font:16px "Helvetica Neue",Arial,sans-serif}
+main{margin:auto;max-width:1680px;padding:0 4vw 20px}
+header,.top,.controls,nav,.level,footer{display:flex;align-items:center;flex-wrap:wrap}
+header,footer,.top{justify-content:space-between;gap:10px}
+header,footer{padding:18px 0;border-bottom:1px solid #c2ccca}
+header span,footer,.tag,.label{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:1.45px;text-transform:uppercase}
+header span{display:flex;align-items:center;gap:12px}
+header span:before{content:"";background:#e37816;width:27px;height:10px;border-radius:3px}
+a{color:inherit;text-decoration:none;font-weight:500;font-size:14px}
+a:hover{text-decoration:underline}
+.top{padding:24px 0 16px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,3.2vw,51px);font-weight:600;letter-spacing:-.045em;line-height:1.1}
+h2{font-size:clamp(20px,1.85vw,32px);font-weight:550;letter-spacing:-.035em;margin-bottom:8px}
+p{font-size:clamp(14px,1.16vw,17px);line-height:1.46;max-width:41ch;color:#425b60}
+nav,.level{gap:2px;background:#e5e7e1;border-radius:8px;padding:4px}
+button{border:none;appearance:none;color:#344f53;background:none;font:500 14px "Helvetica Neue",Arial,sans-serif;padding:10px 14px;border-radius:5px;cursor:pointer}
+button:hover{background:#d3dcd6}
+button[aria-pressed=true]{background:#203b41;color:white}
+button:focus-visible{outline:2px solid #c55711;outline-offset:2px}
+.controls{min-height:52px;gap:16px;margin:0 0 15px}
+.label{color:#40595c}
+.level button{font-size:13px;padding:8px 13px}
+.controls p{font-size:14px;max-width:none}
+#gallery{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #c2ccca;border-bottom:1px solid #c2ccca}
+article{padding:18px 2.1vw 24px;border-left:1px solid #c2ccca;min-width:0}
+article:first-child{border:none}
+.preview{display:block;width:100%;padding:0;position:relative}
+.preview:hover{background:none}
+.preview img{display:block;width:100%;height:clamp(220px,min(41vh,29vw),520px);object-fit:contain}
+.long .preview img{height:clamp(305px,min(54vh,41vw),660px)}
+.preview:after{content:'+';position:absolute;right:-10px;bottom:-3px;display:grid;place-items:center;background:#f5f4ef;color:#36545d;font-size:19px;border:1px solid #a6b9b9;border-radius:50%;width:26px;height:26px}
+.preview:hover:after{color:white;background:#1d4147}
+.tag{color:#a54a0b;display:block;margin:20px 0 8px}
+footer{color:#607275;border:none;font-weight:500;letter-spacing:1px;line-height:1.55}
+dialog{color:inherit;max-width:95vw;max-height:95dvh;background:#f5f4ef;border:0;border-radius:10px;padding:10px 16px 16px}
+dialog::backdrop{background:#12292edb}
+dialog header{padding:4px 0;margin-bottom:8px}
+dialog img{display:block;max-width:89vw;max-height:78dvh;object-fit:contain;margin:auto}
+#close{font-size:22px}
+@media(max-width:850px){.top{padding:16px 0 6px}.controls{gap:9px}.controls p{display:none}article{padding:14px 1.8vw}.preview:after{right:0}.tag{letter-spacing:.6px;font-size:10px}.level button{padding:8px 9px}}
+@media(max-width:600px){main{padding:0 14px}.top{gap:15px}header span{font-size:10px;letter-spacing:.6px;gap:6px}button{padding:9px 10px;font-size:13px}.controls{margin-bottom:5px}.level button{padding:9px 7px;font-size:12px}.label{display:none}#gallery{grid-template-columns:1fr}article{border:none;border-top:1px solid #c2ccca;padding:20px 12px}.preview img{height:66vw}.long .preview img{height:95vw}p{max-width:none}.tag{margin-top:12px}}
+
+[hidden]{display:none!important}
+#go,.choose{font-weight:600}
+#go{background:#f1cc9e;color:#612d08}
+#go:hover,.choose:hover{background:#f6ddbe}
+#go[aria-pressed=true]{background:#9d4309;color:white}
+.choose{font-size:13px;border:1px solid #bdc8c3;margin-top:16px;padding:9px 12px}
+article{display:flex;flex-direction:column;align-items:start}
+article p{flex:1}
+#mix{display:grid;grid-template-columns:minmax(0,1fr) 335px;border-block:1px solid #c2ccca}
+#stage{min-height:max(530px,67dvh);position:relative}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#camera{position:absolute;top:10px;left:0;z-index:1}
+#turn{border-left:1px solid #bdc8c3;border-radius:0 5px 5px 0}
+#message{z-index:1;background:#f5f4efe8;border-radius:5px;padding:4px 8px;pointer-events:none;position:absolute;bottom:8px;left:0;max-width:none;font-size:13px}
+aside{padding:15px 0 15px 20px;border-left:1px solid #c2ccca;display:flex;flex-direction:column;gap:11px}
+aside label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:500}
+aside select{background:#fffdf8;color:#203b41;font:inherit;padding:6px;border:1px solid #bcc8c3;border-radius:5px;min-width:134px}
+aside .tag{margin:5px 0}
+aside .side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side label{flex-direction:column;align-items:stretch;gap:5px}
+#kit{padding:0 0 14px;border-bottom:1px solid #c2ccca;margin-bottom:3px}
+@media(max-width:850px){#hint{display:none}#mix{grid-template-columns:1fr 280px}aside{padding-left:10px}aside select{min-width:0}}
+@media(max-width:690px){#mix{grid-template-columns:1fr}#stage{min-height:57dvh}aside{border-left:0;border-top:1px solid #c2ccca;padding:12px 0}#message{font-size:11px}.controls{margin:8px 0;gap:6px}nav button{padding:9px 7px;font-size:12px}#corners button{padding:9px 6px}#camera button{padding:8px}.controls .label{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<main>
+<header><span>Armory &nbsp; / &nbsp; Maintenance series</span><a href="/armory/" target="_blank">Open editor ↗</a></header>
+<div class="top">
+<h1>One casing, three jobs</h1>
+<nav aria-label="View"><button data-view="body">Full figure</button><button data-view="face">Front</button><button data-view="upper">Close-up</button><button data-view="chest">Chest</button><button data-view="rear">Rear</button><button data-view="mix" id="go">Mix parts</button></nav>
+</div>
+<div class="controls"><span class="label">Corners</span>
+<div class="level" id="corners" role="group" aria-label="Corner width">
+<button data-wide="0">Subtle</button><button data-wide="1">Broad 45°</button></div>
+<span class="label" id="compare">Compare</span>
+<div class="level" role="group" aria-label="Detail level"></div><p id="hint"></p>
+</div>
+<section id="gallery" aria-label="Casing variants"></section>
+<section id="mix" aria-label="Mix parts" hidden>
+<div id="stage">
+<div id="camera" class="level" role="group" aria-label="Camera"><button>Reset view</button><button>Upper body</button><button>Legs</button><button id="turn">Turn around</button></div>
+<p id="message" role="status">Loading the 3D model…</p>
+</div>
+<aside><div id="kit"></div><div class="tag">Individual parts</div></aside>
+</section>
+<footer><span>Concept geometry · Print fit unverified</span><span>Maintenance series &nbsp; / &nbsp; Casing study</span></footer>
+</main>
+<dialog><header><strong></strong><button id="close" aria-label="Close">×</button></header><img alt=""></dialog>
+<script>
+const $=s=>document.querySelector(s)
+const notes=[
+ ['Service hatch','01   /   Access','Interrupt the seam twice on one side and sink a latch into the opposite edge. The eye supplies the hinge and the motion.'],
+ ['Cooling bank','02   /   Airflow','Group the fins low on the chest. Repeat them on one shoulder and the opposite shin. Use smaller vents on the thigh.'],
+ ['Tool socket','03   /   Power','Leave a ring inside an octagonal recess. Turn a channel around the corner so the coupling seems to connect to something.']
+]
+const rearNotes=[
+ 'A recessed pull suggests a removable battery pack. A short row of indicators sits beside it.',
+ 'The chest intakes lead to a fan on the back. Shallow, swept slots suggest blades beneath the casing.',
+ 'A three-pin connector feeds a smaller return socket. Twin grooves trace the cable between them.'
+]
+const build=[
+ ['The same flat chest gives every example an identical starting point.','The same flat chest gives every example an identical starting point.','The same flat chest gives every example an identical starting point.'],
+ ['Cut one offset outline. Clip its lower corner to reserve room for a smaller component.','Make a broad, low recess. A single clipped corner sets its orientation.','Run an open seam to the edges. Leave a large uninterrupted face below.'],
+ ['Sink the catch and group the vents in the space beside the door.','Cut narrow slots into a shallow tray. The repeated shadows suggest much more depth.','Nest the socket in its recess. Carry the twin grooves around the side.'],
+ notes.map(n=>n[2])
+]
+const gallery=$('#gallery'),dialog=$('dialog'),levels=$('[aria-label="Detail level"]')
+let view=location.hash==='#rear'?'rear':'upper',level=3,wide=1
+let enterRear=false
+let moduleReady
+let custom=[1,3,2,1,0,3,0,0,1,2]
+const picks=['Plain',...notes.map(n=>n[0])]
+const controls=[]
+function field(parent,name,fn,all=false){
+ const row=document.createElement('label')
+ row.textContent=name
+ const el=document.createElement('select')
+ picks.forEach((name,i)=>el.add(new Option(name,i)))
+ if(all){const option=new Option('Mixed',-1);option.disabled=true;el.add(option)}
+ el.onchange=()=>fn(+el.value)
+ row.append(el);parent.append(row)
+ return el
+}
+const preset=field($('#kit'),'Whole figure',applyKit,true)
+function applyKit(i){
+ custom.fill(i)
+ select('mix')
+}
+let group
+;['Helmet','Chest','Left shoulder','Right shoulder','Left gauntlet','Right gauntlet','Left thigh','Right thigh','Left shin','Right shin'].forEach((part,j)=>{
+ if(j>=2&&j%2===0){group=document.createElement('div');group.className='side';$('aside').append(group)}
+ controls.push(field(group||$('aside'),part,i=>{custom[j]=i;updateMix()}))
+})
+async function updateMix(){
+ preset.value=custom.every(x=>x===custom[0])?custom[0]:-1
+ controls.forEach((control,j)=>control.value=custom[j])
+ try {
+  moduleReady??=import('./mix.js')
+  const lab=await moduleReady
+  if(view==='mix'){
+   if(enterRear)lab.showBack()
+   enterRear=false
+   await lab.display(wide,custom)
+  }
+ }catch(err){
+  $('#message').textContent='Could not load the 3D model. The comparison views above are still available.'
+  console.error(err)
+ }
+}
+document.querySelectorAll('#corners button').forEach(b=>b.onclick=()=>{wide=+b.dataset.wide;show()})
+
+notes.forEach(([name,label],i)=>{
+ const a=document.createElement('article')
+ a.innerHTML='<button class="preview" aria-label="Enlarge '+name+'"><img alt="'+name+'"></button><span class="tag">'+label+'</span><h2>'+name+'</h2><p></p>'
+ a.querySelector('button').onclick=()=>{dialog.querySelector('img').src=a.querySelector('img').src;dialog.querySelector('strong').textContent=name;dialog.showModal()}
+ const choose=document.createElement("button")
+ choose.className="choose";choose.onclick=()=>applyKit(level?i+1:0)
+ a.append(choose)
+ gallery.append(a)
+})
+$('#close').onclick=()=>dialog.close()
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+function show(){
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',view===b.dataset.view))
+ document.querySelectorAll('#corners button').forEach(b=>b.setAttribute('aria-pressed',wide===+b.dataset.wide))
+ const mix=view==='mix'
+ for(const el of [gallery,levels,$('#hint'),$('#compare')])el.hidden=mix
+ $('#mix').hidden=!mix
+ $('h1').textContent=mix?'Mix your casing':'One casing, three jobs'
+ if(mix){updateMix();return}
+ gallery.classList.toggle('long',view==='body'||view==='face')
+ levels.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',level===+b.dataset.index))
+ $('#hint').textContent=view==='rear'?'Rear details follow each part’s selected style.':view==='chest'?'Build up the relief one cut at a time.':'Choose Chest to see how the cuts build up.'
+ Array.from(gallery.children).forEach((a,i)=>{
+  const fname=(wide?'wide/':'')+view+(level?i+1:0)+(level&&level<3?'-'+level:'')+'.png'
+  a.querySelector('img').src=fname
+  a.querySelector('.choose').textContent='Start with '+(level?notes[i][0].toLowerCase():'plain')+' →'
+  a.querySelector('p').textContent=view==='rear'
+   ? (level?rearNotes[i]:'Plain leaves the back of each part smooth.')
+   : build[level][i]
+ })
+}
+function select(viewName){
+ enterRear=view==='rear'&&viewName==='mix'
+ view=viewName
+ if(level>0)level=3
+ levels.replaceChildren()
+ const labels=view==='chest'?['Plain','Panel lines','Recesses','Fine detail']:['Plain','Detailed']
+ labels.forEach((t,j)=>{
+  const b=document.createElement('button');b.textContent=t;b.dataset.index=j===labels.length-1?3:j
+  b.onclick=()=>{level=+b.dataset.index;show()};levels.append(b)
+ })
+ show()
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>select(b.dataset.view))
+select(view)
+</script>
+</html>

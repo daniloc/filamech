@@ -1,0 +1,44 @@
+{
+  "name": "printmytoy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "robots": "cd .. && .venv/bin/python -B -m printmytoy.scripts.bake && cd printmytoy && node scripts/colors.mjs && node scripts/illustrate.mjs",
+    "build": "npm run robots && npm run bundle",
+    "bundle": "vite build",
+    "dev": "npm run build && npm run preview",
+    "test": "node --test tests/*.test.js",
+    "typecheck": "tsc --noEmit && tsc -p worker",
+    "verify": "npm run typecheck && npm test && npm run test:geometry && coherence spec --check && coherence run --no-server --fail-on-not-run",
+    "release": "npm run robots && npm run verify && npm run slice && npm run bundle && node scripts/release.mjs && npm run cloud:check",
+    "deploy": "npm run release && node scripts/release.mjs --production && wrangler deploy --config wrangler.production.jsonc",
+    "slice": "cd .. && .venv/bin/python -B -m printmytoy.scripts.slice",
+    "preview": "node scripts/dev.mjs",
+    "test:relay": "node scripts/test-relay.mjs",
+    "slice:studio": "npm run slice -- --studio",
+    "format": "prettier --write src worker/*.ts scripts/*.mjs tests index.html robots/*.json",
+    "cad": "cd .. && .venv/bin/python -B -m printmytoy.geometry.server",
+    "profiles": "cd .. && .venv/bin/python -B -m printmytoy.geometry.specs",
+    "cloud:check": "wrangler deploy --config wrangler.production.jsonc --dry-run",
+    "test:geometry": "cd .. && .venv/bin/python -B -m pytest -q printmytoy/tests/test_geometry.py"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@posthog/coherence": "^1.18.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "fflate": "^0.8.4",
+    "prettier": "^3.10.3",
+    "three": "^0.180.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "posthog-js": "^1.467.12",
+    "zod": "^4.6.7"
+  }
+}

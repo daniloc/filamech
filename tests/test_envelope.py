@@ -241,3 +241,16 @@ def test_gem_torso_has_relief_across_the_center(site):
         if len(axis) and len(adjacent):
             peaks.append(abs(axis[0, 2])-abs(adjacent[:, 2]).mean())
     assert len(peaks) >= 2 and np.median(peaks)*S > .65, peaks
+
+
+@pytest.mark.parametrize("gem", [False, True])
+@pytest.mark.parametrize("roundness", [70, 75, 81, 100])
+def test_narrow_gauntlet_cuff_has_two_walls_around_grip(gem, roundness):
+    # Check the bed before the ridges start. A thin corner here can
+    # leave a gap at the first layer even though the mesh is closed.
+    spans = [max(lo, sleek.ROUND_FLOOR[roundness]) for lo, _ in sleek.SPAN_LIMITS]
+    values = spans + [0, 36, 100] + [roundness]*3 + [1, 0, 1]
+    sleeve = sleek.gauntlet(values, gem).rotate((90, 0, 0))
+    wrist = sleeve.bounding_box()[2]
+    for y in wrist + real(np.arange(.1, 1.5, .2)):
+        assert sleeve.slice(y).offset(-real(.4)).num_contour() == 2, y

@@ -18,6 +18,21 @@
    "walls": 2,
    "infill": "10% gyroid"
   },
+  "bed_contact": {
+   "common_section_depths_mm": [
+    0.001,
+    0.1,
+    0.3,
+    0.32,
+    0.5,
+    0.56,
+    0.7,
+    0.8
+   ],
+   "min_peak_fraction": 0.25,
+   "min_mm2_per_mm_height": 1.0,
+   "linear_ramp_to_mm": 12.0
+  },
   "detail": {
    "raised_min_width": 0.8,
    "groove_min_width": 0.5,
@@ -290,6 +305,7 @@
   "peg_d": 3.2,
   "peg_flat_below_axis": 1.33,
   "peg_slot": 0.6,
+  "slot_end_radius": 0.3,
   "peg_rib": 0.3,
   "gap_between_two_pegs_in_one_port": 0.8
  },
@@ -305,6 +321,22 @@
   "air_under": 0.15,
   "laps": 1.6,
   "gap_between_shells": 0.2
+ },
+ "leg_release": {
+  "key_across_flats": 2.0,
+  "y": -12.0,
+  "opening": 2.6,
+  "straight_span": 3.2,
+  "stop_wall": 0.9,
+  "sides": {
+   "thigh": "outboard",
+   "shin": "both"
+  }
+ },
+ "torso_fit": {
+  "back_pocket": 0.4,
+  "lip_side_gap": 0.25,
+  "gap_between_shells": 0.27
  },
  "wrist": {
   "shaft_d": 4.33,
@@ -391,8 +423,8 @@
    "beyond_leave": 3.93
   },
   "torso_shells_top_y": 28.27,
-  "thigh_armor_bottom_y": -20.67,
-  "shoulder_pad_bottom_y": -14.4,
+  "thigh_armor_bottom_y": -20.0,
+  "shoulder_pad_bottom_y": -14.0,
   "head_jaw_room_half_width": 6.4,
   "ankle_ball_to_sole": 13.33,
   "cutters": [
@@ -434,8 +466,16 @@
   "figure_bones": {
    "about": "Every bone, both fists and the reactor",
    "filament": "pla",
+   "ball_ties": true,
    "process": {
-    "seam_position": "random"
+    "seam_position": "random",
+    "wall_generator": "arachne",
+    "outer_wall_speed": [
+     "50"
+    ],
+    "bridge_speed": [
+     "25"
+    ]
    },
    "parts": [
     "skeleton/chest",
@@ -461,15 +501,18 @@
     "sleek/chest_back",
     "sleek/shoulder_left",
     "sleek/shoulder_right",
-    "sleek/gauntlet x2",
+    "sleek/gauntlet_left",
+    "sleek/gauntlet_right",
     "sleek/pelvis_front",
     "sleek/pelvis_back",
     "sleek/thigh_front_left",
     "sleek/thigh_front_right",
     "sleek/thigh_back_left",
     "sleek/thigh_back_right",
-    "sleek/shin_front x2",
-    "sleek/shin_back x2",
+    "sleek/shin_front_left",
+    "sleek/shin_front_right",
+    "sleek/shin_back_left",
+    "sleek/shin_back_right",
     "sleek/boot_left",
     "sleek/boot_right",
     "rings/elbow_block",
@@ -498,6 +541,16 @@
    "parts": [
     "skeleton/chest",
     "skeleton/pelvis"
+   ]
+  },
+  "torso_test": {
+   "about": "Chest and back armor with the 2+1 plugs. Fit the back first",
+   "filament": "pla",
+   "walls": 2,
+   "infill": "10%",
+   "parts": [
+    "sleek/chest_front",
+    "sleek/chest_back"
    ]
   },
   "core_test": {
@@ -545,7 +598,8 @@
    "parts": [
     "hero/chest_front",
     "hero/chest_back",
-    "hero/gauntlet x2"
+    "hero/gauntlet_left",
+    "hero/gauntlet_right"
    ]
   },
   "hero_lower": {
@@ -560,8 +614,10 @@
     "hero/thigh_front_right",
     "hero/thigh_back_left",
     "hero/thigh_back_right",
-    "hero/shin_front x2",
-    "hero/shin_back x2",
+    "hero/shin_front_left",
+    "hero/shin_front_right",
+    "hero/shin_back_left",
+    "hero/shin_back_right",
     "hero/boot_left",
     "hero/boot_right"
    ]

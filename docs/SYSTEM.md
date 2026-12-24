@@ -34,7 +34,7 @@ Print the shaft and adapters lying flat, so the split legs bend along their laye
 
 A forearm is whatever snaps onto the elbow ball. Give your model a cup (`cup.stl`), and add the wrist recess from `forearm.stl` if you want it to take hands.
 
-To hide the elbow, wrap it in a shroud: leave a round space 6.4 in radius around the cup, then subtract `elbow_sweep_cutter.stl`, which is every position the upper arm can take. The elbow keeps its full forward bend, tilt and twist, and stops 25 degrees back from straight. Keep upper arm armor at least 9.3 from the elbow ball. The gauntlets in both sets do this. A gauntlet slides up the forearm from the wrist before the hand goes in.
+To hide the elbow, wrap it in a shroud: leave a round space 6.4 in radius around the cup, then subtract `elbow_sweep_cutter.stl`, which is every position the upper arm can take. The elbow keeps its full forward bend, tilt and twist, and stops 25 degrees back from straight. Keep upper arm armor at least 9.3 from the elbow ball. The gauntlets in both sets do this. A gauntlet slides up the forearm from the wrist before the hand goes in. Two bands of four tapered ribs each grip the full-width part of the forearm with about 0.195 mm of interference.
 
 ## Making an arm cannon from rings
 
@@ -54,7 +54,7 @@ Rings print standing on their wrist-side end. A muzzle prints standing on its fr
 
 The arm sweeps a fixed round shape about the shoulder axis whatever its pose, so armor can close right round the joint. Measured inward from the ball's centre toward the body, leave 4.6 within a 4.9 radius of that axis, 5.9 out to a 9.1 radius if a shoulder pad has to swing through, and 3.9 beyond that. `shoulder_socket()` in `armature/reach.py` cuts exactly this, and `torso()` in `armature/shells.py` applies it to any skin. Stop the shells at 28.3 above the waist joint so the head can turn.
 
-Chest and back shells print upside down on their flat tops without supports. Each has three plugs. Front and back share the chest's holes, so the plug tips stop 0.8 apart.
+Fit the back first. Its pocket has 0.4 mm of relief behind the ribs and keeps the plug seating pads at their original depth. A tapered lip on each side of the chest covers the seam up to the shoulder opening. Chest and back shells print upside down on their flat tops with built-in plug webs. The front has two plugs, in the outer ports, and the back has one, in the middle. No port is shared, so each plug reaches 5.9 into the 6.7 thick chest and its long prongs press in easily. Three short plugs per shell were hard to fit.
 
 The chest bone's front carries the reactor seat, a threaded hole that runs almost to the back. Armor that covers it needs nothing special; armor with a window there shows the reactor.
 
@@ -62,23 +62,37 @@ The chest bone's front carries the reactor seat, a threaded hole that runs almos
 
 Split each piece into a front and a back along the middle of the bone. Give each shell one plug, and never let two plugs meet in a hole if there are two holes to use: fronts go right through the bone in the upper port, backs in the lower.
 
-Print shells standing up, so the plugs lie along the layers and don't snap. `plug()` in `armature/plugs.py` makes the plug and its support together:
+Print shells standing up so the plugs lie along the layers. Shoulder pads and rear thigh shells end exactly at the plug flat. Both prongs print directly on the bed. Leave them intact and peel only the rim off the rear thigh. The brim is cut away from the plug and its slot.
 
-- **The plug** is split into two prongs with a 0.3 rib on each, so it squeezes into its port.
+`plug()` in `armature/plugs.py` generates a breakaway web only for elevated plugs. Pass the bed height in the shell’s frame to omit the web when the flat sits on the bed.
+
+- **The plug** is split into two prongs with a 0.3 rib on each, so it squeezes into its port. The slot ends in a 0.3 radius. Long ribs taper at the tip. The shoulder plug has a flared base and the ribs start 3.7 from the wall.
 - **The web** under it is 0.9 thick, widening to 1.5 under the plug. It climbs from the shell's wall at 45 degrees and touches only at 0.4 teeth.
 - **A tab** rises past the plug's tip. Twist the web off by it.
 
 `brim()` adds a one-layer rim that peels off, for tall shells on small feet. These supports are part of the STL files, so leave slicer supports off.
 
-Where a front and back shell meet, `lip()` in `armature/shells.py` gives the front one a raised lip, 0.6 thick, that laps 1.6 over the edge of the back one. The seam then reads as one plate over another.
+On thighs and lower legs, `lip()` in `armature/shells.py` gives the front one a raised lip, 0.6 thick, that laps 1.6 over the edge of the back one. The seam then reads as one plate over another.
 
 - **Hip:** the same rule as the shoulder. `swept()` in `armature/reach.py` measures the space any thigh armor needs and cuts it from the hip armor.
 - **Knee:** the elbow rule turned backward. Mirror `elbow_sweep_cutter.stl` front to back, and stop thigh armor 9 above the knee ball.
 - **Ankle:** leave a 7.3 radius around the ankle ball.
 
+## Removing leg armor
+
+The front panel carries a release recess level with its upper plug. Find it on the outside of the thigh or either side of the shin. The straight section is 3.2 mm along the leg, with a 2.6 mm opening and a 0.9 mm stop between the tool and bone. The sloping edge supports the return of the seam cover as it prints.
+
+1. Hold the rear shell against the bone. Insert the short straight end of a 2 mm hex key sideways into the recess. Rest it on the thick rear edge. Keep pressure off the thin overlapping strip.
+2. Gently rock the exposed end toward the rear until the front starts to lift. Pull the front straight off by hand. Stop if the wall bends or turns white.
+3. Push the flat end of the key through the exposed lower hole to press both tips of the rear plug outward. Refit the rear panel first.
+
+This procedure applies to the two-port legs. The hips and standard torso share ports between panels.
+
 ## Making a head
 
 There is no head bone. A head is any print with the cup on it, opening down. Print it on its back: the face is then drawn in the printer's sharp x/y plane, and the jaws bend along the layers. The neck ball can sit up inside the skull, as it does in the examples: `neck_socket()` in `armature/shells.py` is the neck cup with a split nape plate that hides the ball from behind. Leave 6.4 clear either side of the ball for the jaws to open.
+
+The Envelope helmet has a [visor release slot](ENVELOPE.md#remove-a-visor) behind the center of each removable lens. Access it from the chin with the helmet off.
 
 The Hero head is split by color, so it needs no paint and no multicolor printer. All four parts print face up, without supports:
 
@@ -94,6 +108,21 @@ To make your own face, keep the outline, the flat back and the side springs of `
 ## Making a foot
 
 There is no foot bone: the armor is the foot. A foot is any print with a cup on it, 13.3 from ankle ball to sole. Print it on its inner side so the cup's jaws bend along the layers, and keep everything 6.5 clear of the ankle in front and behind. `boot_left.stl` and `boot_right.stl` in either set are the examples.
+
+## Bed contact
+
+Give every separate print a broad, flat base. The area that counts is the material shared by the bed face and the first several layers. A one-layer brim helps with peeling, but contributes nothing where there is air above it. Keep a full section at the bottom of a bevel and cut the joint clearance through that section. For shins the knee end sits on the plate.
+
+A bone can pass the area check while its ball starts on a separate patch. For PLA on textured PEI, the `figure_bones` slicer connects each ball to its own bone with a one-layer tie and checks for one continuous first-layer island. A 45° pull tab rises 1.6 mm from the round pad, perpendicular to the neck. Only the first layer joins the tie to the ball and bone. The base must pass the area check before adding ties. Exported skeleton STLs retain the original geometry.
+
+At this scale, require both of these per body in its print orientation.
+
+- At least 25% of the largest sampled horizontal section above the brim.
+- At least 1 mm² for each millimetre of height. Below 12 mm tall, multiply this requirement by height / 12 to allow small inserts.
+
+The cannon forge uses the same limits. It widens narrow outer rings locally at the plate and measures each cut solid again before saving. The bore, lock post and elbow clearances keep their original cutters.
+
+For example, a 31.3 mm panel with a 110 mm² peak section needs at least 31.3 mm². The [check](../armature/contact.py) intersects sections just above the bed and at layer centers through 0.80 mm, covering 0.20 mm first layers followed by 0.20 or 0.24 mm layers. It samples the rest at intervals up to 0.5 mm. These are design limits for this system. They cannot predict adhesion or bond strength. Check the actual first few layers in Preview, especially after changing orientation, layer height or nozzle.
 
 ## Detail
 

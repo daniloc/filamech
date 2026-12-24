@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Filamech Armor System · printmytoy.app</title>
+    <meta
+      name="description"
+      content="Pose a robot, design its armor and print the whole kit on one plate. Free Bambu 3MF and STL downloads."
+    />
+    <meta name="theme-color" content="#f5f2e9" />
+    <link rel="icon" href="/bot.svg" />
+  </head>
+  <body data-page="home">
+    <div class="folds" aria-hidden="true">
+      <div></div>
+      <div></div>
+      <div></div>
+    </div>
+    <header>
+      <button class="brand" data-go="home" aria-label="Filamech · Print My Toy home">
+        <img src="/bot.svg" alt="" width="42" height="38" /><span class="publisher">printmytoy.app</span
+        ><span class="presents">Presents</span
+        ><span class="mini-logo"
+          ><img alt="Filamech" width="135" height="21" src="/filamech.svg" /><span>Armor System</span></span
+        >
+      </button>
+      <div class="nav">
+        <button class="soft" data-go="guide" id="guide-btn"><i data-icon="book"></i> Build guide</button>
+        <button class="icon" id="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">
+          <i data-icon="full"></i>
+        </button>
+        <button class="soft" id="library" aria-haspopup="dialog" hidden>My robots</button>
+        <button class="soft" id="back" data-go="home" hidden><i data-icon="back"></i> All robots</button>
+      </div>
+    </header>
+    <main>
+      <section id="surface" aria-label="Robot viewer">
+        <div class="technical" aria-hidden="true"></div>
+        <div id="studio">
+          <div id="loading"><img src="/bot.svg" width="42" alt="" /><span>Assembling robot…</span></div>
+        </div>
+        <div id="manual" hidden>
+          <div class="sheet-head">
+            <strong id="figure-title"></strong>
+            <div class="row">
+              <button
+                class="icon"
+                id="print-guide"
+                title="Print all instructions"
+                aria-label="Print all instructions"
+              >
+                <i data-icon="print"></i>
+              </button>
+              <button class="soft" id="guide-view"><i data-icon="cube"></i><span>3D view</span></button>
+            </div>
+          </div>
+          <button id="drawing" aria-label="Enlarge illustration">
+            <img id="figure" alt="" />
+            <i data-icon="expand"></i>
+          </button>
+          <nav id="sheets" aria-label="Build steps">
+            <button>01 <span>Plate</span></button>
+            <button>02 <span>Cleanup</span></button>
+            <button>03 <span>Frame</span></button>
+            <button>04 <span>Armor</span></button>
+          </nav>
+        </div>
+        <div class="cover">
+          <h1 class="lockup">
+            <img alt="Filamech" width="686" height="106" src="/filamech.svg" />
+            <span>Armor System</span>
+          </h1>
+          <div class="identity" id="identity">
+            <div class="kit-index">
+              <div id="number">3D print kit</div>
+            </div>
+            <div class="kit-heading">
+              <h2 id="name">Maintenance</h2>
+              <div class="pager">
+                <button class="icon" id="prev" aria-label="Previous robot"><i data-icon="left"></i></button>
+                <button class="icon" id="next" aria-label="Next robot"><i data-icon="right"></i></button>
+              </div>
+            </div>
+            <p class="sub">
+              <span><i data-icon="cube"></i><span id="piece-count"></span></span
+              ><span><i data-icon="plate"></i>One plate</span><span><i data-icon="snap"></i>No glue</span>
+            </p>
+          </div>
+          <div id="home-controls">
+            <div class="cta">
+              <div class="split">
+                <button id="print" class="primary"><i data-icon="print"></i>Print now</button
+                ><label class="format"
+                  ><select id="format" aria-label="Print format">
+                    <option value="3mf">3MF</option>
+                    <option value="stl">STL</option></select
+                  ><i data-icon="down"></i
+                ></label>
+              </div>
+              <button class="secondary" data-go="edit"><i data-icon="sliders"></i>Customize</button>
+            </div>
+            <p id="summary" class="fine">Bambu Studio · Single color · Free download</p>
+          </div>
+
+          <div class="arm-print" aria-hidden="true"></div>
+        </div>
+        <div id="tools">
+          <button class="icon" id="reset" aria-label="Reset pose" title="Reset pose">
+            <i data-icon="reset"></i>
+          </button>
+          <button class="icon" id="wave" aria-label="Wave" title="Wave"><i data-icon="hand"></i></button>
+          <button class="icon" id="stride" aria-label="Running pose" title="Running pose">
+            <i data-icon="run"></i>
+          </button>
+          <button
+            class="icon"
+            id="explode"
+            aria-label="Explode assembly"
+            title="Exploded view"
+            aria-pressed="false"
+          >
+            <i data-icon="layers"></i>
+          </button>
+        </div>
+
+        <nav id="robot-pages" aria-label="Choose a robot"></nav>
+        <div class="hint">
+          <i data-icon="drag"></i>Drag a limb to pose<span></span>Drag the background to turn
+        </div>
+        <div class="folio" aria-hidden="true">
+          <span class="print-bars"></span><span id="figure-ref">FM–01</span>
+        </div>
+        <div id="checking" role="status" hidden></div>
+        <div id="edit-tools" hidden>
+          <div class="segment" role="group" aria-label="Interaction mode">
+            <button id="select-mode" aria-pressed="true"><i data-icon="pointer"></i>Select part</button>
+            <button id="pose-mode" aria-pressed="false"><i data-icon="hand"></i>Pose</button>
+          </div>
+          <button id="bare" role="switch" aria-checked="false" title="Hide armor to see the skeleton">
+            <span class="switch-track"></span>Skeleton
+          </button>
+        </div>
+      </section>
+      <aside id="editor" aria-label="Customize" hidden>
+        <div class="toprow editor-head">
+          <div class="segment tabs" role="group" aria-label="Editor">
+            <button id="design-tab" aria-pressed="true">Design</button>
+            <button id="mcp-tab" aria-pressed="false">MCP <span id="dot"></span></button>
+          </div>
+          <div class="row">
+            <button id="undo" aria-label="Undo" title="Undo" class="icon"><i data-icon="undo"></i></button>
+            <button id="redo" aria-label="Redo" title="Redo" class="icon"><i data-icon="redo"></i></button>
+          </div>
+        </div>
+        <div id="design" class="panel">
+          <div class="part-picker">
+            <div class="row">
+              <label for="parts" class="caption">Part</label>
+              <select id="parts" aria-label="Armor part"></select>
+              <button class="soft" id="focus">Focus</button>
+            </div>
+            <div class="segment" id="side" role="group" aria-label="Robot side"></div>
+          </div>
+          <p id="mode-note" class="fine" hidden></p>
+          <div class="row style-row">
+            <label for="style">Shell style</label>
+            <select id="style"></select>
+          </div>
+          <p id="mixed" class="fine" hidden>
+            These sides differ. Choose Left or Right to edit one, or pick a style for both.
+          </p>
+          <div id="stack" class="field" hidden>
+            <div class="toprow">
+              <span class="caption">Elbow → Wrist · 28 mm</span
+              ><button class="soft" id="add-band">+ Ring</button>
+            </div>
+            <div id="bands" class="segment"></div>
+            <div class="toprow">
+              <strong id="band-name"></strong><button id="remove-band" class="text">Remove ring</button>
+            </div>
+            <div class="row">
+              <select id="band-profile" aria-label="Ring profile"></select>
+              <input type="color" id="band-color" aria-label="Ring color" /><button
+                id="band-reset"
+                class="text"
+              >
+                Inherit
+              </button>
+            </div>
+            <output id="band-size"></output>
+            <p id="ring-help" class="fine">
+              Drag a seam toward the elbow or wrist to resize the adjoining rings. Pull across a ring to
+              change its thickness. Pull the lower collar grip to flare the rim. Hold Shift for fine
+              adjustments.
+            </p>
+            <p id="jet-help" class="fine" hidden>
+              Pull the side grip to widen the cowl and the end grip to lengthen it. The orange grip adjusts
+              the center bell. Both rims print face down.
+            </p>
+            <span class="caption">Wrist cap</span>
+            <div class="row">
+              <select id="cap" aria-label="Tool cap">
+                <option value="wrench">Wrench</option>
+                <option value="cannon">Arm cannon</option>
+              </select>
+              <input type="color" id="cap-color" aria-label="Cap color" /><button id="cap-reset" class="text">
+                Inherit
+              </button>
+            </div>
+            <div id="bell-plug" class="field" hidden>
+              <div class="toprow">
+                <label for="plug-color" class="caption">Bell plug</label>
+                <button id="plug-export" class="soft">Plug STL</button>
+              </div>
+              <div class="row">
+                <input type="color" id="plug-color" aria-label="Bell plug color" />
+                <button id="plug-reset" class="text">Use visor color</button>
+              </div>
+              <p class="fine">
+                Print the grooved face down. Press the narrow end into the bell until the face sits flush.
+              </p>
+            </div>
+            <p class="fine">
+              Leave the hand off. Slide the elbow collar onto the core first. Align the cap tabs with the
+              wrist slots, press in and twist a quarter turn.
+            </p>
+          </div>
+          <p id="covered" class="fine" hidden>
+            A tool replaces this hand. Switch back to a regular sleeve under Gauntlets to restore it.
+          </p>
+          <div id="outline" class="field" hidden></div>
+          <div id="profile" class="field" hidden></div>
+          <div id="tool-presets" class="field" hidden>
+            <span class="caption">Tool gauntlets</span>
+            <div class="row">
+              <button class="soft" id="wrench">Wrench</button
+              ><button class="soft" id="cannon">Arm cannon</button>
+            </div>
+            <button class="text" id="diver">Try the Breakwater diver with both tools</button>
+          </div>
+          <div class="field">
+            <div class="toprow">
+              <label id="paint-label" class="caption" for="local-paint">Part color</label
+              ><button class="text" id="inherit">Use spool</button>
+            </div>
+            <div class="row">
+              <input id="local-paint" type="color" aria-label="Selected part color" /><span
+                id="local-hex"
+              ></span>
+            </div>
+          </div>
+          <div class="field">
+            <span class="caption">Filaments</span>
+            <div id="palette"></div>
+          </div>
+          <div class="row wrap">
+            <button id="save" class="text">Download JSON</button
+            ><button id="open" class="text">Open JSON</button
+            ><input type="file" accept=".json" id="file" hidden /><button id="resume" class="text" hidden>
+              Resume draft
+            </button>
+          </div>
+        </div>
+        <div id="mcp" class="panel" hidden>
+          <div>
+            <h3>Bring your agent</h3>
+            <p>
+              Let an MCP client sculpt any armor panel, inspect the 3D model and refine the fit. You can undo
+              each accepted design.
+            </p>
+          </div>
+          <button class="secondary" id="connect">Start session</button>
+          <div id="connected" hidden>
+            <label class="caption" for="mcp-url">Private MCP URL</label>
+            <input type="text" id="mcp-url" readonly />
+            <div class="row wrap">
+              <button class="soft" id="copy">Copy URL</button
+              ><button class="soft" id="config">Copy JSON config</button>
+            </div>
+            <p>
+              Anyone with this link can see the robot and edit its design while connected. Closing the tab or
+              disconnecting revokes access. Sessions last up to an hour.
+            </p>
+          </div>
+          <div>
+            <span class="caption">Try asking</span>
+            <blockquote>
+              “Design a faceted helmet with a T visor. Widen the shoulders and flare both shins. Check the
+              side view and refine the silhouette.”
+            </blockquote>
+          </div>
+          <p id="activity" role="status">Session off</p>
+        </div>
+        <div class="download">
+          <div id="proof" role="status" hidden></div>
+          <div class="row">
+            <select id="scope" aria-label="Parts to export">
+              <option value="full">Full robot</option>
+              <option value="armor">Armor only</option>
+              <option value="part">Selected part</option></select
+            ><select id="export-type" aria-label="Export format">
+              <option value="3mf">Bambu 3MF</option>
+              <option value="stl">STL</option>
+              <option value="zip">By color · ZIP</option>
+            </select>
+          </div>
+          <button class="primary" id="export"><i data-icon="download"></i>Download kit</button>
+          <p class="fine" id="export-note"></p>
+        </div>
+      </aside>
+      <aside id="guide" hidden>
+        <div>
+          <div class="number" id="guide-robot"></div>
+          <h2 id="guide-title">Build guide</h2>
+          <p id="guide-status"></p>
+        </div>
+        <div class="row">
+          <a class="primary" id="again" download><i data-icon="download"></i><span></span></a
+          ><a class="soft" id="other" download></a>
+        </div>
+        <p class="fine" id="estimate"></p>
+        <div id="instructions" aria-live="polite">
+          <section class="step">
+            <h3>Set up the plate</h3>
+            <p id="guide-settings"></p>
+            <p>
+              Use a 0.4 mm nozzle. Keep the supplied orientation and 100% scale. Turn off slicer supports and
+              extra brims. The parts have built-in supports.
+            </p>
+            <p>
+              <b>PLA and PETG are both tested.</b> PETG works especially well for translucent parts. Select
+              the matching filament profile before slicing.
+            </p>
+            <p id="slice-advice" hidden></p>
+            <p id="finish-tip"></p>
+            <a class="soft" id="spools" download>Get color plates · ZIP</a>
+          </section>
+          <section class="step" hidden>
+            <h3>Free the pieces</h3>
+            <button class="soft" id="motion">Still drawing</button>
+            <p>Let the plate cool, then lift off the parts. The gray pieces in the drawing are removable.</p>
+            <p>
+              <b>A · Ball tabs</b> Hook a fingernail under each raised grip. Peel outward, away from the ball
+              (to the left in the drawing). Remove all 11 tabs and the thin rims around the shells.
+            </p>
+            <p>
+              <b>B · Peg supports</b> Twist the thin web beneath each raised peg with pliers, or clip the tiny
+              connecting teeth with angled snips.
+            </p>
+            <p>Keep both prongs on each peg. Shoulder and rear thigh pegs sit on the bed and have no web.</p>
+          </section>
+          <section class="step" hidden>
+            <h3>Assemble the frame</h3>
+            <p>
+              <b>A · Ball joints</b> Press the forearm cups straight onto the elbow balls. Do the same with
+              the shins at the knees.
+            </p>
+            <p>
+              Hold each limb straight out to the side. Face the open end of the cup toward the shoulder or hip
+              ball and press straight in. Swing the limb down only after the ball seats.
+            </p>
+            <p>
+              The tiny contacts inside the split release as it flexes. Leave the roots intact. Stop if a
+              finger lifts or turns white.
+            </p>
+            <p>
+              <b>B · Waist lock</b> Turn the hips sideways to line up the tabs with the chest slots. Push the
+              post in and turn the hips a quarter turn to face forward.
+            </p>
+            <p>Screw the reactor clockwise into the front of the chest until it seats.</p>
+            <button class="soft" data-stage="1">See assembled frame in 3D</button>
+          </section>
+          <section class="step" hidden>
+            <h3>Fit the armor</h3>
+            <p>Read L and R from the robot’s point of view. Match the recessed marks on each pair.</p>
+            <div id="tool-assembly" hidden></div>
+            <p id="sleeve-assembly">
+              <b>A · Arms</b> Slide each gauntlet up from the wrist, then push in the hand. Press the shoulder
+              plates into the upper arms.
+            </p>
+            <p><b>B · Torso</b> Fit the back panel first, then press the chest plate into place.</p>
+            <p>
+              <b>C · Lower body</b> Fit the rear panels (B) before the front panels (F) on the hips, thighs
+              and shins. Snap the boots onto the ankle balls.
+            </p>
+            <p><b>D · Head</b> Press the visor into its recess, then snap the helmet onto the neck ball.</p>
+            <div class="row wrap">
+              <button data-stage="2" class="soft">Rear panels</button>
+              <button data-stage="3" class="soft">Complete</button>
+            </div>
+          </section>
+        </div>
+        <div class="row" id="step-actions">
+          <button class="soft" id="previous-step" aria-label="Previous step"><i data-icon="left"></i></button>
+          <button class="secondary" id="next-step">Next step <i data-icon="right"></i></button>
+          <button class="secondary" data-go="edit">Design another set <i data-icon="right"></i></button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="models" aria-labelledby="models-title">
+      <div class="row">
+        <h2 id="models-title">My robots</h2>
+        <button id="close-models" autofocus class="icon" aria-label="Close my robots">×</button>
+      </div>
+      <p>
+        Edits autosave in this browser after each fit check. Share a link to open a copy of this robot in the
+        editor.
+      </p>
+      <div class="row wrap">
+        <input id="model-name" aria-label="Robot name" type="text" maxlength="60" />
+        <button class="soft" id="rename">Rename</button>
+        <button class="soft" id="save-copy">Save a copy</button>
+      </div>
+      <div class="row wrap" id="share-actions">
+        <button class="soft" id="copy-link">Copy link</button>
+        <button class="soft" id="copy-code">Copy code</button>
+        <button class="soft" id="paste-code" aria-controls="import-code">Paste link or code</button>
+      </div>
+      <div id="import-code" hidden>
+        <textarea
+          id="robot-code"
+          rows="3"
+          spellcheck="false"
+          maxlength="48000"
+          aria-label="Robot link or code"
+          placeholder="Paste a robot link or PMT1. code here"
+        ></textarea>
+        <button class="soft" id="load-code">Open as new robot</button>
+      </div>
+      <p role="status" id="model-status"></p>
+      <h3 class="caption">Saved on this device</h3>
+      <div id="model-list"></div>
+    </dialog>
+    <dialog id="detail">
+      <form method="dialog">
+        <button class="icon" aria-label="Close illustration"><i data-icon="close"></i></button>
+      </form>
+      <div><img alt="" /></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

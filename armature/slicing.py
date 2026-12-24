@@ -8,6 +8,8 @@ import tomllib
 import zipfile
 from pathlib import Path
 
+from . import ball_ties, contact
+from .solids import read_stl, write_stl
 from .build import ROOT, STL
 
 STUDIO = Path(os.environ.get("BAMBU_STUDIO", "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"))
@@ -31,22 +33,56 @@ def files(plate):
     return out
 
 
-def cut(name, plate):
+def prepared_files(plate, directory, height):
+    """Preserve one STL per part, putting print-only changes in the work folder."""
+    paths = files(plate)
+    prepared = {}
+    ties = plate.get("ball_ties") and plate.get("filament", "").startswith("pla")
+    for path in dict.fromkeys(paths):
+        mesh = read_stl(path)
+        contact.require(path.name, mesh)
+        if ties and ball_ties.anchors(path.stem):
+            dest = directory / str(len(prepared)) / path.name
+            dest.parent.mkdir()
+            write_stl(ball_ties.attach(path.stem, mesh, height), dest)
+            contact.require(path.name, read_stl(dest))
+            prepared[path] = dest
+        else:
+            prepared[path] = path
+    if "object_names" not in plate:
+        return [prepared[p] for p in paths]
+    # Distinct input names make repeated copies identifiable in the skip UI.
+    named = []
+    for path, label in zip(paths, plate["object_names"], strict=True):
+        if not label or Path(label).name != label:
+            raise ValueError("Invalid part label")
+        dest = directory / (label + ".stl")
+        with dest.open("xb") as f:
+            f.write(prepared[path].read_bytes())
+        named.append(dest)
+    return named
+
+
+def cut(name, plate, *, machine_profile=None, process_profile=None, filament_profile=None):
     """Slice one plate. Returns (minutes, grams)."""
     if not STUDIO.exists():
         raise SystemExit(f"Bambu Studio isn't at {STUDIO}. Set BAMBU_STUDIO to its program file.")
+    machine_profile = machine_profile or PROFILES / "machine_a1_0.4.json"
+    process_profile = process_profile or PROFILES / "process_{:.2f}.json".format(plate.get("layer", .2))
     PLATES.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        process = json.loads((PROFILES / "process_{:.2f}.json".format(plate.get("layer", .2))).read_text())
+        process = json.loads(process_profile.read_text())
         process |= {"wall_loops": str(plate.get("walls", process["wall_loops"])), "sparse_infill_density": plate.get("infill", process["sparse_infill_density"])}
         process |= plate.get("process", {})       # any other Bambu Studio process setting, by its own name
+        paths = prepared_files(plate, Path(tmp), float(process["initial_layer_print_height"]))
+        filament_profile = filament_profile or PROFILES / FILAMENTS[plate.get("filament", "petg")]
         if plate.get("brim"):       # a peel-off rim round each part, for filament that lets go of the bed
             process |= {"brim_type": "outer_only", "brim_width": str(plate["brim"]), "brim_object_gap": "0.1"}
         (Path(tmp) / "process.json").write_text(json.dumps(process))
         run = subprocess.run(
-            [STUDIO, "--datadir", tmp, "--load-settings", f"{PROFILES / 'machine_a1_0.4.json'};{Path(tmp) / 'process.json'}",
-             "--load-filaments", PROFILES / FILAMENTS[plate.get("filament", "petg")], "--curr-bed-type", "Textured PEI Plate", "--orient", "0", "--arrange", "1",
-             "--slice", "0", "--export-3mf", f"{name}.3mf", "--outputdir", tmp, *files(plate)],
+            [STUDIO, "--datadir", tmp, "--load-settings", f"{machine_profile};{Path(tmp) / 'process.json'}",
+             "--load-filaments", filament_profile, "--curr-bed-type", "Textured PEI Plate", "--orient", "0", "--arrange", "1",
+             "--slice", "0", "--export-3mf", f"{name}.3mf", "--outputdir", tmp, *paths],
             cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         made = Path(tmp) / f"{name}.3mf"
         if run.returncode or not made.exists():

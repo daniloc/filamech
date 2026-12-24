@@ -56,13 +56,16 @@ export function studio(host, pick) {
   orbit.maxZoom=6;
   orbit.rotateSpeed=.65;
   let editing = null;
+  function reflectedDetail() {
+    return editing.id.startsWith('foot') ? editing.id.endsWith('L') : editing.id.endsWith('R');
+  }
   function projectHandles() {
     if(!editing) return;
     ortho.updateMatrixWorld();
     const w=host.clientWidth, h=host.clientHeight;
     // Map a design-space point to CSS pixels in the same camera as the mesh.
     editing.place((x,y,z)=>{
-      const p=new T.Vector3(x,y,z).project(ortho);
+      const p=new T.Vector3(reflectedDetail()?-x:x,y,z).project(ortho);
       return [(1+p.x)*w/2,(1-p.y)*h/2];
     });
     dirty=true;
@@ -71,16 +74,22 @@ export function studio(host, pick) {
   function detailView(snap=false) {
     const {size,center,axes}=editing.config;
     const w=host.clientWidth, h=host.clientHeight, px=Math.min(w/(size*.9),h/size);
-    // Orient the boot along its length. Each other piece uses its design frame.
+    // Boots are modeled toe along +X. Inspect them standing on their soles.
     const basis=axes.map(i=>new T.Vector3().setComponent(i,1));
-    sample.setRotationFromMatrix(new T.Matrix4().makeBasis(...basis).transpose());
+    // Reflect in the editor's width axis, after remapping boot coordinates.
+    sample.scale.set(1,1,1);
+    sample.scale.setComponent(axes[0],reflectedDetail()?-1:1);
+    if(editing.config.dial) sample.rotation.set(0,-Math.PI/2,0);
+    else sample.setRotationFromMatrix(new T.Matrix4().makeBasis(...basis).transpose());
     Object.assign(ortho,{left:-w/2/px,right:w/2/px,top:h/2/px,bottom:-h/2/px});
     if(snap) {
       const dim=editing.axis;
-      orbit.target.set(...center);
+      if(editing.config.dial) orbit.target.set(-1,-7,5);
+      else orbit.target.set(...center);
+      if(reflectedDetail()) orbit.target.x*=-1;
       ortho.zoom=1;
       ortho.position.setFromSphericalCoords(100,Math.PI/2-(dim===2 ? .36 : 0),
-        [0,-Math.PI/2,.64][dim]+(editing.id==='chest_back'?Math.PI:0)).add(orbit.target);
+        [0,-Math.PI/2,.64][dim]+(editing.id==='chest_back'||editing.plate===1?Math.PI:0)).add(orbit.target);
       orbit.update();
     }
     ortho.updateProjectionMatrix();
@@ -178,6 +187,27 @@ export function studio(host, pick) {
     camera.updateProjectionMatrix();
     if(editing) detailView(); else fit();
   }).observe(host);
+  // Only a press on the visible insert grabs it. The rest of the
+  // viewport keeps orbit controls, including Shift-drag over the lens.
+  let lensDrag;
+  host.addEventListener('pointerdown',e=>{
+    if(!editing?.dragLens || e.button || !e.isPrimary || e.shiftKey || e.ctrlKey || e.metaKey) return;
+    const rect=host.getBoundingClientRect(), ray=new T.Raycaster();
+    ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},ortho);
+    if(ray.intersectObjects(sample.children)[0]?.object!==sample.children[1] || !sample.children[1]) return;
+    const rise=new T.Vector3(0,1,0).project(ortho).sub(new T.Vector3().project(ortho)).y*rect.height/2;
+    if(rise<1) return;
+    e.stopPropagation();
+    host.setPointerCapture(e.pointerId);
+    host.style.cursor='ns-resize';
+    lensDrag={pointer:e.pointerId,y:e.clientY,rise,move:editing.dragLens()};
+  },true);
+  host.addEventListener('pointermove',e=>{
+    if(lensDrag?.pointer===e.pointerId) lensDrag.move((lensDrag.y-e.clientY)/lensDrag.rise);
+  });
+  host.addEventListener('lostpointercapture',e=>{
+    if(lensDrag?.pointer===e.pointerId) {lensDrag=null;host.style.cursor='';}
+  });
   let down;
   host.addEventListener('pointerdown', e => {down = [e.clientX,e.clientY];});
   host.addEventListener('pointerup', e => {
@@ -190,11 +220,12 @@ export function studio(host, pick) {
   renderer.setAnimationLoop(() => {
     if(!dirty) return;
     if(editing) {
-      // Include the visor and both halves of a split shell, without the
-      // assembly's explode offsets or the bone transforms.
+      // Isolate the chosen plate in its own frame. Together shows the pair.
       sample.clear();
-      for(const part of groups[editing.id].children)
-        sample.add(new T.Mesh(part.geometry,part.material));
+      for(const [i,part] of groups[editing.id].children.entries()) {
+        if(editing.plate==null || i===editing.plate)
+          sample.add(new T.Mesh(part.geometry,part.material));
+      }
       renderer.render(detail,ortho);
     } else renderer.render(scene,camera);
     dirty=false;
