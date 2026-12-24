@@ -2,7 +2,7 @@
   "id": "breakwater",
   "name": "Breakwater",
   "number": 3,
-  "revision": 1,
+  "revision": 4,
   "colors": ["#ff9f12", "#29424b", "#33f4ec", "#29424b"],
   "filaments": {
     "#ff9f12": "Orange",

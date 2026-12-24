@@ -1,5 +1,5 @@
 import printTimes from './print-times.json'
-import { breakwater } from './assembly'
+import { zipName, armGuide, filamentTip, frameMaterials } from './assembly'
 import { models, modelLink, sharedCode, fromCode, type SavedModel } from './models'
 import { modelDialog } from './library'
 import { liveSlider } from './slider'
@@ -13,6 +13,7 @@ import { keepGeometry, inventory, frameParts, type Piece } from './assets'
 import {
   labels,
   examples,
+  caps,
   jetIndex,
   covered,
   sites,
@@ -251,13 +252,13 @@ async function start() {
       const time = estimate.querySelector('time')!
       time.dateTime = 'PT' + minutes + 'M'
       time.textContent = '≈ ' + hours + 'h ' + (minutes % 60) + 'm'
-      estimate.title = 'Estimated single-color print time on a Bambu Lab A1 with PLA and a 0.4 mm nozzle'
+      estimate.title =
+        'All parts in one color · Estimated print time on a Bambu Lab A1 with PLA and a 0.4 mm nozzle'
       time.setAttribute('aria-label', estimate.title + ', ' + hours + ' hours ' + (minutes % 60) + ' minutes')
     }
     el('diver').hidden = robot.id === 'breakwater'
     document.body.dataset.kit = robot.id
-    el('summary').textContent =
-      (format() === '3mf' ? 'Bambu Studio' : 'STL · 100% scale') + ' · Single color · Free download'
+    el('summary').textContent = 'ZIP · All parts + ' + Object.keys(robot.filaments).length + ' color plates'
     btn('undo').disabled = !!checking || !undo.length
     btn('redo').disabled = !!checking || !redo.length
     lockFiles(!!checking)
@@ -285,13 +286,24 @@ async function start() {
       ring = Math.min(ring, p.tool.rings.length - 1)
       renderTool(p.tool, paint(model, first()), model.colors[1], model.colors[2], ring)
     }
-    for (const name of ['tool', 'custom'])
+    for (const name of ['tool', 'custom', 'wrench'])
       el('style')
         .querySelector('option[value="' + name + '"]')
         ?.remove()
+    if (site === 'hand') select('style').add(new Option('Wrench', 'wrench'))
     if (site === 'forearm' && p.tool) select('style').add(new Option('Tool stack', 'tool'))
     if (site === 'forearm') select('style').add(new Option('Custom profile', 'custom'))
-    select('style').value = mixed ? '' : p.tool ? 'tool' : p.shape ? 'sculpt' : p.profile ? 'custom' : p.kit
+    select('style').value = mixed
+      ? ''
+      : p.wrist
+        ? 'wrench'
+        : p.tool
+          ? 'tool'
+          : p.shape
+            ? 'sculpt'
+            : p.profile
+              ? 'custom'
+              : p.kit
     el('outline').hidden = !p.shape || mixed || blocked
     if (p.shape && !mixed && !blocked) syncOutline(model)
     else outlineKey = ''
@@ -321,9 +333,9 @@ async function start() {
       .querySelectorAll('input')
       .forEach((picker, i) => (picker.value = model.colors[i]))
     el('export-note').textContent =
-      select('export-type').value === 'zip'
-        ? 'One STL plate per color, plus your design.'
-        : 'Single color. Choose By color for separate spool plates.'
+      select('scope').value === 'part'
+        ? 'Single pieces download directly. Sets include separate color plates in a ZIP.'
+        : 'ZIP with all parts on one plate plus a separate plate for each color.'
   }
   async function commit(
     next: Design,
@@ -534,40 +546,56 @@ async function start() {
       el('dot').classList.add('on')
     } else if (message === 'Disconnected' && socket) stop()
   }
+  for (const panel of document.querySelectorAll('[data-materials]')) {
+    const heading = (name: string) => {
+      const label = document.createElement('h4')
+      label.className = 'caption'
+      label.textContent = name
+      panel.append(label)
+    }
+    heading('Skeleton')
+    for (const [title, body] of frameMaterials) {
+      const row = document.createElement('p')
+      const label = document.createElement('b')
+      label.textContent = title + '. '
+      row.append(label, body)
+      panel.append(row)
+    }
+    heading('Armor')
+    const tip = document.createElement('p')
+    tip.textContent = filamentTip
+    panel.append(tip)
+  }
   const sheets = manual((value) => viewer?.guide(value))
   function guide(auto: boolean) {
     const file = format(),
       other = file === '3mf' ? 'stl' : '3mf'
     const info = confirmed(robot) ? 'Print tested' : 'Model checked · Physical fit unconfirmed'
     el('guide-robot').textContent = robot.name + ' / ' + (file === '3mf' ? 'Bambu 3MF' : 'STL')
-    const tools = robot.id === 'breakwater'
-    el('sleeve-assembly').hidden = tools
-    el('tool-assembly').hidden = !tools
+    const [tip, ...steps] = armGuide[robot.id]
     el('tool-assembly').replaceChildren(
-      ...breakwater.slice(1).map((line, i) => {
+      ...steps.map((line, i) => {
         const row = document.createElement('p')
         if (i === 0) {
           const heading = document.createElement('b')
-          heading.textContent = 'A · Tool gauntlets '
+          heading.textContent = 'A · Arms '
           row.append(heading)
         }
         row.append(line)
         return row
       })
     )
-    el('finish-tip').textContent = tools
-      ? 'For the four-color build, use orange, slate, cream and translucent aqua. ' + breakwater[0]
-      : robot.id === 'prism'
-        ? 'For the pictured finish, use deep navy–teal silk PLA for the shells and metallic copper PLA for the frame and visor. Use the two color plates below.'
-        : 'For the pictured finish, use white for armor, black for the frame, hips and boots, and orange for the visor.'
-    link('spools').href = '/kits/' + robot.id + '/colors.zip'
-    link('spools').download = 'PrintMyToy-' + robot.name + '-colors.zip'
-    link('spools').onclick = () =>
-      track('download_requested', robot.id, { format: 'zip', scope: 'full', source: 'manual' })
+    const finish =
+      robot.id === 'breakwater'
+        ? 'Use orange, slate, cream and translucent aqua.'
+        : robot.id === 'prism'
+          ? 'Use navy–teal silk for the shells and core plug, metallic copper for the frame, visor, center ring and accelerator.'
+          : 'Use white for armor, black for the frame, wrench, hips and boots, and orange for the visor.'
+    el('finish-tip').textContent = finish + ' ' + tip
     el('guide-title').textContent = auto ? 'Build your robot' : 'Build guide'
     el('guide-status').textContent = auto
-      ? 'Your download should start automatically.'
-      : robot.pieces + ' pieces. For the pictured finish, download the color plates below.'
+      ? 'Your ZIP should download automatically.'
+      : robot.pieces + ' pieces · All parts + ' + Object.keys(robot.filaments).length + ' color plates'
     for (const [id, ext] of [
       ['again', file],
       ['other', other],
@@ -579,8 +607,8 @@ async function start() {
           scope: 'full',
           source: e.isTrusted ? 'manual' : 'automatic',
         })
-      a.href = '/kits/' + robot.id + '/robot.' + ext
-      a.download = 'PrintMyToy-' + robot.name + '-r' + robot.revision + '.' + ext
+      a.href = '/kits/' + robot.id + '/' + zipName(ext)
+      a.download = 'PrintMyToy-' + robot.name + '-r' + robot.revision + '-' + ext.toUpperCase() + '.zip'
       if (id === 'other') a.textContent = 'Get ' + ext.toUpperCase()
       else a.querySelector('span')!.textContent = auto ? 'Download again' : 'Get ' + ext.toUpperCase()
     }
@@ -596,7 +624,7 @@ async function start() {
           'Bambu Studio flagged a possible floating region. Check the hip panels and breakaway webs in the sliced preview before printing.'
         const mins = Math.round(data[key].seconds / 60)
         el('estimate').textContent =
-          'A1 estimate · Single color · ' +
+          'A1 · All parts in one color · ' +
           Math.floor(mins / 60) +
           ' h ' +
           (mins % 60) +
@@ -608,7 +636,7 @@ async function start() {
       .catch(() => {})
     el('guide-settings').textContent =
       file === '3mf'
-        ? 'Open the project in Bambu Studio. Select your printer and keep the separate frame and shell settings.'
+        ? 'Open each plate as a project in Bambu Studio. Keep the supplied settings for each part.'
         : 'Use 0.20 mm layers, 6 walls, 15% gyroid infill, Arachne, random seams, a 25 mm/s first layer, 50 mm/s outer walls and 25 mm/s bridges.'
     if (auto) link('again').click()
   }
@@ -715,9 +743,9 @@ async function start() {
     el('editor').scrollTop = 0
   }
   controls('side', [...sides], (s) => selectPart(site, s as Side))
-  for (const name of ['wrench', 'cannon'] as const)
+  for (const name of caps)
     on(name, () => {
-      ring = name === 'cannon' ? jetIndex : 0
+      ring = name === 'wrench' ? 0 : jetIndex
       patch({ tool: examples[name] })
     })
   async function diver(source: 'load' | 'edit') {
@@ -738,6 +766,7 @@ async function start() {
   el('style').onchange = () => {
     const value = select('style').value
     if (value === 'tool') return
+    if (value === 'wrench') return patch({ wrist: 'wrench' })
     if (value === 'sculpt') {
       patch({ shape: { dimensions: {} } })
     } else if (value === 'custom') patch({ profile: defaults })
@@ -931,7 +960,9 @@ async function start() {
         : scope === 'part'
           ? pieces.filter((p) => slotNames(site, side).includes(p.slot))
           : scope === 'armor'
-            ? pieces.filter((p) => !p.slot.startsWith('hand') || design.slots[p.slot].shape)
+            ? pieces.filter(
+                (p) => !p.slot.startsWith('hand') || design.slots[p.slot].shape || design.slots[p.slot].wrist
+              )
             : pieces
     if (!selected.length) throw Error('Wait for the robot to load')
     const parts = [
@@ -954,12 +985,19 @@ async function start() {
     worker.onmessage = ({ data }) => {
       finish()
       if (data.error) return report(data.error)
-      const fileName = 'PrintMyToy-' + scope + '.' + format
+      const fileName =
+        'PrintMyToy-' + scope + (data.archive ? '-' + format.toUpperCase() + '.zip' : '.' + format)
       download(new Blob([data.out]), fileName)
       track('download_requested', base, { format, scope, source: 'editor' })
       report('Download requested · ' + fileName)
     }
-    worker.postMessage({ parts, format, base: design.base, design: JSON.stringify(design, null, 2) })
+    worker.postMessage({
+      parts,
+      format,
+      base: design.base,
+      labels: robot.filaments,
+      design: JSON.stringify(design, null, 2),
+    })
   }
   const shared = route(true)
   await Promise.all([studioTask, shared ?? commit(design, revision, 'load')])

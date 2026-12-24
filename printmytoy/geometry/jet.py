@@ -4,6 +4,7 @@ import numpy as np
 from armature import rings
 from armature.scale import real
 from armature.sets.sleek import _close_rings
+from . import wrist
 
 DEFAULT = dict(profile='round', width=27.6, bell=14.6, length=22)
 
@@ -24,7 +25,7 @@ def _outline(profile, angles):
     return np.where(np.tan(a) <= center, 1 / np.cos(a), arc)
 
 
-def _sections(profile, width, bell, length):
+def _sections(profile, width, bell, length, *, accelerator=False):
     """From the blind center out across both lips and up to the wrist.
 
     The section doubles back twice on its way to the seat. Both rims start
@@ -57,6 +58,31 @@ def _sections(profile, width, bell, length):
     section(3.3, b-1)
     inner, outer = b-1, r-2.3
     section(3.3 + .72*(outer-inner), (inner+outer)/2)
+    if accelerator:
+        # Four field coils joined by axial rails. Keep the mouth and plug
+        # seat common, then fold the outside in three times. Use fractions
+        # of pitch so the valleys deepen on a longer cap and the return
+        # slope stays below 45 degrees even at rounded square corners.
+        section(3.3, outer)
+        section(.55, outer)
+        section(0, outer+.15)
+        section(0, r-.2)
+        section(.55, r)
+        # The face recess closes at a slope. Let its outer wall build
+        # up before cutting the first deep valley on long barrels.
+        lip = 4.8
+        section(lip, r)
+        rails = 6 if profile == 'hex' else 4
+        phase = np.abs((angles*rails/(2*np.pi)+.5) % 1 - .5)
+        recess = np.clip((phase-.055)/.065, 0, 1)
+        pitch = (length-lip-1)/3
+        for i in range(3):
+            start = lip + i*pitch
+            for t, depth in [(.09, .32), (.31, .32), (.76, 0), (1, 0)]:
+                section(start+t*pitch, r-depth*pitch*recess)
+        section(length, r-1.4)
+        tip = (0, rings.WRIST + real(3.35 + 1.36*(b-2.50) - length), 0)
+        return sections, tip, (0, rings.WRIST, 0)
     # Short stationary vanes grow from the inside wall after the bed lip.
     section(3.3, outer, vane_depth=1.15)
     section(2.35, r-2.24, vane_depth=1.08)
@@ -79,7 +105,7 @@ def _sections(profile, width, bell, length):
 
 def cannon(**settings):
     body = _close_rings(*_sections(**settings))
-    return rings.twist_muzzle(body)
+    return wrist.attach(body)
 
 
 def _plug_sections(profile, width, bell, length):
@@ -110,13 +136,14 @@ def plug(**settings):
     return _close_rings(*_plug_sections(**settings))
 
 
-def motion(body, settings, *, insert=False):
+def motion(body, settings, *, insert=False, accelerator=False):
     """Displacements per mm for the editor. The section coordinates are affine
     in all three controls. Map them to the final solid after the post union,
     which can reorder and discard vertices. The lock itself never moves.
     """
     def points(**values):
-        sections, tip, seat = (_plug_sections if insert else _sections)(**values)
+        sections, tip, seat = (_plug_sections(**values) if insert else
+                               _sections(**values, accelerator=accelerator))
         return np.vstack([*sections, tip, seat])
 
     start = points(**settings)

@@ -30,7 +30,9 @@ const toolStack = z
       .strict()
       .optional(),
     color: hex.optional().describe('Cap color, defaults to frame'),
-    plugColor: hex.optional().describe('Cannon only. Separate flat bell plug, defaults to visor color.'),
+    plugColor: hex
+      .optional()
+      .describe('Cannon or accelerator. Separate flat bell plug, defaults to visor color.'),
     rings: z
       .array(
         z
@@ -49,12 +51,16 @@ const toolStack = z
   })
   .strict()
 const toolRules =
-  'Forearm only. Replaces sleeve and hand. Elbow to wrist, total height 28 mm. First ring 19–26 mm, others 2–9 mm. Thickness 1.6–3.4 mm at the elbow and 1.6–6.7 mm on later rings. To match the collar width, use its flare (or thickness if straight) plus 0.7 mm on later rings. First ring only, optional flare sets wrist-end thickness from the base thickness to 6 mm. Cannon only, optional jet sets profile (round, square, hex, octagon), width (20–30), bell (8–22), length (16–29) in mm. Widths are across flats. Leave at least 8 mm difference between cowl width and bell. The cap extends past the 28 mm stack. Cannon only, set plugColor to a hex color for the separate press-fit face. Use tenths. Omit colors to inherit. Choose a kit to restore the hand.'
+  'Forearm only. Replaces sleeve and hand. Elbow to wrist, total height 28 mm. First ring 19–26 mm, others 2–9 mm. Thickness 1.6–3.4 mm at the elbow and 1.6–6.7 mm on later rings. To match the collar width, use its flare (or thickness if straight) plus 0.7 mm on later rings. First ring only, optional flare sets wrist-end thickness from the base thickness to 6 mm. Cannon or accelerator, optional jet sets profile (round, square, hex, octagon), width (20–30), bell (8–22), length (16–29) in mm. On an accelerator, width controls the coils and bell controls the core. Widths are across flats. Leave at least 8 mm difference between cowl width and bell. The cap extends past the 28 mm stack. Cannon or accelerator, set plugColor to a hex color for the separate press-fit face. Use tenths. Omit colors to inherit. Choose a kit to restore the hand.'
 const edit = z
   .object({
     part,
     side: side.optional(),
     kit: z.string().max(40).optional(),
+    wrist: z
+      .literal('wrench')
+      .optional()
+      .describe('Hand only. Keep the sleeve and replace the fist with a wrench.'),
     color: hex.nullable().optional(),
     profile: profile.optional(),
     tool: toolStack.optional().describe(toolRules),
@@ -264,7 +270,8 @@ export class EditorRoom extends DurableObject<Env> {
       'build_tool_gauntlet',
       {
         description:
-          'Fit an editable wrench or toy arm cannon. Call describe_armor for forearm examples. ' + toolRules,
+          'Fit an editable wrench, toy arm cannon or particle accelerator. Call describe_armor for forearm examples. ' +
+          toolRules,
         inputSchema: { revision: version, side, tool: toolStack },
       },
       tool('build')

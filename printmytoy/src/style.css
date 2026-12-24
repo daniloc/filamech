@@ -1155,6 +1155,16 @@ body[data-page='guide'] .live #studio {
   }
 }
 
+#tool-presets .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#accelerator {
+  grid-column: 1 / -1;
+}
+.ring-swatch.accelerator {
+  background-image: repeating-linear-gradient(0deg, transparent 0 3px, #ffffff99 3px 5px);
+}
 #tool-presets .row button,
 #stack select {
   flex: 1;

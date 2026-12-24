@@ -266,7 +266,7 @@ export async function studio(
       const base = current?.slots[slot]?.tool
       if (base && tool?.jet && tool.jet !== base.jet) {
         const side = slot.endsWith('L') ? 'left' : 'right'
-        for (const name of ['cap_cannon_', 'bell_plug_']) {
+        for (const name of ['cap_' + tool.cap + '_', 'bell_plug_']) {
           const mesh = worn.get(name + side)
           if (!mesh?.userData.piece?.jetMoves) continue
           const morph = transient.get(mesh)?.morph ?? jetPreview(mesh.userData.piece)
@@ -375,7 +375,7 @@ export async function studio(
     const w = host.clientWidth,
       h = host.clientHeight
     if (!w || !h) return
-    const jetFocus = !!focus && focus === jetSlot && current?.slots[focus]?.tool?.cap === 'cannon'
+    const jetFocus = !!focus && focus === jetSlot && current?.slots[focus]?.tool?.cap !== 'wrench'
     const half = Math.max(exploded ? 129 : 110, ((exploded ? 108 : 92) * h) / w) / zoom
     Object.assign(camera, { left: (-half * w) / h, right: (half * w) / h, top: half, bottom: -half })
     const t = xyz(0, -11, 0)
@@ -609,7 +609,7 @@ export async function studio(
       }
       handles.configure(d, slot, index, pending)
       const previous = jetSlot
-      jetSlot = index === jetIndex && d?.slots[slot]?.tool?.cap === 'cannon' ? slot : ''
+      jetSlot = index === jetIndex && d?.slots[slot]?.tool && d.slots[slot].tool.cap !== 'wrench' ? slot : ''
       if (focus && previous !== jetSlot && (focus === jetSlot || focus === previous)) {
         zoom = focus === jetSlot ? 2.45 : 3.5
         draw()
@@ -686,9 +686,16 @@ export async function studio(
       surface(metal, d.colors[1], 'frame', prism)
       for (const p of pieces) {
         let m = worn.get(p.key)
+        // The same wrench can move from a sleeve's hand slot to a ring stack.
+        if (m && m.userData.slot !== p.slot) {
+          m.removeFromParent()
+          m.material.dispose()
+          m = undefined
+        }
         if (!m) {
           const material = new T.MeshStandardMaterial()
-          m = put(p.mesh, mounts[p.slot], material, p.slot)
+          const mount = p.key.startsWith('cap_') ? 'forearm' + p.slot.at(-1) : p.slot
+          m = put(p.mesh, mounts[mount], material, p.slot)
           worn.set(p.key, m)
         }
         m.userData.key = p.key
@@ -703,7 +710,7 @@ export async function studio(
         surface(
           m.material,
           p.color,
-          p.slot.startsWith('hand') || p.key.startsWith('cap_cannon_')
+          p.slot.startsWith('hand') || p.key.startsWith('cap_cannon_') || p.key.startsWith('cap_accelerator_')
             ? 'frame'
             : p.key === 'visor' || p.key.startsWith('bell_plug_')
               ? 'visor'

@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from armature import armory, profiles, sets, shells, walls
+from armature import armory, catalog, profiles, sets, shells, skeleton, walls
 from armature.scale import S
 from armature.sets import sleek
 from armature.solids import box
@@ -102,3 +102,23 @@ def test_the_armory_will_not_hand_out_a_holed_wall(monkeypatch):
     monkeypatch.setattr(armory, "resolve", lambda *_: [old])
     with pytest.raises(walls.ThinWall, match="chest_back chest_back has a wall too thin to print, 3.7 mm long"):
         armory.kit(design, ["chest_back"])
+
+
+def test_armory_and_catalog_reject_the_old_front_shoulder_pocket(monkeypatch):
+    armor = sets.load("sleek")
+    front, = armor.worn["chest"]
+    y = skeleton.SHOULDER_Y
+    square = box(0, 17.4, y-5.35, y+5.35, -60, skeleton.TOP+.35)
+    damaged = replace(front, solid=front.solid-square)
+    # Reproduce the short pinch that the general strip thresholds miss.
+    assert not walls.openings(bare(damaged))
+    monkeypatch.setattr(armory, "resolve", lambda *_: [damaged])
+    design = dict(version=1, palette=["#112233"]*5,
+                  slots={k: ["sleek", 5, 5, 0, 1, 0] for k in armory.SLOTS})
+    with pytest.raises(walls.ThinWall, match="too thin beside shoulder"):
+        armory.kit(design, ["chest"])
+
+    broken = replace(armor, worn={**armor.worn, "chest": [damaged]})
+    monkeypatch.setattr(sets, "all_sets", lambda: [broken])
+    with pytest.raises(walls.ThinWall, match="too thin beside shoulder"):
+        catalog.printables()

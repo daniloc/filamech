@@ -8,7 +8,7 @@
  "print": {
   "nozzle": 0.4,
   "layer": 0.2,
-  "material": "PLA; PETG also works",
+  "material": "Skeletons use PLA for display or PETG for heavy play. Armor works well in either material.",
   "supports": "none from the slicer: they are built into the parts",
   "bones": {
    "walls": 6,

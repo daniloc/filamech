@@ -469,6 +469,28 @@ aside:after {
   transform: skewX(-15deg);
   background: linear-gradient(to right, var(--orange) 30%, transparent 30% 40%, var(--orange) 40% 100%);
 }
+.material-help {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.material-help summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.material-help p {
+  margin-top: 8px;
+}
+[data-materials] h4 {
+  margin: 14px 0 0;
+}
+#guide [data-materials] p {
+  margin: 6px 0 0;
+}
+#guide [data-materials] {
+  border-bottom: 1px dashed var(--rule);
+  padding-bottom: 13px;
+}
 #guide .step p b {
   font-weight: 800;
 }

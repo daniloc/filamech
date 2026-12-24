@@ -259,13 +259,16 @@ export function ringHandles(
       const side = slot.endsWith('L') ? 'Left' : 'Right'
       const selectedIndex = Math.min(ring, frames.length - 1)
       if (selectedIndex === jetIndex && tool.cap === 'wrench') continue
-      const index = current?.index ?? (tool.cap === 'cannon' ? selectedIndex : Math.max(0, selectedIndex))
-      if (index === jetIndex && tool.cap === 'cannon') {
+      const index = current?.index ?? (tool.cap !== 'wrench' ? selectedIndex : Math.max(0, selectedIndex))
+      if (index === jetIndex && tool.cap !== 'wrench') {
         const jet = tool.jet ?? defaultJet
         const face = project(slot, -35.5 - jet.length * 1.5)
         const radius = jet.width * 0.75 * pixelsPerUnit
         const bell = jet.bell * 0.75 * pixelsPerUnit
-        const labels = { width: 'Cowl width', length: 'Cannon length', bell: 'Bell width' }
+        const accelerator = tool.cap === 'accelerator'
+        const labels = accelerator
+          ? { width: 'Coil width', length: 'Accelerator length', bell: 'Core width' }
+          : { width: 'Cowl width', length: 'Cannon length', bell: 'Bell width' }
         function jetGrip(axis: JetAxis, radial: number, axial: number, direction: Point) {
           unused.delete(slot + axis)
           const pos = {
@@ -283,8 +286,10 @@ export function ringHandles(
           )
           if (current?.axis === axis) help.textContent = label
         }
-        zoom.textContent = focus ? 'Full robot' : 'Zoom to cannon'
-        help.textContent = 'Orange adjusts the bell · Drag the outer grips to shape the cowl'
+        zoom.textContent = focus ? 'Full robot' : accelerator ? 'Zoom to accelerator' : 'Zoom to cannon'
+        help.textContent = accelerator
+          ? 'Orange adjusts the core · Drag the outer grips to shape the coils'
+          : 'Orange adjusts the bell · Drag the outer grips to shape the cowl'
         jetGrip('width', radius + 20, 0, across)
         jetGrip('bell', -Math.max(24, bell), 0, { x: -across.x, y: -across.y })
         jetGrip('length', 0, Math.max(34, Math.abs(tilt) * radius + 19), along)
@@ -375,14 +380,14 @@ export function ringHandles(
         thickness: 'Maximum wall thickness reached',
         straight: 'Straight collar',
         flare: 'Maximum flare reached',
-        jet: 'Cannon size limit reached',
+        jet: 'Cap size limit reached',
       }[grab.limit]
     } else if (grab?.borrowed) help.textContent = 'Taking height from the other side'
     for (const key of unused) buttons.get(key)!.hidden = true
     layer.hidden =
       !arms.length ||
       (ring === jetIndex &&
-        !arms.some((s) => (!selected || s === selected) && design!.slots[s].tool?.cap === 'cannon'))
+        !arms.some((s) => (!selected || s === selected) && design!.slots[s].tool?.cap !== 'wrench'))
   }
   return {
     draw,

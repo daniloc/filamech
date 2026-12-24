@@ -1,7 +1,7 @@
 """Everything that can be printed, as {"folder/name": solid lying on the bed}."""
 from functools import lru_cache
 
-from . import connectors, joint, limb_cup, rings, sets
+from . import connectors, joint, limb_cup, rings, sets, walls
 from .hands import HANDS
 from .parts import End, Part
 from .reach import elbow_sweep
@@ -34,6 +34,8 @@ def printables():
     for s in sets.all_sets():
         for p in s.parts():
             if p.printable:
+                if p.name == "chest_front":
+                    walls.require_part(p)
                 out |= {f"{s.key}/{n}": m for n, m in p.prints().items()}
     for end in rings.arms():
         for p in end.parts:

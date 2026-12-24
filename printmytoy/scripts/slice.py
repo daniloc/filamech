@@ -16,7 +16,7 @@ from .checks import require
 from .seam_check import check_seams
 
 
-def check(path, ext, frame_names, count=33):
+def check(path, ext, frame_names, count=33, *, color=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         extra = []
@@ -33,7 +33,8 @@ def check(path, ext, frame_names, count=33):
         result = json.loads((work/'result.json').read_text())
         require(result['return_code']==0, result['error_string'])
         plate_info, = result['sliced_plates']
-        spool, = plate_info['filaments']
+        spools = plate_info['filaments']
+        require(bool(spools), 'No filament used')
         warning = plate_info.get('warning_message', '')
         require('floating' not in warning.lower(), f'{path.name}: {warning}')
         require(not any('support' in feature.lower() and seconds>0
@@ -52,11 +53,17 @@ def check(path, ext, frame_names, count=33):
         if ext=='3mf':
             with ZipFile(path) as z:
                 config = ET.fromstring(z.read('Metadata/model_settings.config'))
+                palette = json.loads(z.read('Metadata/project_settings.config'))['filament_colour']
+                require(len(config.findall('plate')) == 1, 'Expected a single plate')
+                require(len(palette)==1 and (color is None or palette[0]==color.upper()), 'Expected one matching spool')
+                used = {s['id'] for s in spools if s['main_used_g']>0}
+                require(used==set(range(1,len(palette)+1)), 'Slicer dropped a filament')
                 names = set()
                 for obj in config.findall('object'):
                     fields = {v.get('key'):v.get('value') for v in obj.findall('metadata')}
                     name = fields['name']
                     names.add(name)
+                    require(int(fields['extruder']) in used, f'Invalid filament for {name}')
                     frame = name in frame_names or name.startswith('cap_')
                     require(fields['wall_loops']==('6' if frame else '2') and fields['sparse_infill_density']==('15%' if frame else '10%') and fields['enable_support']=='0','object profile lost')
                     require(fields['layer_height']==('0.12' if name=='visor' else '0.2'), 'layer height lost')
@@ -64,7 +71,7 @@ def check(path, ext, frame_names, count=33):
                     if frame:
                         require(fields['seam_position']=='random','frame seam changed')
                 require(len(names)==len(objects)==count and names=={o['name'] for o in objects}, 'missing part')
-        report = dict(seconds=int(plate_info['total_predication']), grams=round(spool['total_used_g'],2),
+        report = dict(seconds=int(plate_info['total_predication']), grams=round(sum(s['total_used_g'] for s in spools),2),
                       warning=warning, studio=bool(proof))
         if proof:
             with ZipFile(work/'proof.3mf') as z:
@@ -72,10 +79,19 @@ def check(path, ext, frame_names, count=33):
         else:
             code = (work/'plate_1.gcode').read_bytes()
         if ext == '3mf':
-            report['sockets'] = check_seams(path,code,Path(__file__).resolve().parents[1]/'public/kits')
+            require(('; filament_colour = '+';'.join(palette)+'\n').encode() in code, 'G-code lost the palette')
+            report['color'] = palette[0]
+            report['sockets'] = check_seams(path,code)
+            if color is None:
+                require(report['sockets']==8,'missing frame starts')
         if not proof:
             require(b'EXECUTABLE_BLOCK_END' in code and len(code)>10000, 'incomplete toolpath')
-            if ext=='3mf':
+            if ext=='3mf' and count==1:
+                # Studio omits the multi-object start comments for a lone part.
+                oid = config.find("plate/model_instance/metadata[@key='identify_id']").get('value')
+                require(set(re.findall(rb'^; OBJECT_ID: (\d+)', code, re.M))=={oid.encode()}
+                        and b'; FEATURE: Outer wall' in code, 'missing single-object toolpath')
+            elif ext=='3mf':
                 require(len(set(re.findall(rb'; start printing object[^\n]+', code)))==len(objects),'missing toolpaths')
             return report
         with ZipFile(work/'proof.3mf') as z:
@@ -102,20 +118,27 @@ def main():
     catalog = json.loads((kits/'catalog.json').read_text())
     for robot in catalog['robots']:
         for ext,expected in robot['files'].items():
-            path = kits/robot['id']/('robot.'+ext)
-            require(hashlib.sha256(path.read_bytes()).hexdigest()==expected, 'artifact changed')
-            report[expected] = check(path, ext, catalog['frame'],robot['pieces'])
-            print(path,report[expected],flush=True)
-        with ZipFile(kits/robot['id']/'colors.zip') as z, tempfile.TemporaryDirectory() as tmp:
-            guide = z.read('Print guide.txt').decode()
-            total = 0
-            for label in robot['filaments'].values():
-                count = int(re.search(re.escape(label)+r' \((\d+) pieces?\)',guide).group(1))
-                total += count
-                plate = Path(tmp)/'spool.stl'
-                plate.write_bytes(z.read(label+'.stl'))
-                print(label, check(plate,'stl',catalog['frame'],count),flush=True)
-            require(total==robot['pieces'],'incomplete color plates')
+            folder = kits/robot['id']
+            archive = folder/('colors-3mf.zip' if ext=='3mf' else 'colors.zip')
+            require(hashlib.sha256(archive.read_bytes()).hexdigest()==expected, 'artifact changed')
+            with ZipFile(archive) as z, tempfile.TemporaryDirectory() as tmp:
+                path = folder/('robot.'+ext)
+                require(z.read('All parts - Single color.'+ext)==path.read_bytes(), 'combined plate mismatch')
+                report[expected] = check(path,ext,catalog['frame'],robot['pieces'])
+                print(path, report[expected],flush=True)
+                guide = z.read('Print guide.txt').decode()
+                total = sockets = 0
+                for color,label in robot['filaments'].items():
+                    count = int(re.search(re.escape(label)+r' \((\d+) pieces?\)',guide).group(1))
+                    total += count
+                    plate = Path(tmp)/('spool.'+ext)
+                    plate.write_bytes(z.read(label+'.'+ext))
+                    proof = check(plate,ext,catalog['frame'],count,color=color)
+                    sockets += proof.get('sockets',0)
+                    print(label,proof,flush=True)
+                require(total==robot['pieces'],'incomplete color plates')
+                if ext=='3mf':
+                    require(sockets==8,'missing sockets on color plates')
     with tempfile.TemporaryDirectory() as tmp:
         sample = Path(tmp)/'custom.3mf'
         subprocess.run(['node','--test','--test-name-pattern=One plate preserves','tests/kit.test.js'],

@@ -101,7 +101,7 @@
               </div>
               <button class="secondary" data-go="edit"><i data-icon="sliders"></i>Customize</button>
             </div>
-            <p id="summary" class="fine">Bambu Studio · Single color · Free download</p>
+            <p id="summary" class="fine">Bambu Studio · Free download</p>
           </div>
 
           <div class="arm-print" aria-hidden="true"></div>
@@ -195,15 +195,13 @@
               change its thickness. Pull the lower collar grip to flare the rim. Hold Shift for fine
               adjustments.
             </p>
-            <p id="jet-help" class="fine" hidden>
-              Pull the side grip to widen the cowl and the end grip to lengthen it. The orange grip adjusts
-              the center bell. Both rims print face down.
-            </p>
+            <p id="jet-help" class="fine" hidden></p>
             <span class="caption">Wrist cap</span>
             <div class="row">
               <select id="cap" aria-label="Tool cap">
                 <option value="wrench">Wrench</option>
                 <option value="cannon">Arm cannon</option>
+                <option value="accelerator">Particle accelerator</option>
               </select>
               <input type="color" id="cap-color" aria-label="Cap color" /><button id="cap-reset" class="text">
                 Inherit
@@ -219,7 +217,8 @@
                 <button id="plug-reset" class="text">Use visor color</button>
               </div>
               <p class="fine">
-                Print the grooved face down. Press the narrow end into the bell until the face sits flush.
+                Print the grooved face down. Press the narrow end into the center socket until the face sits
+                flush.
               </p>
             </div>
             <p class="fine">
@@ -237,6 +236,7 @@
             <div class="row">
               <button class="soft" id="wrench">Wrench</button
               ><button class="soft" id="cannon">Arm cannon</button>
+              <button class="soft" id="accelerator">Particle accelerator</button>
             </div>
             <button class="text" id="diver">Try the Breakwater diver with both tools</button>
           </div>
@@ -254,6 +254,14 @@
           <div class="field">
             <span class="caption">Filaments</span>
             <div id="palette"></div>
+            <details class="material-help">
+              <summary>Choosing filament for the skeleton and armor</summary>
+              <p>
+                Unzip the kit. Print <b>All parts</b> once for a single-color robot, or print each
+                <b>color file</b> once for the pictured finish.
+              </p>
+              <div data-materials></div>
+            </details>
           </div>
           <div class="row wrap">
             <button id="save" class="text">Download JSON</button
@@ -303,7 +311,6 @@
             ><select id="export-type" aria-label="Export format">
               <option value="3mf">Bambu 3MF</option>
               <option value="stl">STL</option>
-              <option value="zip">By color · ZIP</option>
             </select>
           </div>
           <button class="primary" id="export"><i data-icon="download"></i>Download kit</button>
@@ -324,18 +331,18 @@
         <div id="instructions" aria-live="polite">
           <section class="step">
             <h3>Set up the plate</h3>
+            <p>
+              Unzip the kit. Print <b>All parts</b> once for a single-color robot, or print each
+              <b>color file</b> once for the pictured finish.
+            </p>
+            <div data-materials></div>
             <p id="guide-settings"></p>
             <p>
               Use a 0.4 mm nozzle. Keep the supplied orientation and 100% scale. Turn off slicer supports and
               extra brims. The parts have built-in supports.
             </p>
-            <p>
-              <b>PLA and PETG are both tested.</b> PETG works especially well for translucent parts. Select
-              the matching filament profile before slicing.
-            </p>
             <p id="slice-advice" hidden></p>
             <p id="finish-tip"></p>
-            <a class="soft" id="spools" download>Get color plates · ZIP</a>
           </section>
           <section class="step" hidden>
             <h3>Free the pieces</h3>
@@ -376,10 +383,7 @@
             <h3>Fit the armor</h3>
             <p>Read L and R from the robot’s point of view. Match the recessed marks on each pair.</p>
             <div id="tool-assembly" hidden></div>
-            <p id="sleeve-assembly">
-              <b>A · Arms</b> Slide each gauntlet up from the wrist, then push in the hand. Press the shoulder
-              plates into the upper arms.
-            </p>
+
             <p><b>B · Torso</b> Fit the back panel first, then press the chest plate into place.</p>
             <p>
               <b>C · Lower body</b> Fit the rear panels (B) before the front panels (F) on the hips, thighs

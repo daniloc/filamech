@@ -121,15 +121,24 @@ def torso_plugs(front):
 def torso(front, back):
     """Two outer plugs hold the front and one in the middle holds the back. The back gets a more forgiving pocket."""
     g = .35
+    stem_half = 3.1
     def bones(z0, z1, neck0, neck1):
         # Open toward the side each shell slides in from.
         shoulder = box(-17.4, 17.4, SHOULDER_Y-5.35, SHOULDER_Y+5.35, z0, z1)
-        stem = box(-30, 30, SHOULDER_Y-3.1, SHOULDER_Y+3.1, neck0, neck1)
+        stem = box(-30, 30, SHOULDER_Y-stem_half, SHOULDER_Y+stem_half, neck0, neck1)
         return shoulder + stem + box(-5.4, 5.4, 34, 60, z0, z1)
     arms = both(shoulder_socket(CHEST_W / 2 + NECK_STEM, SHOULDER_Y))
     keep = box(-60, 60, 0, TORSO_TOP, -60, 60)
     rail, recess = _torso_lap()
-    f = ((front + rail) ^ keep) - chest_space() - bones(-60, TOP + g, -60, 3.0) - arms
+    # The square ends of the shoulder and yoke pockets can pinch the
+    # front wall down to nothing. Clip both at 45° across the rounded
+    # bone corner. Leave the neck opening and arm sweep at full size.
+    corner = CHEST_W / 2 + SHOULDER_Y + BONE_W / 2
+    start = SHOULDER_Y + stem_half
+    bevel = ex([(corner-start, start), (corner-TORSO_TOP, TORSO_TOP),
+                (30, TORSO_TOP), (30, start)], -60, 60)
+    pocket = (chest_space() + bones(-60, TOP + g, -60, 3.0)) - both(bevel)
+    f = ((front + rail) ^ keep) - pocket - arms
     rear = BED - BACK_GAP
     # The rounded wedge projects beyond its nominal sloping sides. Start
     # the straight shoulder a little earlier to clear that extra width.

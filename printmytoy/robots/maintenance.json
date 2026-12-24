@@ -2,9 +2,23 @@
   "id": "maintenance",
   "name": "Maintenance",
   "number": 1,
-  "revision": 2,
+  "revision": 5,
   "family": "service",
-  "colors": ["#f6f6f2", "#20242a", "#ff8318", "#20242a"],
-  "filaments": { "#f6f6f2": "White", "#20242a": "Black", "#ff8318": "Orange" },
-  "physical": null
+  "colors": [
+    "#f6f6f2",
+    "#20242a",
+    "#ff8318",
+    "#20242a"
+  ],
+  "filaments": {
+    "#f6f6f2": "White",
+    "#20242a": "Black",
+    "#ff8318": "Orange"
+  },
+  "physical": null,
+  "defaults": {
+    "handR": {
+      "wrist": "wrench"
+    }
+  }
 }

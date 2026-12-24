@@ -2,9 +2,55 @@
   "id": "prism",
   "name": "Prism",
   "number": 2,
-  "revision": 2,
+  "revision": 5,
   "family": "gem",
-  "colors": ["#10335a", "#c07142", "#c07142", "#10335a"],
-  "filaments": { "#10335a": "Deep navy-teal silk", "#c07142": "Metallic copper" },
-  "physical": null
+  "colors": [
+    "#10335a",
+    "#c07142",
+    "#c07142",
+    "#10335a"
+  ],
+  "filaments": {
+    "#10335a": "Deep navy-teal silk",
+    "#c07142": "Metallic copper"
+  },
+  "physical": null,
+  "defaults": {
+    "forearmL": {
+      "tool": {
+        "cap": "accelerator",
+        "jet": {
+          "profile": "round",
+          "width": 24,
+          "bell": 14,
+          "length": 28
+        },
+        "plugColor": "#10335a",
+        "rings": [
+          {
+            "profile": "octagon",
+            "height": 19,
+            "thickness": 2.8,
+            "flare": 4.8
+          },
+          {
+            "profile": "round",
+            "height": 2.5,
+            "thickness": 3.2
+          },
+          {
+            "profile": "round",
+            "height": 4,
+            "thickness": 6.1,
+            "color": "#c07142"
+          },
+          {
+            "profile": "round",
+            "height": 2.5,
+            "thickness": 3.2
+          }
+        ]
+      }
+    }
+  }
 }

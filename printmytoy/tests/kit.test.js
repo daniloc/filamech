@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto'
 import { strFromU8, unzipSync } from 'fflate'
 import { change, fresh, confirmed, assertRevision, steps, validate } from '../src/design.ts'
 import { frameParts, inventory } from '../src/assets.ts'
-import { pack, arrange } from '../src/print.ts'
+import { zipName } from '../src/assembly.ts'
+import { pack, arrange, allParts, kitArchive } from '../src/print.ts'
 const bytes = (path) => readFileSync('public' + path)
 const catalog = JSON.parse(bytes('/kits/catalog.json'))
 const [robot, second] = catalog.robots
@@ -52,7 +53,7 @@ test('Approval follows the exact downloads', () => {
     for (const ext of ['3mf', 'stl'])
       assert.equal(
         createHash('sha256')
-          .update(bytes('/kits/' + r.id + '/robot.' + ext))
+          .update(bytes('/kits/' + r.id + '/' + zipName(ext)))
           .digest('hex'),
         r.files[ext]
       )
@@ -65,29 +66,42 @@ test('Approval follows the exact downloads', () => {
 })
 test('One plate preserves frame and armor settings', async () => {
   for (const r of catalog.robots) {
-    const design = r.slots
-      ? change(fresh(r), catalog, [{ part: 'head', color: '#017adb' }])
-      : change(fresh(r), catalog, [
-          { part: 'forearm', side: 'Left', profile: [18, 16, 17, 85] },
-          { part: 'shin', kit: second.id },
-        ])
+    const design =
+      r.slots || r.id === 'prism'
+        ? change(fresh(r), catalog, [{ part: 'head', color: '#017adb' }])
+        : change(fresh(r), catalog, [
+            { part: 'forearm', side: 'Left', profile: [18, 16, 17, 85] },
+            { part: 'shin', kit: second.id },
+          ])
     const parts = [...frameParts(catalog, design), ...(await inventory(design, catalog))]
-    const count = r.id === 'breakwater' ? 38 : 33
+    const count = { maintenance: 33, prism: 37, breakwater: 38 }[r.id]
     assert.equal(r.pieces, count)
     assert.equal(new Set(parts.map((p) => p.key)).size, count)
     const file = await pack(parts, '3mf', r.id, JSON.stringify(design))
     if (process.env.PMT_SAMPLE && r === robot) writeFileSync(process.env.PMT_SAMPLE, file)
-    for (const archive of [bytes('/kits/' + r.id + '/robot.3mf'), file]) {
+    const stockParts = [...frameParts(catalog, fresh(r)), ...(await inventory(fresh(r), catalog))]
+    for (const [archive, expected] of [
+      [bytes('/kits/' + r.id + '/robot.3mf'), stockParts],
+      [file, parts],
+    ]) {
       const zip = unzipSync(archive)
       const model = strFromU8(zip['3D/3dmodel.model'])
       assert.equal(model.match(/<item /g).length, count)
       assert.equal(model.match(/<mesh>/g).length, count)
       const config = strFromU8(zip['Metadata/model_settings.config'])
+      assert.equal(config.match(/<plate>/g).length, 1)
+      const settings = JSON.parse(strFromU8(zip['Metadata/project_settings.config']))
+      assert.equal(settings.filament_colour.length, 1)
+      assert.equal(settings.enable_prime_tower, '0')
+      assert.equal(settings.filament_settings_id.length, 1)
+      assert.equal(settings.flush_volumes_matrix.length, 1)
       const matches = [...config.matchAll(/<object id="(\d+)">([\s\S]*?)<\/object>/g)]
       assert.equal(matches.length, count)
       for (const [, id, meta] of matches) {
         const name = meta.match(/key="name" value="([^"]+)"/)[1]
-        assert.ok(parts.some((p) => p.key === name))
+        assert.ok(expected.some((p) => p.key === name))
+        assert.match(meta, /key="extruder" value="1"/)
+        assert.equal(meta.match(/key="layer_height" value="([^"]+)"/)[1], name === 'visor' ? '0.12' : '0.2')
         assert.ok(model.includes('<item objectid="' + id + '"'))
         assert.equal(
           meta.match(/key="wall_loops" value="(\d+)"/)[1],
@@ -99,7 +113,17 @@ test('One plate preserves frame and armor settings', async () => {
     assert.equal(stl.byteLength, 84 + new DataView(stl.buffer).getUint32(80, true) * 50)
     const split = unzipSync(await pack(parts, 'zip', r.id, JSON.stringify(design)))
     assert.deepEqual(JSON.parse(strFromU8(split['design.json'])), design)
-    assert.equal(Object.keys(split).length, new Set(parts.map((p) => p.color)).size + 1)
+    assert.equal(Object.keys(split).length, new Set(parts.map((p) => p.color)).size + 3)
+    const guide = strFromU8(split['Print guide.txt'])
+    assert.match(guide, /Skeleton material\nPLA for display.*holding strength/)
+    assert.match(guide, /PETG for heavy play.*grip/)
+    assert.match(guide, /Armor\nPLA and PETG both work well for armor.*translucent parts/)
+    assert.doesNotMatch(guide, /match.*filament/i)
+    assert.match(guide, /Pick a color for each part/)
+    const stock = unzipSync(bytes('/kits/' + r.id + '/colors.zip'))
+    const stockGuide = strFromU8(stock['Print guide.txt'])
+    assert.match(stockGuide, /For one color, print only/)
+    assert.ok(stockGuide.includes('Skeleton plate · ' + r.filaments[r.colors[1]] + '.stl'))
   }
   assert.throws(() => arrange([{ positions: [0, 0, 0, 235, 5, 5] }]), /exceeds/)
 })
@@ -192,4 +216,109 @@ test('Breakwater keeps its published fit proof only for unchanged geometry', asy
   } finally {
     globalThis.fetch = original
   }
+})
+
+test('Stock tools preserve the opposite hand, source sleeves and spool assignments', async () => {
+  const m = fresh(robot)
+  const maintenance = await inventory(m, catalog)
+  const wrench = maintenance.find((p) => p.key === 'cap_wrench_right')
+  assert.equal(wrench.slot, 'handR')
+  assert.equal(wrench.color, robot.colors[1])
+  assert.ok(maintenance.some((p) => p.key === 'gauntlet_right'))
+  assert.ok(maintenance.some((p) => p.key === 'fist_left'))
+  assert.ok(!maintenance.some((p) => p.key === 'fist_right' || p.key.startsWith('ring_')))
+  const bare = change(m, catalog, [{ part: 'hand', side: 'Right', kit: 'maintenance' }])
+  const fists = await inventory(bare, catalog)
+  assert.ok(fists.some((p) => p.key === 'fist_right'))
+  assert.deepEqual(
+    fists.find((p) => p.key === 'gauntlet_right'),
+    maintenance.find((p) => p.key === 'gauntlet_right')
+  )
+  assert.throws(() => change(m, catalog, [{ part: 'forearm', wrist: 'wrench' }]))
+  assert.throws(() => change(m, catalog, [{ part: 'hand', wrist: 'invalid' }]))
+  const prism = fresh(second)
+  const parts = await inventory(prism, catalog)
+  assert.equal(parts.find((p) => p.key === 'cap_accelerator_left').color, '#c07142')
+  assert.equal(parts.find((p) => p.key === 'bell_plug_left').color, '#10335a')
+  assert.ok(parts.some((p) => p.key === 'fist_right'))
+  assert.ok(!parts.some((p) => p.key === 'fist_left' || p.key === 'gauntlet_left'))
+  const restored = change(prism, catalog, [{ part: 'forearm', side: 'Left', kit: 'prism' }])
+  const stock = await inventory(restored, catalog)
+  assert.ok(stock.some((p) => p.key === 'gauntlet_left'))
+  assert.ok(stock.some((p) => p.key === 'fist_left'))
+  const file = await pack(
+    [...frameParts(catalog, restored), ...stock],
+    '3mf',
+    restored.base,
+    JSON.stringify(restored)
+  )
+  const config = strFromU8(unzipSync(file)['Metadata/model_settings.config'])
+  assert.doesNotMatch(config, /cap_|ring_1_|bell_plug_/)
+  assert.equal(config.match(/<model_instance>/g).length, 33)
+})
+
+test('One color uses a single spool even with mixed case and keeps the fine visor', async () => {
+  const parts = [...frameParts(catalog, base), ...(await inventory(base, catalog))].map((p, i) => ({
+    ...p,
+    color: i % 2 ? '#10AbCD' : '#10abcd',
+  }))
+  const zip = unzipSync(await pack(parts, '3mf', robot.id, ''))
+  const settings = JSON.parse(strFromU8(zip['Metadata/project_settings.config']))
+  assert.deepEqual(settings.filament_colour, ['#10ABCD'])
+  assert.equal(settings.enable_prime_tower, '0')
+  const config = strFromU8(zip['Metadata/model_settings.config'])
+  assert.equal(config.match(/key="extruder" value="1"/g).length, parts.length)
+  assert.match(
+    config,
+    /key="name" value="visor"[^<]*(?:<metadata [^>]*>)*<metadata key="layer_height" value="0\.12"/
+  )
+})
+
+function checkColorProject(file, hex, parts) {
+  const project = unzipSync(file)
+  const settings = JSON.parse(strFromU8(project['Metadata/project_settings.config']))
+  assert.deepEqual(settings.filament_colour, [hex.toUpperCase()])
+  assert.equal(settings.enable_prime_tower, '0')
+  const config = strFromU8(project['Metadata/model_settings.config'])
+  assert.equal(config.match(/<plate>/g).length, 1)
+  const names = [...config.matchAll(/<object id="\d+">([\s\S]*?)<\/object>/g)].map(([, object]) => {
+    const key = object.match(/key="name" value="([^"]+)"/)[1]
+    assert.match(object, /key="extruder" value="1"/)
+    assert.equal(object.match(/key="layer_height" value="([^"]+)"/)[1], key === 'visor' ? '0.12' : '0.2')
+    return key
+  })
+  assert.deepEqual(names.sort(), parts.map((p) => p.key).sort())
+}
+
+test('Each kit has a combined plate and one plate per color with exactly the painted parts', async () => {
+  for (const r of catalog.robots) {
+    const d = fresh(r)
+    const parts = [...frameParts(catalog, d), ...(await inventory(d, catalog))]
+    const groups = Object.entries(r.filaments)
+    assert.deepEqual(new Set(parts.map((p) => p.color.toLowerCase())), new Set(Object.keys(r.filaments)))
+    for (const ext of ['3mf', 'stl']) {
+      const path = '/kits/' + r.id + '/'
+      const kit = unzipSync(bytes(path + zipName(ext)))
+      assert.equal(Object.keys(kit).length, groups.length + 3)
+      assert.ok(bytes(path + 'robot.' + ext).equals(kit[allParts + '.' + ext]))
+      for (const [hex, label] of groups) {
+        const group = parts.filter((p) => p.color.toLowerCase() === hex)
+        const file = kit[label + '.' + ext]
+        if (ext === '3mf') checkColorProject(file, hex, group)
+        else assert.deepEqual(file, await pack(group, 'stl', r.id, ''))
+      }
+    }
+  }
+})
+
+test('Custom plates combine hex case variants and distinguish similar shades by filename', async () => {
+  const parts = [...frameParts(catalog, base), ...(await inventory(base, catalog))].map((p, i) => ({
+    ...p,
+    color: i === 0 ? '#017adb' : i === 1 ? '#017ADB' : '#017ADC',
+  }))
+  const kit = unzipSync(await kitArchive(parts, '3mf', JSON.stringify(base)))
+  assert.equal(Object.keys(kit).length, 5)
+  checkColorProject(kit['Blue - 017ADB.3mf'], '#017ADB', parts.slice(0, 2))
+  checkColorProject(kit['Blue - 017ADC.3mf'], '#017ADC', parts.slice(2))
+  checkColorProject(kit[allParts + '.3mf'], '#F6F6F2', parts)
 })

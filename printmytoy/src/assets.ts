@@ -52,7 +52,8 @@ function recipe(d: Design) {
   return JSON.stringify(
     Object.fromEntries(
       slots.map((k) => {
-        const { color, ...spec } = d.slots[k]
+        // Wrenches fit the standard wrist. Every sleeve is checked against that seat.
+        const { color, wrist, ...spec } = d.slots[k]
         if (spec.tool)
           spec.tool = {
             cap: spec.tool.cap,
@@ -167,11 +168,23 @@ export async function inventory(
   // A published outline can use its static proof only while every geometric
   // parameter matches. Painting leaves the proof valid. Edits go through CAD.
   const base = catalog.robots.find((r) => r.id === d.base)
-  const baked = base?.slots && recipe(fresh(base)) === recipe(d) ? base : undefined
+  const baked = (base?.slots || base?.defaults) && recipe(fresh(base)) === recipe(d) ? base : undefined
   const rows = await Promise.all(
     slots.map(async (slot) => {
       const part = d.slots[slot]
       if (slot.startsWith('hand')) {
+        if (part.wrist === 'wrench') {
+          const key = slot === 'handL' ? 'cap_wrench_left' : 'cap_wrench_right'
+          return [
+            {
+              slot,
+              key,
+              color: paint(d, slot),
+              file: 'wrench.part',
+              mesh: await load<MeshData>('wrench.bin'),
+            },
+          ]
+        }
         const key = slot === 'handL' ? 'fist_left' : 'fist_right'
         const { fist } = await load<Record<string, MeshData>>('frame.bin')
         return [{ slot, key, color: paint(d, slot), file: key + '.part', mesh: fist }]
@@ -228,7 +241,7 @@ export async function inventory(
   if (slots.some((k) => d.slots[k].shape || d.slots[k].tool)) {
     const output: Generated = baked
       ? {
-          preview: await load<Generated['preview']>(baked.id + '/model.bin'),
+          preview: await load<Generated['preview']>(baked.id + (baked.slots ? '/model.bin' : '/tools.bin')),
           prints: {},
           checks: { L: baked.checks.left, R: baked.checks.right },
         }

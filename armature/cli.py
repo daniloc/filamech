@@ -3,7 +3,7 @@ import argparse
 import functools
 import http.server
 
-from . import build, contact, slicing
+from . import build, contact, slicing, walls
 from .parts import SITES
 
 
@@ -33,7 +33,7 @@ def main():
     if a.do == "build":
         try:
             files = build.stls()
-        except contact.WeakContact as exc:
+        except (contact.WeakContact, walls.ThinWall) as exc:
             raise SystemExit(str(exc)) from exc
         print(f"{len(files)} STLs in {build.STL.relative_to(build.ROOT)}/, viewer data in {build.viewer().relative_to(build.ROOT)} and {build.forge().relative_to(build.ROOT)}")
     elif a.do == "list":

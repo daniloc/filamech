@@ -154,6 +154,33 @@ def test_breakwater_chest_is_smooth_up_to_the_authored_rib_crease():
     assert np.all(np.diff(traces, axis=0) >= 0)
 
 
+def test_breakwater_shoulder_wall_survives_slicing():
+    from dataclasses import replace
+    from armature import skeleton, walls
+    from armature.scale import S
+    from armature.solids import box
+    from printmytoy.scripts.checks import printable
+
+    spec = json.loads((HERE.parent/'robots/breakwater.json').read_text())['slots']['chest']
+    part, = engine.resolve('chest', '', json.dumps(spec))
+    printable(part, '')
+    # Layer 14 of the orange PETG print. A 0.8 mm path must connect
+    # both sides to the chest, even with all removable webs excluded.
+    panel = replace(part, supports=None).print_for('').scale(S)
+    section = panel.slice(panel.bounding_box()[2] + 2.7).offset(-walls.TWO_LINES/2)
+    left, _, right, _ = section.bounds()
+    assert len(section.decompose()) == 1 and left < -11 and right > 11
+
+    # Restore the old square relief at just one shoulder. The mesh is
+    # still watertight but the slicer loses the corner on this layer.
+    y = skeleton.SHOULDER_Y
+    pocket = box(0, 17.4, y-5.35, y+5.35, -60, skeleton.TOP+.35)
+    damaged = replace(part, solid=part.solid-pocket)
+    assert damaged.solid.genus() == 0
+    with pytest.raises(ValueError, match='too thin beside shoulder'):
+        printable(damaged, '')
+
+
 def test_perforated_panel_is_blocked_before_preview(monkeypatch):
     from armature.parts import Part
     from armature.solids import box
@@ -197,16 +224,18 @@ def _jet_stack(**changes):
 
 
 @pytest.mark.parametrize('profile', ['round', 'square', 'hex', 'octagon'])
-@pytest.mark.parametrize('width,bell,length', [(20, 8, 16), (30, 22, 16), (30, 8, 29)])
-def test_jet_prints_from_both_lips_and_keeps_the_lock(profile, width, bell, length):
+@pytest.mark.parametrize('cap', ['cannon', 'accelerator'])
+@pytest.mark.parametrize('width,bell,length', [(20, 8, 16), (30, 22, 16), (30, 8, 29), (24, 14, 28), (20, 12, 29)])
+def test_jet_prints_from_both_lips_and_keeps_the_lock(cap, profile, width, bell, length):
     import numpy as np
     from printmytoy.geometry import tools
     from printmytoy.scripts.checks import printable, check_body
 
-    parts = tools.build(_jet_stack(profile=profile, width=width, bell=bell, length=length))
+    parts = tools.build(dict(_jet_stack(profile=profile, width=width, bell=bell, length=length), cap=cap))
     tools.check_stack(parts)
     body = printable(parts[-1], 'left')
-    check_body('cap_cannon', body, .12)
+    assert parts[-1].name == 'cap_'+cap
+    check_body(parts[-1].name, body, .12)
     assert parts[-2].name == 'bell_plug'
     insert = printable(parts[-2], 'left')
     check_body('bell_plug', insert, .12)
@@ -233,6 +262,49 @@ def test_jet_prints_from_both_lips_and_keeps_the_lock(profile, width, bell, leng
     outside = tri[(h>.001) & (h<length-.001)]
     normals = np.cross(outside[:,1]-outside[:,0], outside[:,2]-outside[:,0])
     assert np.all(normals[:,2] >= -np.linalg.norm(normals,axis=1)/np.sqrt(2)-1e-5)
+
+
+@pytest.mark.parametrize('tool', ['wrench', 'cannon', 'accelerator'])
+def test_cap_reaches_hand_depth_and_only_ribs_press_during_insertion(tool):
+    import numpy as np
+    from armature import fit, rings, skeleton
+    from armature.scale import real, S
+    from armature.solids import box
+    from printmytoy.geometry import tools
+
+    spec = _jet_stack(profile='octagon', length=21)
+    spec['cap'] = tool
+    if tool == 'wrench':
+        del spec['jet']
+    parts = tools.build(spec)
+    tools.check_stack(parts)
+    cap = parts[-1].solid.translate((0, -rings.WRIST, 0))
+    core = fit.bone('forearm').translate((0, -rings.WRIST, 0))
+    depth = cap.bounding_box()[4]
+    assert depth == pytest.approx(skeleton.wrist_shaft().bounding_box()[4])
+    assert (skeleton.wrist_socket().bounding_box()[4]-depth)*S == pytest.approx(.4*S)
+
+    # Trace the actual solid, including the ribs. On entry the lugs must
+    # clear the slots, then the quarter turn brings them into contact.
+    def contact(out, angle):
+        return (cap.rotate((0, angle, 0)).translate((0, -real(out), 0)) ^ core).volume()*S**3
+    for out in np.arange(0, 10.1, .25):
+        assert contact(out, -90) < .26
+    for angle in range(-90, -14, 5):
+        assert .12 < contact(0, angle) < .24
+    assert contact(0, 0) < .3 < contact(.5, 0)
+
+    # Four separate contacts, each with 0.05 mm nominal radial compression.
+    pilot = cap ^ box(-9, 9, real(4), depth+1, -9, 9)
+    band = pilot.rotate((90, 0, 0)).scale(S).slice(6)
+    bore = (skeleton.SHAFT_D/2 + skeleton.SHAFT_FIT)*S
+    assert band.bounds() == pytest.approx((-bore-.05, -bore-.05, bore+.05, bore+.05))
+    assert len((pilot ^ core).decompose()) == 8  # groove divides each rib in two
+    tri = pilot.to_mesh()
+    xyz = tri.vert_properties[tri.tri_verts, :3]
+    above = xyz[xyz[:,:,1].max(axis=1) > real(4)+.001]
+    normals = np.cross(above[:,1]-above[:,0], above[:,2]-above[:,0])
+    assert np.all(normals[:,1] >= -np.linalg.norm(normals,axis=1)/np.sqrt(2)-1e-5)
 
 
 def test_jet_live_mesh_reaches_new_dimensions_without_moving_lock():
@@ -299,3 +371,29 @@ def test_plug_preview_tracks_the_bell_and_length(profile):
     angles = np.arctan2(front[:,2],front[:,0])
     radii = np.hypot(front[:,0],front[:,2])*S / jet._outline(profile, angles)
     assert np.unique(np.round(radii[radii > 0], 3)) == pytest.approx([7.61, 8.25, 9.15])
+
+
+def test_accelerator_drag_matches_final_coils_and_keeps_wrist_fixed():
+    import base64
+    import numpy as np
+    from armature import rings
+    from printmytoy.geometry import jet
+
+    tool = dict(_jet_stack(width=24, bell=14, length=28), cap='accelerator')
+    recipe = json.dumps(dict(kit='prism', tool=tool))
+    cap = engine.preview('forearm', 'left', recipe)[-1]
+    assert cap['key'] == 'cap_accelerator_left'
+    v = np.frombuffer(base64.b64decode(cap['mesh'][0]), dtype='<f4').reshape(-1, 3)
+    motion = np.frombuffer(base64.b64decode(cap['jetMoves']), dtype='<f4').reshape(len(v), 3, 3)
+    assert not motion[v[:,1]>rings.WRIST].any()
+    after = v + np.einsum('i,nij->nj', [3, 2, -4], motion)
+    final = jet.cannon(profile='round', width=27, bell=16, length=24, accelerator=True)
+    # Restrict the comparison to the loft. The lock union can retriangulate the seat.
+    expected = final.to_mesh().vert_properties[:,:3]
+    loft = after[after[:,1]<rings.WRIST-.01]
+    assert len(loft) == sum(expected[:,1]<rings.WRIST-.01)
+    for height in np.unique(np.round(loft[:,1], 3)):
+        row = loft[np.abs(loft[:,1]-height)<.001]
+        target = expected[np.abs(expected[:,1]-height)<.001]
+        distances = np.linalg.norm(row[:,None,:]-target[None,:,:], axis=2)
+        assert distances.min(axis=1).max() < .0001

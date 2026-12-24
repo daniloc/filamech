@@ -6,7 +6,14 @@ Ready-made pieces are in `out/stl/connectors/` after `armature build`.
 **Sizes on this page are printed millimetres**, for a 0.4 mm nozzle at 0.20 mm layers. The STL files are already at that size.
 The code draws everything 1.5 times larger and scales it by `S` in `armature/scale.py` on the way out, so a number here is the code's number times two-thirds. Clearances and ribs are the exception: the code writes them `real(mm)`, and they are the same here as there.
 
-**Material:** PLA for everything; PETG works too. Bones print with 6 walls and 15% gyroid infill, armor with 2 walls and 10%.
+**Choosing a skeleton material**
+
+- **PLA for display.** PLA gives the frame the best finish. Its joints can lose holding strength over time.
+- **PETG for heavy play.** The finish can look plainer, but the joints grip better through repeated posing.
+
+**Armor** works well in either PLA or PETG. Try PETG for translucent parts.
+
+Pick a color for each part. Bones print with 6 walls and 15% gyroid infill, armor with 2 walls and 10%.
 
 <!-- spec:connectors: written by `armature spec`, don't edit -->
 | Connector | What it joins | Key sizes |

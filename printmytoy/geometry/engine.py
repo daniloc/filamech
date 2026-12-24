@@ -170,6 +170,8 @@ def check_side(recipes):
         stack=tools.check_stack(parts['forearm'])
         sleeve=replace(stack[0], solid=union(p.solid for p in stack))
         seated=replace(armor, worn={**armor.worn,'forearm':[sleeve]})
+    else:
+        tools.check_wrench_sleeve(armor.on('forearm'))
     return dict(gap=round(check_seating(seated),5), poses=check_motion(armor))
 
 
@@ -191,13 +193,14 @@ def preview(site, hand, recipe):
         body = p.marked(hand)
         if p.mirrored(hand):
             body = body.mirror((1,0,0))
-        data = mesh(body,not panel and p.name not in ('ring_1', 'cap_cannon', 'bell_plug'))
+        data = mesh(body,not panel and p.name not in ('ring_1', 'cap_cannon', 'cap_accelerator', 'bell_plug'))
         if panel:
             data.append(heights)
         rows.append(dict(key=p.name+('_'+hand if hand else ''),trim=p.color=='trim',
                          mesh=data))
-        if p.name in ('cap_cannon', 'bell_plug'):
-            motion = jet.motion(body, spec['tool'].get('jet', jet.DEFAULT), insert=p.name == 'bell_plug')
+        if p.name in ('cap_cannon', 'cap_accelerator', 'bell_plug'):
+            motion = jet.motion(body, spec['tool'].get('jet', jet.DEFAULT),
+                                insert=p.name == 'bell_plug', accelerator=p.name == 'cap_accelerator')
             rows[-1]['jetMoves'] = base64.b64encode(motion.tobytes()).decode()
     return rows
 

@@ -5,10 +5,12 @@ Arachne squeezes a line in, but a downloaded kit can be sliced either way, so sh
 A sharp corner always has a little that is too narrow. That only rounds the corner, so it counts as a wall when
 the strip is long, and tall enough to leave an opening you could see.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from manifold3d import JoinType
+
+from .scale import S
 
 NARROW = .44          # one line, and a little for the mesh
 LAYER = .2
@@ -106,3 +108,21 @@ def require(name, body):
     for s in openings(body):
         raise ThinWall(f"{name} has a wall too thin to print, {s.long:.1f} mm long and {s.tall:.1f} mm tall, "
                        f"{s.at[2]:.0f} mm above the bed. Make that part of the outline larger.")
+
+
+def require_part(part, hand="", *, label=None):
+    """Check the permanent panel in its print orientation, without breakaway webs."""
+    solid = replace(part, supports=None).print_for(hand).scale(S)
+    require(label or part.name, solid)
+    if part.name != "chest_front":
+        return
+
+    # A single lost layer at the shoulder can open a hole shorter than
+    # the general strip thresholds. A two-line path must still join the
+    # shoulders across the front after eroding half its width per side.
+    bed = solid.bounding_box()[2]
+    for i in range(50, 81):  # 2.5–4 mm above the bed, sampled every 0.05 mm
+        height = i / 20
+        section = solid.slice(bed + height).offset(-TWO_LINES / 2)
+        if len(section.decompose()) != 1:
+            raise ThinWall(f"Chest wall too thin beside shoulder at {height:.2f} mm above the bed")

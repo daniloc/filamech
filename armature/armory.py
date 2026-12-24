@@ -88,7 +88,7 @@ def kit(design, selected):
                 shape = p.print_for(hand).scale(S)
                 # Webs snap off, so judge only what stays on the figure. Inserts are solid.
                 if p.color != "trim":
-                    walls.require(f"{slot} {p.name}", replace(p, supports=None).print_for(hand).scale(S))
+                    walls.require_part(p, hand, label=f"{slot} {p.name}")
                 idx = spec[5] if p.color == "armor" else PAINTS.index(p.color)
                 folder = f"{PAINTS[idx]}-{palette[idx][1:]}"
                 # Hero's trim groups can contain several loose inserts in one source file.
@@ -107,6 +107,9 @@ def kit(design, selected):
         archive.writestr("armor.3mf", project.write(laid, {c: " + ".join(n) for c, n in names.items()}))
         archive.writestr("design.json", json.dumps(design, indent=2))
         archive.writestr("PRINT.txt", "Mech Armature / Armory\n\nUse with figure_bones. This ZIP contains armor only.\n"
+                         "For a display skeleton, PLA gives the best finish, but joints can lose holding strength over time.\n"
+                         "For a heavy-play skeleton, PETG looks plainer but grips better.\n"
+                         "PLA and PETG both work well for armor. Pick a color for each part.\n\n"
                          "Bambu printer: open armor.3mf in Bambu Studio. Each color has its own plate and the settings are chosen.\n"
                          "It is set up for an A1 and PLA. For another printer, choose it in Studio, then slice.\n\n"
                          "Any other printer: use the STLs, one copy of each. Print as oriented, 100% scale, in mm.\n"

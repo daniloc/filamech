@@ -29,8 +29,7 @@ def check_body(name, body, layer=.2):
 def printable(part, hand):
     body = part.print_for(hand).scale(S)
     if part.color != 'trim':
-        solid = replace(part, supports=None).print_for(hand).scale(S)
-        walls.require(part.name, solid)
+        walls.require_part(part, hand)
     check_body(part.name, body)
     if part.color == 'trim':
         check_body(part.name, body, .12)

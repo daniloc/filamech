@@ -1,4 +1,4 @@
-import { defaultJet, jetIndex, profiles, type Tool } from './design.ts'
+import { examples, defaultJet, jetIndex, profiles, type Tool } from './design.ts'
 import { insert, remove } from './stack.ts'
 
 export function toolEditor(
@@ -14,7 +14,8 @@ export function toolEditor(
     const tool = structuredClone(selected)
     const { rings } = tool,
       editingCap = index === jetIndex,
-      editingJet = editingCap && tool.cap === 'cannon',
+      accelerator = tool.cap === 'accelerator',
+      editingJet = editingCap && tool.cap !== 'wrench',
       jet = tool.jet ?? defaultJet,
       ring = rings[editingCap ? 0 : index]
     const buttons = get('bands')
@@ -36,10 +37,14 @@ export function toolEditor(
     {
       const b = document.createElement('button')
       const swatch = document.createElement('span')
-      swatch.className = tool.cap === 'cannon' ? 'ring-swatch jet ' + jet.profile : 'ring-swatch wrench'
+      swatch.className = accelerator
+        ? 'ring-swatch accelerator'
+        : tool.cap === 'cannon'
+          ? 'ring-swatch jet ' + jet.profile
+          : 'ring-swatch wrench'
       swatch.style.backgroundColor = tool.color ?? metal
       b.append(swatch)
-      b.title = tool.cap === 'cannon' ? 'Shape cannon' : 'Wrench cap'
+      b.title = accelerator ? 'Shape accelerator' : tool.cap === 'cannon' ? 'Shape cannon' : 'Wrench cap'
       b.setAttribute('aria-label', b.title)
       b.setAttribute('aria-pressed', String(editingCap))
       b.onclick = () => select(jetIndex)
@@ -50,7 +55,9 @@ export function toolEditor(
     get('band-name').textContent = wrench
       ? 'Wrench'
       : editingJet
-        ? 'Jet cannon'
+        ? accelerator
+          ? 'Accelerator'
+          : 'Jet cannon'
         : index
           ? ring.profile[0].toUpperCase() + ring.profile.slice(1) + ' ring'
           : 'Elbow collar'
@@ -58,6 +65,10 @@ export function toolEditor(
     get('remove-band').hidden = editingCap
     get('ring-help').hidden = editingCap
     get('jet-help').hidden = !editingJet
+    if (editingJet)
+      get('jet-help').textContent = accelerator
+        ? 'Drag the side grip to widen the coils, the end grip to space them out and the orange grip to resize the core. Print the flat face down.'
+        : 'Pull the side grip to widen the cowl and the end grip to lengthen it. The orange grip adjusts the center bell. Both rims print face down.'
     get('band-color').hidden = get('band-reset').hidden = editingJet
     get('remove-band').disabled = !index || rings.length <= 2
     get('add-band').onclick = () => {
@@ -65,7 +76,10 @@ export function toolEditor(
     }
     get('remove-band').onclick = () => update({ ...tool, rings: remove(tool, index) })
     picker.value = editingJet ? jet.profile : ring.profile
-    picker.setAttribute('aria-label', editingJet ? 'Cannon profile' : 'Ring profile')
+    picker.setAttribute(
+      'aria-label',
+      editingJet ? (accelerator ? 'Accelerator profile' : 'Cannon profile') : 'Ring profile'
+    )
     picker.onchange = () => {
       const profile = picker.value as typeof ring.profile
       if (editingJet) tool.jet = { ...jet, profile }
@@ -78,10 +92,13 @@ export function toolEditor(
       if (tool.cap === 'wrench') {
         delete tool.jet
         delete tool.plugColor
-      } else tool.jet = { ...defaultJet }
+      } else tool.jet = { ...examples[tool.cap].jet! }
       update(tool, jetIndex)
     }
-    get('bell-plug').hidden = tool.cap !== 'cannon'
+    get('bell-plug').hidden = tool.cap === 'wrench'
+    const plugLabel = accelerator ? 'Core plug' : 'Bell plug'
+    root.querySelector('label[for="plug-color"]')!.textContent = plugLabel
+    get('plug-color').setAttribute('aria-label', plugLabel + ' color')
     const plug = get('plug-color')
     plug.value = tool.plugColor ?? visor
     plug.onchange = () => {
@@ -94,7 +111,13 @@ export function toolEditor(
       update(tool, jetIndex)
     }
     get('band-size').textContent = editingJet
-      ? 'Cowl ' + jet.width + ' · Bell ' + jet.bell + ' · Length ' + jet.length + ' mm'
+      ? (accelerator ? 'Coils ' : 'Cowl ') +
+        jet.width +
+        (accelerator ? ' · Core ' : ' · Bell ') +
+        jet.bell +
+        ' · Length ' +
+        jet.length +
+        ' mm'
       : ring.height.toFixed(1) +
         ' mm tall · ' +
         ring.thickness.toFixed(1) +

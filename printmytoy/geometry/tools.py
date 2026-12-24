@@ -1,7 +1,7 @@
 """Separate slide-on rings and blunt, nonfunctional quarter-turn toy caps."""
 from math import cos, sin, pi, isfinite
-from . import jet
-from armature import fit, rings, reach
+from . import jet, wrist
+from armature import fit, rings, reach, skeleton
 from armature.parts import Part
 from armature.scale import real, S
 from armature.solids import ex, hull, rod
@@ -11,16 +11,16 @@ PROFILES = ('round','square','hex','octagon')
 
 
 def validate_tool(tool):
-    require(type(tool) is dict and set(tool) in ({'rings','cap'}, {'rings','cap','jet'}) and tool['cap'] in ('wrench','cannon'),
-            'Choose a wrench or cannon cap')
+    require(type(tool) is dict and set(tool) in ({'rings','cap'}, {'rings','cap','jet'}) and tool['cap'] in ('wrench','cannon','accelerator'),
+            'Choose a wrench, cannon or accelerator cap')
     if 'jet' in tool:
         settings = tool['jet']
-        require(tool['cap']=='cannon' and type(settings) is dict and set(settings)==set(jet.DEFAULT)
-                and settings['profile'] in PROFILES, 'Choose a valid cannon profile')
+        require(tool['cap']!='wrench' and type(settings) is dict and set(settings)==set(jet.DEFAULT)
+                and settings['profile'] in PROFILES, 'Choose a valid cap profile')
         for field,lo,hi in [('width',20,30), ('length',16,29), ('bell',8,22)]:
             value = settings[field]
             require(type(value) in (int,float) and lo<=value<=hi and abs(value*10-round(value*10))<1e-7,
-                    f'Cannon {field} must be {lo}–{hi} mm in tenths')
+                    f'Cap {field} must be {lo}–{hi} mm in tenths')
         require(settings['width']-settings['bell']>=8-1e-7, 'Leave 4 mm per side for the cowl and gap')
     rows = tool['rings']
     require(type(rows) is list and 2<=len(rows)<=5,'Use 2–5 rings')
@@ -65,7 +65,15 @@ def wrench():
     collar = hull(rod(5.75,(0,-9.5,0),'y',1,48),
                   rod(10,(0,-5,0),'y',4,48),
                   rod(8,(0,-1,0),'y',1,48))
-    return rings.twist_muzzle((jaw+collar).translate((0,rings.WRIST,0)))
+    return wrist.attach((jaw+collar).translate((0,rings.WRIST,0)))
+
+
+def check_wrench_sleeve(sleeve):
+    # The jaw collar ends at the wrist plane. The sleeve must finish
+    # before it, and its bore must leave the rotating post clear.
+    require(sleeve.bounding_box()[1] >= rings.WRIST, 'Sleeve extends over wrench seat')
+    post = rod(skeleton.LOCK_R+real(.05), (0,rings.WRIST,0), 'y',skeleton.SHAFT_LEN,48)
+    require(fit.overlap(post, sleeve)<.01, 'Sleeve blocks the wrench post')
 
 
 def build(tool):
@@ -95,7 +103,7 @@ def build(tool):
         return [*parts, Part('cap_wrench',wrench(),lay='stand')]
     settings = tool.get('jet',jet.DEFAULT)
     return [*parts, Part('bell_plug',jet.plug(**settings),lay='stand'),
-            Part('cap_cannon',jet.cannon(**settings),lay='stand')]
+            Part('cap_'+tool['cap'], jet.cannon(**settings, accelerator=tool['cap']=='accelerator'), lay='stand')]
 
 
 def check_plug(cap, insert):
@@ -115,7 +123,7 @@ def check_plug(cap, insert):
 def check_stack(parts):
     """Exercise sleeve insertion, the bell press fit and the keyed wrist lock."""
     *stack,cap = parts
-    if cap.name == 'cap_cannon':
+    if cap.name in ('cap_cannon', 'cap_accelerator'):
         plug = stack.pop()
         require(plug.name == 'bell_plug', 'Missing bell plug')
         check_plug(cap.solid, plug.solid)
@@ -127,11 +135,5 @@ def check_stack(parts):
     require(fit.overlap(first.translate((0,1,0)),core)>fit.overlap(first,core)+.5,'Missing elbow stop')
     for a,b in zip(stack, [*stack[1:],cap]):
         require(fit.overlap(a.solid,b.solid)<.01,'Overlapping stack pieces')
-    def bite(angle,offset=0):
-        turned=cap.solid.translate((0,-rings.WRIST,0)).rotate((0,angle,0))
-        return fit.overlap(turned.translate((0,rings.WRIST-offset,0)),core)
-    way=min((1,-1),key=lambda sign:bite(sign*45))
-    require(bite(90*way,6)<.01 and bite(90*way)<.01 and max(bite(way*a) for a in range(30,91,15))<.05,
-            'Blocked cap insertion')
-    require(bite(0)<.5 and bite(0,1)>.5 and bite(-way*20)>.3,'Wrist lock failed')
+    wrist.check(cap.solid, core)
     return stack

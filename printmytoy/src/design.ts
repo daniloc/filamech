@@ -6,7 +6,7 @@ export const labels = {
   chest_back: 'Back',
   upper_arm: 'Shoulders',
   forearm: 'Gauntlets',
-  hand: 'Hand guards',
+  hand: 'Hands',
   pelvis: 'Hips',
   thigh: 'Thighs',
   shin: 'Shins',
@@ -31,8 +31,10 @@ export interface Robot {
   revision: number
   pieces: number
   slots?: Design['slots']
+  defaults?: Record<string, Omit<Style, 'kit'>>
   checks: Record<'left' | 'right', { gap: number; poses: number }>
   colors: string[]
+  filaments: Record<string, string>
   files: Record<string, string>
   physical: null | { files: Record<string, string>; evidence: string }
 }
@@ -42,7 +44,7 @@ export interface Catalog {
   version: number
 }
 export const profiles = ['round', 'square', 'hex', 'octagon'] as const
-export const caps = ['wrench', 'cannon'] as const
+export const caps = ['wrench', 'cannon', 'accelerator'] as const
 // Radial dimensions in printed mm. A short ring and a flared collar
 // share a maximum outside radius of 12.4 mm, measured to the flats.
 export const collarBase = 6.4
@@ -80,6 +82,18 @@ export const examples: Record<Tool['cap'], Tool> = {
       { profile: 'round', height: 2.5, thickness: 2.2, color: '#33f4ec' },
     ],
   },
+  accelerator: {
+    cap: 'accelerator',
+    jet: { profile: 'round', width: 24, bell: 14, length: 28 },
+    color: '#355067',
+    plugColor: '#32e4ee',
+    rings: [
+      { profile: 'octagon', height: 19, thickness: 2.8, flare: 4.8 },
+      { profile: 'round', height: 2.5, thickness: 3.2, color: '#32e4ee' },
+      { profile: 'round', height: 4, thickness: 6.1, color: '#bd6439' },
+      { profile: 'round', height: 2.5, thickness: 3.2, color: '#32e4ee' },
+    ],
+  },
   cannon: {
     cap: 'cannon',
     jet: { ...defaultJet },
@@ -102,13 +116,14 @@ function checkTool(tool: Tool) {
     throw Error('Choose a cap and 2–5 rings')
   if (tool.color !== undefined) color(tool.color)
   if (tool.plugColor !== undefined) {
-    if (tool.cap !== 'cannon') throw Error('Only a cannon has a bell plug')
+    if (tool.cap === 'wrench') throw Error('A wrench has no face plug')
     color(tool.plugColor)
   }
   if (tool.jet !== undefined) {
     const jet = tool.jet
     keys(jet, ['profile', 'width', 'bell', 'length'])
-    if (tool.cap !== 'cannon' || !profiles.includes(jet.profile)) throw Error('Choose a cannon profile')
+    if (tool.cap === 'wrench' || !profiles.includes(jet.profile))
+      throw Error('Choose a cannon or accelerator profile')
     for (const [key, lo, hi] of [
       ['width', 20, 30],
       ['bell', 8, 22],
@@ -116,7 +131,7 @@ function checkTool(tool: Tool) {
     ] as const) {
       const value = jet[key]
       if (typeof value !== 'number' || !Number.isInteger(value * 10) || value < lo || value > hi)
-        throw Error('Cannon ' + key + ' must be ' + lo + '–' + hi + ' mm in tenths')
+        throw Error('Cap ' + key + ' must be ' + lo + '–' + hi + ' mm in tenths')
     }
     if (jet.width * 10 - jet.bell * 10 < 80) throw Error('Leave 4 mm per side for the cowl and gap')
   }
@@ -148,13 +163,14 @@ function checkTool(tool: Tool) {
 export function toolKeys(tool: Tool, slot: string) {
   const side = slot.endsWith('L') ? '_left' : '_right'
   const keys = tool.rings.map((_, i) => 'ring_' + (i + 1) + side)
-  if (tool.cap === 'cannon') keys.push('bell_plug' + side)
+  if (tool.cap !== 'wrench') keys.push('bell_plug' + side)
   return [...keys, 'cap_' + tool.cap + side]
 }
 export function covered(d: Design, slot: string) {
   return slot.startsWith('hand') && !!d.slots['forearm' + slot.at(-1)].tool
 }
 export interface Style {
+  wrist?: 'wrench'
   tool?: Tool
   kit: string
   shape?: Shape
@@ -177,7 +193,9 @@ export function fresh(robot: Robot): Design {
     colors: robot.colors.slice(),
     slots: robot.slots
       ? structuredClone(robot.slots)
-      : Object.fromEntries(slots.map((key) => [key, { kit: robot.id }])),
+      : Object.fromEntries(
+          slots.map((key) => [key, { kit: robot.id, ...structuredClone(robot.defaults?.[key]) }])
+        ),
   }
 }
 function keys(obj: unknown, allowed: string[]) {
@@ -207,7 +225,12 @@ export function validate(d: Design, catalog: Catalog) {
   }
   for (const key of slots) {
     const part = d.slots[key]
-    keys(part, ['kit', 'profile', 'color', 'shape', 'tool'])
+    keys(part, ['kit', 'profile', 'color', 'shape', 'tool', 'wrist'])
+    if (
+      part.wrist !== undefined &&
+      (part.wrist !== 'wrench' || !key.startsWith('hand') || part.shape !== undefined)
+    )
+      throw Error('A wrist wrench replaces a hand')
     if (part.tool !== undefined) {
       if (!key.startsWith('forearm') || part.profile !== undefined || part.shape !== undefined)
         throw Error('Tools replace forearm sleeves')
@@ -234,6 +257,7 @@ export function validate(d: Design, catalog: Catalog) {
   return d
 }
 export type Edit = {
+  wrist?: 'wrench'
   tool?: Tool
   shape?: Shape
   refine?: boolean
@@ -249,17 +273,21 @@ export function change(current: Design, catalog: Catalog, edits: Edit[], palette
   const next = structuredClone(current)
   if (palette !== undefined) next.colors = palette.slice()
   for (const edit of edits) {
-    keys(edit, ['part', 'side', 'kit', 'profile', 'color', 'shape', 'refine', 'tool'])
+    keys(edit, ['part', 'side', 'kit', 'profile', 'color', 'shape', 'refine', 'tool', 'wrist'])
     if (!sites.includes(edit.part) || !sides.includes(edit.side ?? 'Both'))
       throw Error('Unknown part or side')
     if (edit.side && edit.side !== 'Both' && !pairs.includes(edit.part))
       throw Error(edit.part + ' is centered')
-    if ([edit.shape, edit.profile, edit.kit, edit.tool].filter((v) => v !== undefined).length > 1)
+    if ([edit.shape, edit.profile, edit.kit, edit.tool, edit.wrist].filter((v) => v !== undefined).length > 1)
       throw Error('Choose one geometry source')
     if (edit.refine && !edit.shape) throw Error('Missing shape to refine')
     for (const k of slotNames(edit.part, edit.side)) {
       const p = next.slots[k]
       if (covered(next, k)) throw Error('Replace the tool gauntlet before editing the hand')
+      if (edit.wrist !== undefined) {
+        p.wrist = edit.wrist
+        delete p.shape
+      } else if (edit.kit !== undefined || edit.shape !== undefined) delete p.wrist
       if (edit.tool !== undefined) {
         p.tool = structuredClone(edit.tool)
         delete p.profile

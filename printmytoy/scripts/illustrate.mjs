@@ -33,14 +33,19 @@ function sheet(id, step, drawing, width = 900, height = 620) {
   ${drawing}</svg>`
   )
 }
-// All tool meshes use the core origin. Separate only along the slide axis.
+// Sleeves and caps use the forearm origin. Only fists use the hand mount.
 function stack(kit, side, exploded = false) {
   const parts = Object.keys(kit)
     .filter((k) => k.startsWith('ring_') && k.endsWith('_' + side))
     .sort()
-  parts.push(side === 'left' ? 'cap_cannon_left' : 'cap_wrench_right')
-  if (side === 'left') parts.push('bell_plug_left')
-  return parts.map((name, i) => [kit[name], move(0, exploded ? -55 - i * 19 : 0)])
+  if (kit['gauntlet_' + side]) parts.push('gauntlet_' + side)
+  const cap = Object.keys(kit).find((k) => k.startsWith('cap_') && k.endsWith('_' + side))
+  if (cap) parts.push(cap)
+  if (kit['bell_plug_' + side]) parts.push('bell_plug_' + side)
+  const row = parts.map((name, i) => [kit[name], move(0, exploded ? -55 - i * 19 : 0)])
+  if (kit['fist_' + side])
+    row.push([kit['fist_' + side], combine(move(0, exploded ? -125 : -35.5), ry(turn), mirror(-1))])
+  return row
 }
 function toolDrawing(kit, side, rect) {
   const row = view([[frame.forearm], ...stack(kit, side, true)], rect, [0.32, -0.28, 1], [1, 0, 0])
@@ -69,12 +74,7 @@ function assembled(kit) {
       [frame.upper_arm, combine(arm, ry(turn))],
       [kit['shoulder_' + name], combine(arm, ry(turn))],
       [frame.forearm, fore],
-      ...(kit['ring_1_' + name]
-        ? stack(kit, name).map(([mesh]) => [mesh, fore])
-        : [
-            [kit['gauntlet_' + name], fore],
-            [kit['fist_' + name], combine(fore, move(0, -35.5), ry(turn), mirror(-1))],
-          ]),
+      ...stack(kit, name).map(([mesh, transform]) => [mesh, combine(fore.clone(), transform)]),
       [frame.thigh, combine(leg, ry(turn))],
       [frame.shin, shin],
       [kit['boot_' + name], combine(shin, move(0, -44), rz(-0.14), ry(-turn + 0.15), mirror(1, 1, -1))]
@@ -276,18 +276,6 @@ function skeleton() {
   )
 }
 function fitting(kit) {
-  const arm = kit.ring_1_left
-    ? null
-    : view(
-        [
-          [frame.forearm],
-          [kit.gauntlet_left, move(0, -54)],
-          [kit.fist_left, combine(move(0, -125), ry(turn), mirror(-1))],
-        ],
-        [16, 58, 416, 217],
-        [0.47, 0.3, 1],
-        [1, 0, 0]
-      )
   const chest = view(
     [[kit.chest_back, move(0, 0, -55)], [frame.chest], [frame.reactor], [kit.chest_front, move(0, 0, 55)]],
     [458, 62, 432, 226],
@@ -306,16 +294,11 @@ function fitting(kit) {
   return (
     rule('M450 8V610M12 308H888') +
     tag(18, 12, 'A') +
-    (arm
-      ? label(66, 36, 'CUFF THEN HAND', 20, 'start') +
-        arm.image +
-        arrow(arm.at(0, -51, 0), arm.at(0, -39, 0)) +
-        arrow(arm.at(0, -106, 0), arm.at(0, -94, 0))
-      : label(66, 36, 'COLLAR FIRST   /   TURN CAP 90°', 19, 'start') +
-        label(28, 119, 'L', 20) +
-        toolDrawing(kit, 'left', [52, 52, 382, 114]) +
-        label(28, 242, 'R', 20) +
-        toolDrawing(kit, 'right', [52, 180, 382, 114])) +
+    label(66, 36, 'ARMS   /   TURN TOOL CAPS 90°', 19, 'start') +
+    label(28, 119, 'L', 20) +
+    toolDrawing(kit, 'left', [52, 52, 382, 114]) +
+    label(28, 242, 'R', 20) +
+    toolDrawing(kit, 'right', [52, 180, 382, 114]) +
     tag(470, 12, 'B') +
     label(518, 36, 'BACK THEN CHEST', 20, 'start') +
     chest.image +
@@ -369,7 +352,12 @@ function plates(id, kit) {
     part(kit.chest_front, [270, 248, 240, 217], right) +
     line([44, 307], [330, 446]) +
     part(frame.forearm, [115, 304, 134, 186], left, rz(-0.28)) +
-    part(kit.gauntlet_left ?? kit.cap_cannon_left, [601, 304, 156, 180], left, rz(0.29)) +
+    part(
+      kit.gauntlet_left ?? kit.cap_cannon_left ?? kit.cap_accelerator_left,
+      [601, 304, 156, 180],
+      left,
+      rz(0.29)
+    ) +
     line([614, 276], [770, 508]) +
     ref(691, 291, '04') +
     leader([674, 291], [646, 291], [645, 357]) +
@@ -383,23 +371,7 @@ function plates(id, kit) {
     ref(758, 744, '06') +
     leader([741, 744], [686, 744], [697, 670])
   sheet(id, 'parts', exploded, 840, 780)
-  if (kit.ring_1_left) {
-    sheet(id, 'strip', toolDrawing(kit, 'left', [5, 9, 490, 118]), 500, 135)
-    return
-  }
-  const arm = view(
-    [
-      [frame.forearm],
-      [kit.gauntlet_left, move(0, -56)],
-      [kit.fist_left, combine(move(0, -122), ry(turn), mirror(-1))],
-    ],
-    [5, 12, 490, 110],
-    [0.46, 0.62, 1],
-    [1, 0, 0]
-  )
-  const strip =
-    arm.image + arrow(arm.at(0, -47, 0), arm.at(0, -37, 0)) + arrow(arm.at(0, -119, 0), arm.at(0, -105, 0))
-  sheet(id, 'strip', strip, 500, 135)
+  sheet(id, 'strip', toolDrawing(kit, kit.ring_1_left ? 'left' : 'right', [5, 9, 490, 118]), 500, 135)
 }
 
 const bones = skeleton()

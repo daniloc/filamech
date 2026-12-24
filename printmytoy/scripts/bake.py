@@ -8,11 +8,13 @@ from itertools import product
 import json
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import numpy as np
+from armature.parts import Part
 from armature import ball_ties, catalog, contact, fit, project, skeleton, slicing, solids
 from armature.sets import sleek
 from armature.scale import S
@@ -82,7 +84,7 @@ def pieces(armor, hand):
 
 
 def write_project(items, name, frame_names):
-    # One spool and a stable object id for every piece, with stronger frame settings.
+    # The editor fills in the palette and object assignments after expanding this template.
     color = '#F6F6F2'
     laid = [project.Item(k,m,color,k=='visor') for k,m in items]
     output = io.BytesIO()
@@ -107,7 +109,7 @@ def write_project(items, name, frame_names):
     return output.getvalue()
 
 
-def plate(items, dst, name, frame_names, count):
+def plate(items, dst, count):
     require(len(items)==len(dict(items))==count,'missing or duplicate objects')
     bounds = [m.bounding_box() for _,m in items]
     sizes = [(b[3]-b[0], b[4]-b[1]) for b in bounds]
@@ -122,14 +124,16 @@ def plate(items, dst, name, frame_names, count):
     (dst/'robot.stl').write_bytes(solids.stl_bytes(body))
     reopened = solids.read_stl(dst/'robot.stl')
     require(len(reopened.decompose())==count and abs(reopened.volume()-body.volume()) < .1,'STL round trip')
-    project_bytes = write_project(items,name,frame_names)
-    with ZipFile(io.BytesIO(project_bytes)) as archive:
+    return [round(float(x),2) for x in np.subtract(body.bounding_box()[3:],body.bounding_box()[:3])]
+
+
+def check_project(path, frame_names, count):
+    with ZipFile(path) as archive:
         config = ET.fromstring(archive.read('Metadata/model_settings.config'))
         assigned = {o.find("metadata[@key='name']").get('value') for o in config.findall('object')
                     if o.find("metadata[@key='wall_loops']").get('value') == '6'}
+        require(len(config.findall('plate')) == 1 and len(config.findall('object')) == count, '3MF inventory')
         require(assigned == frame_names, '3MF frame settings mismatch')
-    (dst/'robot.3mf').write_bytes(project_bytes)
-    return [round(float(x),2) for x in np.subtract(body.bounding_box()[3:],body.bounding_box()[:3])]
 
 
 def export_mesh(dst, body):
@@ -146,27 +150,28 @@ def cleanup(dst, p, body, side):
     (dst/'cleanup.bin').write_bytes(compressed([mesh(shell), mesh(body-shell)]))
 
 
-def bake_design(dst, slots, bones):
+def unpaint(value):
+    if isinstance(value, dict):
+        return {k:unpaint(v) for k,v in value.items() if k not in ('color','plugColor')}
+    if isinstance(value, list):
+        return [unpaint(v) for v in value]
+    return value
+
+
+def bake_design(dst, slots, items):
     # Use the same constructors, print checks and complete assembly proof as live edits.
     from ..geometry.engine import generate, resolve, SLOTS
-    def unpaint(value):
-        if isinstance(value, dict):
-            return {k:unpaint(v) for k,v in value.items() if k not in ('color','plugColor')}
-        if isinstance(value, list):
-            return [unpaint(v) for v in value]
-        return value
     specs = unpaint(slots)
     view = {}
     for row in generate(specs):
         if 'preview' in row:
             view[row['preview']] = row['pieces']
-    items = [(key,m) for key,m in bones if not key.startswith('fist_')]
     count = 33
     for slot,spec in specs.items():
         if 'tool' in spec:
             tool = spec['tool']
-            count += len(tool['rings']) - 1 + int(tool['cap']=='cannon')
-        if slot.startswith('hand') and 'tool' in specs['forearm'+slot[-1]]:
+            count += len(tool['rings']) - 1 + int(tool['cap']!='wrench')
+        if slot not in view:
             continue
         site,hand = SLOTS[slot]
         parts = resolve(site,hand,json.dumps(spec,sort_keys=True,separators=(',',':')))
@@ -181,16 +186,52 @@ def bake_design(dst, slots, bones):
     return items,view,checks,count
 
 
-def bake_robot(stage, recipe, bones, sets):
+def equip(dst, recipe, items, checks, wrench):
+    """Preserve stock sleeves and fists as editor options when fitting the gallery tools."""
+    from ..geometry.specs import SLOTS
+    specs = {slot:dict(kit=recipe['id']) for slot in SLOTS}
+    removed = set()
+    for slot,override in recipe.get('defaults', {}).items():
+        site,side = SLOTS[slot]
+        require('fist_'+side not in removed, 'Two tools on the same wrist')
+        removed.add('fist_'+side)
+        if site == 'hand' and override == {'wrist':'wrench'}:
+            items.append(('cap_wrench_'+side, wrench))
+        else:
+            require(site=='forearm' and set(override)=={'tool'}, 'Unknown stock tool')
+            removed.add('gauntlet_'+side)
+            specs[slot].update(override)
+    items = [(key,m) for key,m in items if key not in removed]
+    if not any('tool' in s for s in specs.values()):
+        return items,checks,33
+    items,view,checks,count = bake_design(dst,specs,items)
+    (dst/'tools.bin').write_bytes(compressed(view))
+    return items,checks,count
+
+
+def wrist_wrench(stage):
+    from ..geometry import tools, wrist
+    part = Part('cap_wrench',tools.wrench(),lay='stand')
+    wrist.check(part.solid,fit.bone('forearm'))
+    body = printable(part,'')
+    (stage/'wrench.bin').write_bytes(compressed(mesh(part.solid,True)))
+    export_mesh(stage/'wrench',body)
+    return body
+
+
+def bake_robot(stage, recipe, bones, sets, wrench):
+    from ..geometry import tools
     dst = stage/recipe['id']
     dst.mkdir()
     print('Checking',recipe['id'],flush=True)
     if 'slots' in recipe:
-        items,view,checks,count = bake_design(dst,recipe['slots'],bones)
+        frame = [(key,m) for key,m in bones if not key.startswith('fist_')]
+        items,view,checks,count = bake_design(dst,recipe['slots'],frame)
     else:
         family = recipe['family']
         items, view, checks, count = bones.copy(), {}, {}, 33
         for hand,armor in FAMILIES[family]():
+            tools.check_wrench_sleeve(armor.on('forearm'))
             sets[hand].append(armor)
             checks[hand] = dict(gap=round(check_seating(armor),5), poses=check_motion(armor))
             for slot,key,p,side in pieces(armor,hand):
@@ -203,17 +244,28 @@ def bake_robot(stage, recipe, bones, sets):
                 if key == 'shin_front_left':
                     cleanup(dst,p,body,side)
                 view.setdefault(slot,[]).append(dict(key=key,trim=p.color=='trim',mesh=mesh(p.solid,True)))
+        # A neutral object template lets custom exports add or remove either tool.
+        if not (stage/'template.3mf').exists():
+            data = write_project(items,'Filamech',{key for key,_ in bones})
+            with ZipFile(io.BytesIO(data)) as src, ZipFile(stage/'template.3mf','w',ZIP_DEFLATED) as dst_zip:
+                for key in src.namelist():
+                    content = src.read(key)
+                    if key == '3D/3dmodel.model':
+                        content = content.split(b'<resources>')[0]+b'<resources></resources><build/></model>'
+                    dst_zip.writestr(key,content)
+        items,checks,count = equip(dst,recipe,items,checks,wrench)
     (dst/'model.bin').write_bytes(compressed(view))
     frame_names = {key for key,_ in bones}
     reinforced = {k for k,_ in items if k in frame_names or k.startswith('cap_')}
-    size = plate(items,dst,recipe['name'],reinforced,count)
-    files = {ext:digest((dst/('robot.'+ext)).read_bytes()) for ext in ('3mf','stl')}
-    print(recipe['id'],checks,size,files,flush=True)
-    return dict(**recipe,files=files,pieces=count,dimensions=size,checks=checks)
+    size = plate(items,dst,count)
+    files = {}  # Hash the actual download archives once the color plates exist.
+    print(recipe['id'],checks,size,flush=True)
+    return dict(**recipe,files=files,pieces=count,dimensions=size,checks=checks),reinforced
 
 
 def cuffs(stage, figures):
     # Every combination is built by the Armory generator and checked before becoming a selectable part.
+    from ..geometry import tools
     path = stage/'cuffs'
     path.mkdir()
     template = sleek.build().worn['forearm'][0]
@@ -223,6 +275,7 @@ def cuffs(stage, figures):
         p = replace(template,solid=sleek.gauntlet(values))
         body = printable(p,'')
         require(fit.overlap(p.solid, fit.bone('forearm')) < 4.5, key+' grip')
+        tools.check_wrench_sleeve(p.solid)
         check_cuff(key, p, figures)
         (path/(key+'.bin')).write_bytes(compressed(mesh(p.solid,True)))
         export_mesh(path/key,body)
@@ -239,21 +292,33 @@ def bake():
         stage = Path(tmp)/'kits'
         stage.mkdir()
         bones, view = skeleton_parts(stage)
+        wrench = wrist_wrench(stage)
         (stage/'frame.bin').write_bytes(compressed(view))
         for key,body in bones:
             export_mesh(stage/key,body)
-        robots = []
+        robots, reinforced = [], []
         sets = {'left': [], 'right': []}
         for recipe in recipes:
             require(re.fullmatch('[a-z][a-z0-9-]*',recipe['id']), 'unsafe robot id')
             require(len(recipe['colors'])==4 and all(re.fullmatch('#[0-9a-fA-F]{6}',c) for c in recipe['colors']), 'invalid palette')
             require(isinstance(recipe['revision'],int) and recipe['revision']>0, 'invalid revision')
-            robots.append(bake_robot(stage,recipe,bones,sets))
+            robot,strong = bake_robot(stage,recipe,bones,sets,wrench)
+            robots.append(robot)
+            reinforced.append(strong)
         print('Checking custom profiles',flush=True)
         for variants in sets.values():
             check_mixed(variants)
         cuffs(stage,[fit.Figure(a) for variants in sets.values() for a in variants])
         manifest = dict(robots=robots,frame=[k for k,_ in bones],version=1)
+        (stage/'catalog.json').write_text(json.dumps(manifest,indent=2))
+        # Resolve the viewer's actual paints and run the same one-plate exporter
+        # as the editor before publishing the catalog or accepting slice proofs.
+        subprocess.run(['node','scripts/colors.mjs',stage],cwd=ROOT,check=True)
+        for robot,strong in zip(robots,reinforced,strict=True):
+            path = stage/robot['id']/'robot.3mf'
+            check_project(path,strong,robot['pieces'])
+            for ext,filename in [('3mf','colors-3mf.zip'),('stl','colors.zip')]:
+                robot['files'][ext] = digest((path.parent/filename).read_bytes())
         (stage/'catalog.json').write_text(json.dumps(manifest,indent=2))
         for p in stage.rglob('*'):
             require(p.stat().st_size < 25*1024*1024, f'oversize asset: {p.name}')

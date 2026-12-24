@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "robots": "cd .. && .venv/bin/python -B -m printmytoy.scripts.bake && cd printmytoy && node scripts/colors.mjs && node scripts/illustrate.mjs",
+    "robots": "cd .. && .venv/bin/python -B -m printmytoy.scripts.bake && cd printmytoy && node scripts/illustrate.mjs",
     "build": "npm run robots && npm run bundle",
     "bundle": "vite build",
     "dev": "npm run build && npm run preview",

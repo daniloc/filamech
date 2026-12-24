@@ -100,7 +100,7 @@ try {
   design = JSON.parse(readFileSync('public/examples/breakwater.json'))
   revision++
   const description = await call('describe_armor', { part: 'forearm' })
-  const { wrench, cannon } = JSON.parse(description.content[0].text).tool.examples
+  const { wrench, cannon, accelerator } = JSON.parse(description.content[0].text).tool.examples
   assert.equal(cannon.rings[0].flare, 6)
   assert.equal(cannon.rings[2].thickness, 6.7)
   assert.deepEqual(cannon.jet, { profile: 'round', width: 27.6, bell: 14.6, length: 22 })
@@ -148,6 +148,25 @@ try {
       writeFileSync(name + '.' + format, await pack(toolParts, format, design.base, recipe))
   }
   console.log('Breakwater wrench and cannon, 40 parts,', accepted.checks)
+  const coil = await call('build_tool_gauntlet', { revision, side: 'Left', tool: accelerator })
+  assert.ok(!coil.isError, coil.content[0].text)
+  const cap = accepted.find((p) => p.key === 'cap_accelerator_left')
+  assert.ok(cap.jetMoves)
+  assert.equal(cap.color, accelerator.color)
+  assert.equal(accepted.find((p) => p.key === 'bell_plug_left').color, accelerator.plugColor)
+  assert.ok(!accepted.some((p) => p.key === 'cap_cannon_left'))
+  const plate = await pack(
+    [...frameParts(catalog, design), ...accepted],
+    '3mf',
+    design.base,
+    JSON.stringify(design)
+  )
+  const settings = strFromU8(unzipSync(plate)['Metadata/model_settings.config'])
+  assert.match(settings, /value="cap_accelerator_left"/)
+  assert.match(settings, /value="bell_plug_left"/)
+  assert.doesNotMatch(settings, /value="cap_cannon_left"/)
+  if (process.env.PMT_TOOLS) writeFileSync(process.env.PMT_TOOLS + '-accelerator.3mf', plate)
+  console.log('Accelerator fitted and exported with plug')
   await new Promise((resolve) => {
     owner.onclose = resolve
     owner.close()

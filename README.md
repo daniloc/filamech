@@ -17,11 +17,11 @@ Open [Print My Toy](http://127.0.0.1:8797/). The first build generates the model
 
 | Kit | Explore | Source |
 | --- | --- | --- |
-| [FM–01 Maintenance](http://127.0.0.1:8797/?robot=maintenance) | Service panels and asymmetric details on a 33-piece kit | [Recipe](printmytoy/robots/maintenance.json) · [generator](printmytoy/scripts/maintenance.py) |
-| [FM–02 Prism](http://127.0.0.1:8797/?robot=prism) | Faceted shells and a two-color finish, 33 pieces | [Recipe](printmytoy/robots/prism.json) · [shells](armature/sets/sleek.py) |
+| [FM–01 Maintenance](http://127.0.0.1:8797/?robot=maintenance) | Service panels and a wrench on the standard right gauntlet, 33 pieces | [Recipe](printmytoy/robots/maintenance.json) · [generator](printmytoy/scripts/maintenance.py) |
+| [FM–02 Prism](http://127.0.0.1:8797/?robot=prism) | Faceted shells and a copper particle accelerator, 37 pieces | [Recipe](printmytoy/robots/prism.json) · [shells](armature/sets/sleek.py) |
 | [FM–03 Breakwater](http://127.0.0.1:8797/?robot=breakwater) | Custom outlines, wrench, cannon and separate bell plug, 38 pieces | [Editable slots](printmytoy/robots/breakwater.json) · [tool geometry](printmytoy/geometry/tools.py) |
 
-**Print now** gives you one plate per complete web kit. The build guide also offers a ZIP with a plate per color. See [print status](docs/STATUS.md) for physical results and [the release procedure](printmytoy/README.md#canonical-robot-pipeline) for the checks behind a download.
+**Print now** downloads a ZIP in Bambu 3MF or STL. Print **All parts - Single color** once for the whole robot, or print each color-named plate once for the pictured finish. Each 3MF uses one filament. See [print status](docs/STATUS.md) for physical results and [the release procedure](printmytoy/README.md#canonical-robot-pipeline) for the checks behind a download.
 
 ## Pick a project
 
