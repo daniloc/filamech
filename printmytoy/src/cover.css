@@ -186,6 +186,13 @@ body[data-page='home'] .technical {
 body[data-page='home'] #studio {
   inset: 1% 0 9% calc(2 * var(--center) - 100%);
 }
+/* Separate white armor from the paper without tinting the filament. */
+body[data-page='home'][data-kit='maintenance'] #studio {
+  background: radial-gradient(ellipse 46% 50%, #304a5c38, #304a5c25 58%, transparent);
+}
+body[data-page='home'][data-kit='maintenance'] #studio canvas {
+  filter: drop-shadow(1px 1px clamp(2px, 0.55vmin, 6px) #2825204d);
+}
 body[data-page='home'] #studio canvas {
   touch-action: pan-y pinch-zoom;
 }
