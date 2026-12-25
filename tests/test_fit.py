@@ -206,6 +206,19 @@ def test_reactor_screws_home_and_holds():
     assert (inside - solid).volume() < .05, "the wall round the core is under 0.6, or it breaks into the waist socket or a port"
 
 
+def test_reactor_grip_ramps_in_and_clears_the_rim():
+    chest = bone("chest")
+    turns = [180, 135, 90, 60, 30, 15, 0]
+    engagement = [overlap(K.reactor(True, angle), chest) for angle in turns]
+    assert engagement == sorted(engagement)
+    assert engagement[2] < 2, "the old square step caught on the way in"
+    assert 1 < engagement[-1] < 3, "keep a snug band without binding at the stop"
+    top = K._core_top()
+    rim = K.reactor(True) ^ K.box(-20, 20, 0, 40, top - real(.1), top + 1)
+    assert overlap(rim, chest) < .001, "driver rim rubs the seat"
+    assert printability(K.reactor().scale(S)) == (0, [])
+
+
 def elbow_moves(fig, forearm, back):
     for bend in (-back, 0, 20, 45, 75, 90):
         for twist in (0, 45, 90):

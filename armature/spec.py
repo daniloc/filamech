@@ -84,6 +84,7 @@ def spec():
                        "lugs_behind_back_face": at(K.LOCK_Y0, K.LOCK_Y1), "turn_deg": 90, "how": "lugs enter along z through notches in the bone's faces, then turn to lie along x"},
         "waist": {"post_d": mm(K.POST_D), "post_length": mm(K.POST_LEN), "click_deg": 360 / K.WAIST_CLICKS, "turns_each_way_deg": K.WAIST_MAX},
         "reactor": {"root_d": mm(2 * K.REACTOR_R), "crest_d": mm(2 * (K.REACTOR_R + K.THREAD)), "starts": K.THREAD_STARTS, "pitch": mm(K.THREAD_PITCH), "lead": mm(K.THREAD_STARTS * K.THREAD_PITCH),
+                    "grip_ramp": mm(K.BITE_RAMP), "rim_relief": mm(K.RIM_RELIEF), "grip_length": mm(K.BITE_LEN-K.BITE_RAMP-K.RIM_RELIEF),
                     "hand": "right: clockwise goes in", "clearance": mm(K.REACTOR_FIT), "stl": "extras/reactor.stl"},
         "ring_arm": {"frame": "the elbow ball at the origin, the arm running toward -y",
                      "elbow_ring": {"from_y": mm(rings.TOP_OF_STACK), "must_reach_y": mm(rings.SKIRT), "floor_y": mm(rings.STOP)},
@@ -121,7 +122,8 @@ def table(s):
         ("Waist post", "Pelvis to chest, twist-lock", f"{s['waist']['post_d']:g} post, {s['waist']['post_length']:g} long, {s['waist']['click_deg']:g} degree clicks"),
         ("Reactor seat", "An optional core to the chest",
          f"A threaded hole square to the bed, {seat['depth_at_centre']:g} deep at its centre, over a {seat['floor']:g} floor with a {seat['window_d']:g} window. "
-         f"The core is {r['root_d']:g} at the root and {r['crest_d']:g} over a {r['starts']}-start thread, {r['pitch']:g} crest to crest; clockwise goes in, until it stops"),
+         f"The core is {r['root_d']:g} at the root and {r['crest_d']:g} over a {r['starts']}-start thread, {r['pitch']:g} crest to crest. "
+         f"Clockwise goes in. The last {r['grip_ramp']:g} of taper leads into a {r['grip_length']:g} grip band with {r['rim_relief']:g} of relief at the rim"),
     ]
     return "\n".join(["| Connector | What it joins | Key sizes |", "|---|---|---|"] + [f"| {a} | {b} | {c} |" for a, b, c in rows])
 

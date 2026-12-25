@@ -59,7 +59,8 @@ CHANNEL_HALF, CHANNEL_D = real(.8), real(.4)
 FACET_A, FACET_B, FACET_D = real(1.4), real(2.0), real(.5)     # the field of facets on the chest's front: half width, half height and depth of each
 REACTOR_AT, REACTOR_R, TABLE_R = (0, 20.25), real(2.65), real(3.3) / .88 + real(.4)      # an optional reactor core, screwed in square to the bed; REACTOR_R is its root
 THREAD, THREAD_STARTS, THREAD_PITCH = real(.5), 3, real(2.0)      # a thread down the whole core: how far it stands out, how many, and crest to crest
-REACTOR_FIT, REACTOR_BITE, BITE_LEN = real(.15), real(.05), real(1.5)     # room round the thread; the top of the core is this much oversize instead, so the last quarter turn bites
+REACTOR_FIT, REACTOR_BITE, BITE_LEN = real(.15), real(.05), real(1.5)     # shaft clearance, maximum radial grip and length of the grip band
+BITE_RAMP, RIM_RELIEF = real(.6), real(.3)  # ease into the grip from below and clear the lip at the driver face
 REACTOR_FLOOR, REACTOR_SUNK = real(.8), real(.1)     # what is left of the chest's back under the core, with a window in it; how far the core's flat top sits under the lowest edge of its hole
 
 
@@ -154,12 +155,25 @@ def reactor_seat():
     return hole.translate((x, y, 0))
 
 
+def _reactor_shaft(floor, top):
+    """Preserve thread depth and phase while blending the grip into the shaft at both ends."""
+    def taper(vertices):
+        below_face = top - vertices[:, 2]
+        amount = np.minimum((BITE_LEN - below_face) / BITE_RAMP, below_face / RIM_RELIEF)
+        growth = (REACTOR_FIT + REACTOR_BITE) * np.clip(amount, 0, 1)
+        xy = vertices[:, :2]
+        xy *= (1 + growth / np.linalg.norm(xy, axis=1))[:, None]
+        return vertices
+
+    return _thread(0, floor, top).warp_batch(taper)
+
+
 def reactor(placed=False, turn=0.0):
     """An optional core for the chest: a rod threaded from top to bottom with a slot to turn it by. Its top is flat and sits
     inside the hole, under the chest's surface. Screw it in clockwise until it stops on the floor; the last of it is snug.
     Prints standing on its flat end. placed=True puts it where it goes, turn degrees short of home, for the picture and the tests."""
     (x, y), floor, top = REACTOR_AT, BED + REACTOR_FLOOR, _core_top()
-    rod = _thread(REACTOR_FIT + REACTOR_BITE, top - BITE_LEN, top) + _thread(0, floor, top - BITE_LEN)
+    rod = _reactor_shaft(floor, top)
     r = .55 * REACTOR_R
     ring = Manifold.cylinder(2, r + GROOVE_W, r + GROOVE_W, 48) - Manifold.cylinder(2, r, r, 48)
     rod -= ring.translate((0, 0, top - real(.4))) + box(-20, 20, -real(.4), real(.4), top - real(.7), top + 2)

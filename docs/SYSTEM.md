@@ -25,7 +25,7 @@ Pick a color for each part. Bones print with 6 walls and 15% gyroid infill, armo
 | Wrist adapter | A wrist shaft that presses into a pocket in any other print. The spinner version turns freely | Pocket 5.44 x 3.97 x 7 deep |
 | Armor port | Shells to bones | 3.48 hole, 3.2 peg split by a 0.6 slot, a 0.3 rib on each prong. Positions for every bone are in `docs/spec.json` |
 | Waist post | Pelvis to chest, twist-lock | 6.67 post, 9.33 long, 20 degree clicks |
-| Reactor seat | An optional core to the chest | A threaded hole square to the bed, 5.91 deep at its centre, over a 0.8 floor with a 4.3 window. The core is 5.3 at the root and 6.3 over a 3-start thread, 2 crest to crest; clockwise goes in, until it stops |
+| Reactor seat | An optional core to the chest | A threaded hole square to the bed, 5.91 deep at its centre, over a 0.8 floor with a 4.3 window. The core is 5.3 at the root and 6.3 over a 3-start thread, 2 crest to crest. Clockwise goes in. The last 0.6 of taper leads into a 0.6 grip band with 0.3 of relief at the rim |
 <!-- /spec:connectors -->
 
 Every number the system depends on, with where each ball, socket and port sits on each bone, is in `docs/spec.json`. That file and the table above are written from the code by `armature spec`.

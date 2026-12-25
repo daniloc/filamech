@@ -63,6 +63,10 @@ The owner reports that upper arm socket cracks always appear on the first insert
 
 The 13-piece starter includes both fists. Its A1 3MF slice takes about 1 h 39 min and uses 18.6 g PLA. Numbered plates include spare fists where tools replace them. The single-color alternative contains just the final build.
 
+## Reactor core fit trial
+
+The owner reported that the upper edge of the printed threaded core catches before the core fully seats. The candidate core eases into the grip over 0.6 mm, retains 0.6 mm of full grip and tapers back over the final 0.3 mm beside the driver slot. The chest, thread pitch and seated depth are unchanged. Test only the replacement core in a previously printed chest. Confirm that it reaches the stop and stays snug. Bambu Studio sliced both the individual 3MF and STL without support or warnings on the textured A1 PLA profile at 0.20 mm and 0.25 g. This revision has no physical confirmation yet.
+
 ## Modelled, not yet printed at this size
 
 | Part | Notes |

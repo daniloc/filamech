@@ -383,6 +383,9 @@
   "starts": 3,
   "pitch": 2.0,
   "lead": 6.0,
+  "grip_ramp": 0.6,
+  "rim_relief": 0.3,
+  "grip_length": 0.6,
   "hand": "right: clockwise goes in",
   "clearance": 0.15,
   "stl": "extras/reactor.stl"
