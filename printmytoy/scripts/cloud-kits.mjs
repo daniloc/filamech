@@ -2,7 +2,16 @@
 // assets, and refuse stale kit inputs or an altered release download.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { globSync, readFileSync, writeFileSync, mkdtempSync, renameSync, existsSync, rmSync } from 'node:fs'
+import {
+  globSync,
+  readFileSync,
+  writeFileSync,
+  mkdtempSync,
+  mkdirSync,
+  renameSync,
+  existsSync,
+  rmSync,
+} from 'node:fs'
 import { resolve } from 'node:path'
 
 const manifest = 'cloud-kits.json'
@@ -20,7 +29,10 @@ const inputs = [
   'printmytoy/src/{assembly,assets,design,print,shapes}.ts',
 ]
 const hash = createHash('sha256')
-const files = globSync(inputs, { cwd: '..' }).sort()
+// The HTTP transport is deployed with the container and does not participate in baking.
+const files = globSync(inputs, { cwd: '..' })
+  .filter((file) => file !== 'printmytoy/geometry/server.py')
+  .sort()
 if (!files.includes('printmytoy/scripts/bake.py') || !files.includes('armature/skeleton.py'))
   throw Error('Run from printmytoy in a full checkout')
 for (const file of files)
@@ -36,8 +48,9 @@ const tag = process.argv[2]
 if (tag) {
   if (!/^kits-[a-z0-9.-]+$/.test(tag)) throw Error('Expected a kits-… release tag')
   run('node', 'scripts/release.mjs', '--production')
+  mkdirSync('../out', { recursive: true })
   const output = resolve('../out', asset)
-  run('tar', '-czf', output, '-C', 'dist', 'kits')
+  run('tar', ...(process.platform === 'darwin' ? ['--no-xattrs'] : []), '-czf', output, '-C', 'dist', 'kits')
   writeFileSync(manifest, JSON.stringify({ tag, source, sha256: digest(output) }, null, 2) + '\n')
   console.log(output)
 } else {
@@ -61,7 +74,14 @@ if (tag) {
       'https://github.com/daniloc/filamech/releases/download/' + lock.tag + '/' + asset
     )
     if (digest(file) !== lock.sha256) throw Error('Kit archive digest mismatch')
-    run('tar', '-xzf', file, '-C', tmp)
+    run(
+      'tar',
+      ...(process.platform === 'linux' ? ['--warning=no-unknown-keyword'] : []),
+      '-xzf',
+      file,
+      '-C',
+      tmp
+    )
     const kits = 'public/kits'
     if (existsSync(kits)) renameSync(kits, tmp + '/previous')
     try {

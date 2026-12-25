@@ -17,23 +17,21 @@ function showLink(title: string, note: string, url: string) {
   field.onclick = () => field.select()
   const frame = document.getElementById('preview-frame')!
   copy.hidden = frame.hidden = false
-  {
-    const card = cardForUrl(new URL(url))
-    preview.alt = card.alt
-    preview.hidden = true
-    const loading = frame.querySelector('span')!
-    loading.hidden = false
-    preview.onload = () => {
-      preview.hidden = false
-      loading.hidden = true
-    }
-    preview.onerror = () => {
-      preview.onerror = null
-      preview.src = cardPath(card.key)
-      status.textContent = 'Showing the base kit. Your link still includes your design.'
-    }
-    preview.src = card.image
+  const card = cardForUrl(new URL(url))
+  preview.alt = card.alt
+  preview.hidden = true
+  const loading = frame.querySelector('span')!
+  loading.hidden = false
+  preview.onload = () => {
+    preview.hidden = false
+    loading.hidden = true
   }
+  preview.onerror = () => {
+    preview.onerror = null
+    preview.src = cardPath(card.key)
+    status.textContent = 'Showing the base kit. Your link still includes your design.'
+  }
+  preview.src = card.image
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(url)

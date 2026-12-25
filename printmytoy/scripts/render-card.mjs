@@ -9,12 +9,12 @@ const origin = 'https://renderer.invalid'
 const browser = await chromium.launch({
   channel: process.platform === 'darwin' ? 'chrome' : undefined,
   args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
-  timeout: 6500,
+  timeout: 10000,
 })
 try {
   const page = await browser.newPage({
     viewport: { width: 1200, height: 630 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1,
     serviceWorkers: 'block',
   })
   page.on('pageerror', (e) => console.error(e.message))
@@ -28,7 +28,7 @@ try {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: req.postData(),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(42000),
       })
       return route.fulfill({
         status: response.status,
@@ -43,7 +43,7 @@ try {
     return route.fulfill({ path: dist + pathname.slice(1) })
   })
   await page.goto(origin + '/scripts/cards.html?page=edit&custom=1&id=' + encodeURIComponent(design.base))
-  await page.waitForSelector('body[data-ready]', { timeout: 14000 })
+  await page.waitForSelector('body[data-ready]', { timeout: 66000 })
   const bytes = await page.screenshot({ type: 'jpeg', scale: 'css', quality: 92 })
   process.stdout.write(bytes)
 } finally {

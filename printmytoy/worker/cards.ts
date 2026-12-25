@@ -13,7 +13,9 @@ async function render(url: URL, code: string, env: Bindings) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(design),
-    signal: AbortSignal.timeout(20000),
+    // A cold container starts before the renderer's own 80-second ceiling.
+    // The share dialog keeps Copy link active throughout this request.
+    signal: AbortSignal.timeout(100000),
   }
   let image: Response
   if (env.ARMOR) image = await env.ARMOR.getByName('cards').fetch('http://container/card', init)

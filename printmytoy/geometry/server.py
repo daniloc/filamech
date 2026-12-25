@@ -34,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(429)
         try:
             result = subprocess.run(['node',str(renderer)],input=payload,stdout=subprocess.PIPE,
-                                    timeout=18,check=True)
+                                    timeout=80,check=True)
             data=result.stdout
             if not data.startswith(b'\xff\xd8'):
                 return self.send_error(502)
