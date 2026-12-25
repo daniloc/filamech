@@ -1,6 +1,6 @@
 import { checkedCache } from './checked.ts'
 import { gunzipSync, strFromU8 } from 'fflate'
-import { fresh, paint, slots, toolKeys, covered, type Design, type Catalog } from './design.ts'
+import { fresh, paint, slots, toolKeys, covered, type Design, type Catalog, type Robot } from './design.ts'
 export type MeshData = [string, string, creaseHeights?: number[]]
 export interface Piece {
   slot: string
@@ -35,7 +35,14 @@ export function load<T>(name: string): Promise<T> {
   return cache.get(name)!
 }
 export function arrays([v, f]: MeshData) {
-  const bytes = (s: string) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)).buffer
+  function bytes(s: string): ArrayBuffer {
+    if ('fromBase64' in Uint8Array && typeof Uint8Array.fromBase64 === 'function')
+      return Uint8Array.fromBase64(s).buffer
+    const raw = atob(s)
+    const out = new Uint8Array(raw.length)
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+    return out.buffer
+  }
   return { positions: new Float32Array(bytes(v)), indices: new Uint32Array(bytes(f)) }
 }
 export interface Proof {
@@ -81,7 +88,7 @@ function remember(payload: string, result: Generated) {
 }
 async function build(
   d: Design,
-  preview: (slots: Generated['preview']) => void,
+  preview: (slots: Generated['preview']) => Promise<void>,
   signal?: AbortSignal,
   localId?: string
 ): Promise<Generated> {
@@ -142,7 +149,7 @@ async function build(
           // Avoid replacing the dragged surface with the base kit while
           // waiting for the corresponding CAD part to arrive.
           if (slots.every((k) => visible[k] || (!d.slots[k].shape && !d.slots[k].tool) || covered(d, k)))
-            preview(visible)
+            await preview(visible)
         } else if (row.prints && row.checks) {
           for (const k of slots.filter((k) => !covered(d, k) && (d.slots[k].shape || d.slots[k].tool))) {
             if (!views[k]?.length || views[k].length !== row.prints[k]?.length)
@@ -158,11 +165,15 @@ async function build(
     await reader.cancel()
   }
 }
-async function prepare(d: Design, catalog: Catalog) {
+function prepare(d: Design, catalog: Catalog) {
   // A published outline can use its static proof only while every geometric
   // parameter matches. Painting leaves the proof valid. Edits go through CAD.
   const base = catalog.robots.find((r) => r.id === d.base)
   const baked = (base?.slots || base?.defaults) && recipe(fresh(base)) === recipe(d) ? base : undefined
+  const custom = slots.some((k) => d.slots[k].shape || d.slots[k].tool)
+  return { baked, custom, ready: stockParts(d, baked) }
+}
+async function stockParts(d: Design, baked?: Robot) {
   const rows = await Promise.all(
     slots.map(async (slot) => {
       const part = d.slots[slot]
@@ -220,13 +231,14 @@ async function prepare(d: Design, catalog: Catalog) {
         }
       })
     })
-  return { rows, baked, compose, custom: slots.some((k) => d.slots[k].shape || d.slots[k].tool) }
+  return { rows, compose }
 }
 
 // The server-side social renderer never exports, saves or caches a print.
 // Only its isolated browser has a route to the preview-only CAD endpoint.
 export async function cardPieces(d: Design, catalog: Catalog) {
-  const { rows, baked, compose, custom } = await prepare(d, catalog)
+  const { ready, baked, custom } = prepare(d, catalog)
+  const { rows, compose } = await ready
   if (!custom) return rows.flat()
   if (baked)
     return compose(await load<Generated['preview']>(baked.id + (baked.slots ? '/model.bin' : '/tools.bin')))
@@ -249,17 +261,33 @@ export async function inventory(
   catalog: Catalog,
   onPreview?: (parts: Piece[]) => void,
   signal?: AbortSignal,
-  localId?: string
+  localId?: string,
+  onStock?: (parts: Piece[]) => void
 ) {
-  const { rows, baked, compose, custom } = await prepare(d, catalog)
+  const { ready, baked, custom } = prepare(d, catalog)
   if (custom) {
-    const output: Generated = baked
-      ? {
-          preview: await load<Generated['preview']>(baked.id + (baked.slots ? '/model.bin' : '/tools.bin')),
-          prints: {},
-          checks: { L: baked.checks.left, R: baked.checks.right },
-        }
-      : await build(d, (view) => onPreview?.(compose(view)), signal, localId)
+    // Fetch the stock meshes and start CAD together. A shared link may show
+    // the known parts early, but never substitute a stock part for a custom one.
+    const stock = ready.then((kit) => {
+      if (!baked && onStock && !signal?.aborted)
+        onStock(
+          kit.rows.flat().filter(({ slot }) => {
+            const part = d.slots[slot]
+            return !part.shape && !part.tool && !covered(d, slot)
+          })
+        )
+      return kit
+    })
+    const generated = baked
+      ? load<Generated['preview']>(baked.id + (baked.slots ? '/model.bin' : '/tools.bin')).then(
+          (preview) => ({
+            preview,
+            prints: {},
+            checks: { L: baked.checks.left, R: baked.checks.right },
+          })
+        )
+      : build(d, async (view) => onPreview?.((await stock).compose(view)), signal, localId)
+    const [{ compose }, output] = await Promise.all([stock, generated])
     const list = compose(output.preview, output.prints)
     const expected = slots.reduce((n, k) => {
       const tool = d.slots[k].tool
@@ -268,7 +296,7 @@ export async function inventory(
     if (list.length !== expected) throw Error('Incomplete armor')
     return Object.assign(list, { checks: output.checks as Proof | undefined })
   }
-  return Object.assign(rows.flat() as Piece[], { checks: undefined as Proof | undefined })
+  return Object.assign((await ready).rows.flat() as Piece[], { checks: undefined as Proof | undefined })
 }
 export function frameParts(catalog: Catalog, d: Design) {
   return catalog.frame

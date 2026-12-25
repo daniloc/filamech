@@ -544,6 +544,17 @@ blockquote {
   font-size: 13px;
   pointer-events: none;
 }
+@media (max-width: 760px) {
+  #checking {
+    top: 10px;
+    left: 10px;
+    transform: none;
+    max-width: calc(50% - 46px);
+    padding: 6px 9px;
+    font-size: 12px;
+    text-wrap: balance;
+  }
+}
 #proof {
   color: #166047;
   font-size: 12px;

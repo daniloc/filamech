@@ -1,12 +1,19 @@
 import { DurableObject } from 'cloudflare:workers'
+import { GeometryCache } from './geometry-cache'
 import { CardCache } from './card-cache'
 export { default, EditorRoom } from './index'
 
 // A single named instance keeps the checked geometry cache warm across edits.
-export class ArmorEngine extends DurableObject {
+export class ArmorEngine extends DurableObject<{ CF_VERSION_METADATA: WorkerVersionMetadata }> {
+  private geometry?: GeometryCache
   async fetch(request: Request) {
     const body = await request.arrayBuffer()
-    if (new URL(request.url).pathname !== '/card') return this.run(body, false)
+    if (new URL(request.url).pathname !== '/card') {
+      const version = this.env.CF_VERSION_METADATA?.id
+      if (!version) return this.run(body, false)
+      this.geometry ??= new GeometryCache(this.ctx)
+      return this.geometry.serve(version, body, () => this.run(body, false))
+    }
 
     const id = await crypto.subtle.digest('SHA-256', body)
     const cache = new CardCache(this.ctx.storage.sql)
@@ -23,7 +30,10 @@ export class ArmorEngine extends DurableObject {
   }
 
   async alarm() {
-    const next = new CardCache(this.ctx.storage.sql).prune()
+    // An alarm can wake a fresh instance without its original name.
+    const geometry = new GeometryCache(this.ctx).prune()
+    const card = new CardCache(this.ctx.storage.sql).prune()
+    const next = geometry && card ? Math.min(geometry, card) : (geometry ?? card)
     if (next) await this.ctx.storage.setAlarm(next)
   }
 

@@ -348,19 +348,45 @@ async function start() {
     badge.hidden = !pending
     el('proof').hidden = true
     badge.textContent = 'Building armor…'
+    // A pasted link can reuse the last draft's verified meshes without
+    // inheriting its autosave identity. build() rechecks the bundle and recipe.
+    const localId =
+      saved?.id ??
+      (source === 'link' && previousDraft && JSON.stringify(previousDraft.design) === JSON.stringify(next)
+        ? previousDraft.id
+        : undefined)
+    let partialTimer: number | undefined
+    const started = performance.now()
+    function previewParts(parts: Piece[], partial = false) {
+      clearTimeout(partialTimer)
+      function draw() {
+        if (!viewer || checking !== job || job.signal.aborted || originPage !== page || rev !== revision)
+          return
+        if (live || queued) return
+        viewer.update(next, parts)
+        el('loading').hidden = true
+        badge.textContent = partial ? 'Adding custom armor…' : 'Preview · Checking walls and joint travel…'
+      }
+      // CAD can stream the preview before WebGL and the skeleton are ready.
+      if (viewer) draw()
+      else void studioTask.then(draw)
+    }
     try {
       const meshes = await inventory(
         next,
         catalog,
-        (preview) => {
-          if (checking !== job || job.signal.aborted || originPage !== page || rev !== revision) return
-          if (live || queued) return
-          viewer?.update(next, preview)
-          if (viewer) el('loading').hidden = true
-          badge.textContent = 'Preview · Checking walls and joint travel…'
-        },
+        previewParts,
         job.signal,
-        saved?.id
+        localId,
+        source === 'link' && !pieces.length
+          ? (parts) => {
+              // Skip the intermediate frame on a fast connection.
+              partialTimer = window.setTimeout(
+                () => previewParts(parts, true),
+                Math.max(0, 400 - (performance.now() - started))
+              )
+            }
+          : undefined
       )
       if (checking !== job || job.signal.aborted) throw Error('Fit check cancelled')
       if (originPage !== page && source !== 'load') throw Error('Editor closed')
@@ -405,6 +431,7 @@ async function start() {
       throw error
     } finally {
       clearTimeout(timer)
+      clearTimeout(partialTimer)
       if (remoteCheck === job) remoteCheck = undefined
       if (checking === job) {
         checking = undefined

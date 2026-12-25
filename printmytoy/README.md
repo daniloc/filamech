@@ -42,6 +42,10 @@ Each checked edit updates the address bar in place with a `#design=PMT1.…` fra
 
 Open a shared link directly or use **Paste link or code**. Fresh links open a separate local copy after a successful fit check. Reloading the same history entry reuses its local model if it still matches. Links use the current origin, so localhost links are for testing. Guide links omit the automatic download.
 
+On a slow first load, the viewer shows the skeleton and available stock parts while CAD generates the custom pieces. Downloads stay locked until the fit checks pass. A new tab opening the last saved design can reuse that browser's checked geometry without taking over the original save.
+
+The production workshop caches up to 64 complete CAD responses for 24 hours each. It keys them by Worker version and a digest of the exact geometry request, which excludes paint. The cache stores the preview and printable meshes with both fit checks. It does not store the request body, link, or visitor identity. Simultaneous requests for the same geometry share the first build. Errors, incomplete streams and responses over 7.5 MB are never cached. A new deployment starts with a fresh cache key.
+
 Opening Share requests the same image URL used by Open Graph readers. Production caches the JPEG for up to 24 hours at the edge and in the shared cards Durable Object, which retains up to 128 images keyed by recipe digest. Missing images can be rebuilt from the URL. If rendering fails, the lineup appears without caching the failure. The card renderer skips print validation and its previews never authorize exports. To refresh the ten stock images after kit or artwork changes, run `npm run cards` with Chrome installed and the kits baked, then `npm run bundle`.
 
 **Copy code** encodes design JSON as a `PMT1.` prefix followed by unpadded base64url of gzip data. The code carries the kit choice, dimensions, gauntlets and colors. It omits camera position, pose, names, history, meshes and fit results. **Paste link or code** validates the recipe and opens a new robot. Download JSON for a readable backup.
