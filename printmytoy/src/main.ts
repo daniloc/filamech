@@ -343,7 +343,16 @@ async function start() {
     showHandles(next)
     if (source === 'agent') remoteCheck = job
     const pending = Object.values(next.slots).some((s) => s.shape || s.tool)
-    const timer = window.setTimeout(() => job.abort(), 43000)
+    // A cold worker can still be checking a valid preview after 43s.
+    // MCP clients have their own shorter deadline.
+    let expired = false
+    const timer = window.setTimeout(
+      () => {
+        expired = true
+        job.abort()
+      },
+      source === 'agent' ? 43000 : 120000
+    )
     const badge = el('checking')
     badge.hidden = !pending
     el('proof').hidden = true
@@ -355,6 +364,10 @@ async function start() {
       (source === 'link' && previousDraft && JSON.stringify(previousDraft.design) === JSON.stringify(next)
         ? previousDraft.id
         : undefined)
+    const waiting = window.setTimeout(() => {
+      if (checking === job && !queued && pending)
+        badge.textContent = 'Still checking fit… Downloads unlock when the checks pass.'
+    }, 20000)
     let partialTimer: number | undefined
     const started = performance.now()
     function previewParts(parts: Piece[], partial = false) {
@@ -424,6 +437,7 @@ async function start() {
       }
       if (page === 'edit' && (source !== 'load' || last === design)) syncLink()
     } catch (error) {
+      if (expired) error = new Error('Fit check timed out. Please retry.')
       if (checking === job && page === 'edit' && !queued) {
         outlineKey = ''
         report(error)
@@ -431,6 +445,7 @@ async function start() {
       throw error
     } finally {
       clearTimeout(timer)
+      clearTimeout(waiting)
       clearTimeout(partialTimer)
       if (remoteCheck === job) remoteCheck = undefined
       if (checking === job) {
