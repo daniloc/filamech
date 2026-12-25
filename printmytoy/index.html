@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="author" content="Danilo Campos" />
     <title>Filamech Armor System · printmytoy.app</title>
     <meta
       name="description"
-      content="Pose a robot, design its armor and see estimated print times for each kit. Free Bambu 3MF and STL downloads."
+      content="Pose a robot, design its armor and see estimated print times for each kit. Free 3MF files optimized for Bambu Studio, plus STL downloads."
     />
     <meta name="theme-color" content="#f5f2e9" />
     <link rel="icon" href="/bot.svg" />
@@ -26,12 +27,29 @@
         >
       </button>
       <div class="nav">
-        <button class="soft" data-go="guide" id="guide-btn"><i data-icon="book"></i> Build guide</button>
+        <button class="soft" data-go="guide" id="guide-btn" aria-label="Build guide" title="Build guide">
+          <i data-icon="book"></i><span>Build guide</span>
+        </button>
         <button class="icon" id="fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">
           <i data-icon="full"></i>
         </button>
         <button class="soft" id="library" aria-haspopup="dialog" hidden>My robots</button>
-        <button class="soft" id="back" data-go="home" hidden><i data-icon="back"></i> All robots</button>
+        <button class="soft" id="back" data-go="home" hidden aria-label="All robots" title="All robots">
+          <i data-icon="back"></i><span>All robots</span>
+        </button>
+        <a
+          class="soft"
+          id="github"
+          href="https://github.com/daniloc/filamech"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Filamech on GitHub"
+        >
+          <img src="/github.svg" width="19" height="19" alt="" /><span>GitHub</span>
+        </a>
+        <button id="share" aria-haspopup="dialog" type="button" disabled>
+          <i data-icon="share"></i>Share
+        </button>
       </div>
     </header>
     <main>
@@ -67,13 +85,19 @@
           </nav>
         </div>
         <div class="cover">
-          <h1 class="lockup">
-            <img alt="Filamech" width="686" height="106" src="/filamech.svg" />
-            <span>Armor System</span>
-          </h1>
+          <div class="lockup">
+            <h1>
+              <img alt="Filamech" width="686" height="106" src="/filamech.svg" />
+              <span>Armor System</span>
+            </h1>
+            <a class="byline" href="https://pandora.associates/" target="_blank" rel="noopener noreferrer"
+              >by Danilo Campos<i data-icon="external"></i
+            ></a>
+          </div>
           <div class="identity" id="identity">
             <div class="kit-index">
               <div id="number">3D print kit</div>
+              <span id="piece-count"></span>
             </div>
             <div class="kit-heading">
               <h2 id="name">Maintenance</h2>
@@ -82,11 +106,7 @@
                 <button class="icon" id="next" aria-label="Next robot"><i data-icon="right"></i></button>
               </div>
             </div>
-            <p class="sub">
-              <span><i data-icon="cube"></i><span id="piece-count"></span></span
-              ><span id="print-time" hidden><i data-icon="clock"></i><time></time></span
-              ><span><i data-icon="snap"></i>No glue</span>
-            </p>
+            <div class="print-stats" id="print-time" hidden></div>
           </div>
           <div id="home-controls">
             <div class="cta">
@@ -94,14 +114,17 @@
                 <button id="print" class="primary"><i data-icon="print"></i>Print now</button
                 ><label class="format"
                   ><select id="format" aria-label="Print format">
-                    <option value="3mf">3MF</option>
+                    <option value="3mf">Bambu 3MF</option>
                     <option value="stl">STL</option></select
                   ><i data-icon="down"></i
                 ></label>
               </div>
-              <button class="secondary" data-go="edit"><i data-icon="sliders"></i>Customize</button>
+              <button class="secondary" data-go="edit">
+                <i data-icon="sliders"></i>
+                <span>Customize<small>via Human or AI</small></span>
+              </button>
             </div>
-            <p id="summary" class="fine">Bambu Studio · Free download</p>
+            <p id="summary" class="fine">3MF optimized for Bambu Studio</p>
           </div>
 
           <div class="arm-print" aria-hidden="true"></div>
@@ -257,8 +280,7 @@
             <details class="material-help">
               <summary>Choosing filament for the skeleton and armor</summary>
               <p>
-                Unzip the kit. Print <b>All parts</b> once for a single-color robot, or print each
-                <b>color file</b> once for the pictured finish.
+                Start a full kit with <b>01 Skeleton</b>. The remaining plates group armor and tools by color.
               </p>
               <div data-materials></div>
             </details>
@@ -327,13 +349,18 @@
           <a class="primary" id="again" download><i data-icon="download"></i><span></span></a
           ><a class="soft" id="other" download></a>
         </div>
+        <div class="print-stats" id="guide-times" hidden></div>
         <p class="fine" id="estimate"></p>
         <div id="instructions" aria-live="polite">
           <section class="step">
-            <h3>Set up the plate</h3>
+            <h3>Print the skeleton first</h3>
             <p>
-              Unzip the kit. Print <b>All parts</b> once for a single-color robot, or print each
-              <b>color file</b> once for the pictured finish.
+              Unzip the kit and print <b>01 Skeleton</b>. Start plate 02 while you assemble and pose the
+              frame. Print each numbered plate once.
+            </p>
+            <p>
+              Already have a frame and fists? Start at 02. For a single-color build, print only the file in
+              <b>Alternative</b>.
             </p>
             <div data-materials></div>
             <p id="guide-settings"></p>
@@ -376,12 +403,18 @@
               <b>B · Waist lock</b> Turn the hips sideways to line up the tabs with the chest slots. Push the
               post in and turn the hips a quarter turn to face forward.
             </p>
-            <p>Screw the reactor clockwise into the front of the chest until it seats.</p>
+            <p>
+              Screw the reactor clockwise into the front of the chest until it seats. Press both fists into
+              the wrists and try a pose.
+            </p>
             <button class="soft" data-stage="1">See assembled frame in 3D</button>
           </section>
           <section class="step" hidden>
             <h3>Fit the armor</h3>
-            <p>Read L and R from the robot’s point of view. Match the recessed marks on each pair.</p>
+            <p>
+              Pull the fists out before fitting sleeves or tools. Read L and R from the robot’s point of view.
+              Match the recessed marks on each pair.
+            </p>
             <div id="tool-assembly" hidden></div>
 
             <p><b>B · Torso</b> Fit the back panel first, then press the chest plate into place.</p>
@@ -403,6 +436,45 @@
         </div>
       </aside>
     </main>
+    <footer class="invitation" aria-labelledby="invitation-title">
+      <h2 id="invitation-title">Please steal my work.</h2>
+      <div>
+        <p>
+          Make toys. Sell toys. Start a company. Teach a class. Build something I haven’t thought of. Make a
+          million dollars.
+        </p>
+        <p>
+          I believe the world is materially improved when people can build freely upon one another’s
+          accomplishments.
+        </p>
+        <p>Please remember where you found it, and make it easy for the next person to find me.</p>
+        <p>
+          — <a href="https://pandora.associates/" target="_blank" rel="noopener noreferrer">Danilo Campos</a>
+        </p>
+        <p class="licenses">
+          <a href="https://www.apache.org/licenses/LICENSE-2.0">Code · Apache 2.0</a>
+          <a href="https://creativecommons.org/licenses/by/4.0/">Designs · CC BY 4.0</a>
+        </p>
+      </div>
+    </footer>
+    <dialog id="link-sheet" aria-labelledby="link-heading">
+      <form method="dialog" class="toprow">
+        <h2 id="link-heading"></h2>
+        <button class="icon" aria-label="Close"><i data-icon="close"></i></button>
+      </form>
+      <div id="preview-frame" hidden>
+        <span role="status">Rendering preview…</span>
+        <img id="link-preview" alt="" width="1200" height="630" />
+      </div>
+      <p id="link-note"></p>
+      <div class="link-row">
+        <input id="link-value" type="text" readonly aria-label="Link" />
+        <button class="primary" id="copy-share" type="button">
+          <i data-icon="copy"></i><span>Copy link</span>
+        </button>
+      </div>
+      <p id="copy-status" role="status"></p>
+    </dialog>
     <dialog id="models" aria-labelledby="models-title">
       <div class="row">
         <h2 id="models-title">My robots</h2>

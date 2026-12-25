@@ -1,3 +1,5 @@
+import { designCard, socialPage } from './cards'
+import { previewPath } from '../src/cards'
 import { DurableObject } from 'cloudflare:workers'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
@@ -6,6 +8,7 @@ import { describe, surfaces, lenses } from '../src/shapes'
 import { sites, sides, steps, caps, profiles, examples, maxThickness } from '../src/design'
 
 interface Env {
+  ASSETS: Fetcher
   ARMOR?: DurableObjectNamespace
 
   SESSIONS: DurableObjectNamespace<EditorRoom>
@@ -94,6 +97,10 @@ export default {
   async fetch(req: Request, env: Env) {
     const url = new URL(req.url),
       match = url.pathname.match(idPattern)
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (url.pathname === previewPath) return designCard(url, env)
+      if (['/', '/print', '/customize'].includes(url.pathname)) return socialPage(url, env)
+    }
     const origin = req.headers.get('Origin')
     if (url.pathname === '/live/armor') {
       if (

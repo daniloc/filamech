@@ -1,4 +1,5 @@
-import { fromCode, modelCode, modelLink, type models, type SavedModel } from './models'
+import { publicLink } from './links'
+import { fromCode, modelCode, type models, type SavedModel } from './models'
 import type { Catalog, Design } from './design'
 import { checkedCache } from './checked'
 
@@ -117,7 +118,7 @@ export function modelDialog(
   async function copy(link: boolean) {
     paste(false)
     try {
-      const text = link ? modelLink(design, location.origin) : modelCode(design)
+      const text = link ? publicLink(design, location.origin) : modelCode(design)
       try {
         await navigator.clipboard.writeText(text)
         status.textContent = link ? 'Robot link copied.' : 'Robot code copied.'

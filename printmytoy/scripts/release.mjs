@@ -43,11 +43,20 @@ for (const r of catalog.robots) {
     assert.deepEqual(JSON.parse(strFromU8(split['design.json'])), fresh(r))
     assert.match(strFromU8(split['Print guide.txt']), /PETG/)
     assert.ok(read(r.id + '/robot.' + ext).equals(split[allParts + '.' + ext]))
-    for (const label of Object.values(recipe.filaments))
-      assert.ok(split[label + '.' + ext]?.length > 84, 'Missing plate ' + label)
+    assert.deepEqual([...r.plates[0].keys].sort(), [...catalog.frame].sort())
+    for (const { name } of r.plates) assert.ok(split[name + '.' + ext]?.length > 84, 'Missing plate ' + name)
     const digest = createHash('sha256').update(bytes).digest('hex')
     assert.equal(r.files[ext], digest, 'Artifact changed')
-    assert.equal(times[digest], report[digest]?.seconds, 'Refresh print times with npm run slice')
+    const proof = report[digest]
+    assert.equal(proof.plates.length, r.plates.length)
+    const usage = ({ seconds, grams }) => ({ seconds, grams })
+    assert.deepEqual(
+      times[digest],
+      { alternative: usage(proof), plates: proof.plates.map(usage) },
+      'Refresh estimates with npm run slice'
+    )
+    for (const plate of proof.plates) assert.ok(plate.seconds > 0 && plate.grams > 0)
+    if (ext === '3mf') assert.equal(proof.plates[0].sockets, 8)
     const warning = report[digest]?.warning ?? ''
     assert.doesNotMatch(warning, /floating/i, r.name + ' ' + ext + ' · ' + warning)
     if (warning) console.warn(r.name, ext, warning)

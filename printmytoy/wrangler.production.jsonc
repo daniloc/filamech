@@ -7,10 +7,11 @@
     "nodejs_compat"
   ],
   "assets": {
+    "binding": "ASSETS",
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": [
-      "/live/*"
+      "/live/*", "/", "/print", "/customize", "/cards/design.jpg"
     ]
   },
   "durable_objects": {

@@ -1,4 +1,7 @@
 const shapes: Record<string, string> = {
+  copy: 'M9 8h12v13H9z M15 5V2H3v13h3',
+  share: 'M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3',
+  external: 'M6 18 18 6M6 6h12v12',
   snap: 'M3 8h6l2 2H8v4h3l-2 2H3zM21 8h-4v2h-4v4h4v2h4M12 2v3M6 3l2 2M18 3l-2 2M12 22v-3M6 21l2-2M18 21l-2-2',
   clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM12 6v6l4 2',
   pointer: 'M4 3l16 9-7 1 4 7-3 1-4-7-4 5z',

@@ -16,7 +16,7 @@ from .checks import require
 from .seam_check import check_seams
 
 
-def check(path, ext, frame_names, count=33, *, color=None):
+def check(path, ext, frame_names, count=33, *, color=None, keys=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         extra = []
@@ -71,6 +71,8 @@ def check(path, ext, frame_names, count=33, *, color=None):
                     if frame:
                         require(fields['seam_position']=='random','frame seam changed')
                 require(len(names)==len(objects)==count and names=={o['name'] for o in objects}, 'missing part')
+                if keys is not None:
+                    require(names==set(keys), 'part on wrong plate')
         report = dict(seconds=int(plate_info['total_predication']), grams=round(sum(s['total_used_g'] for s in spools),2),
                       warning=warning, studio=bool(proof))
         if proof:
@@ -123,22 +125,23 @@ def main():
             require(hashlib.sha256(archive.read_bytes()).hexdigest()==expected, 'artifact changed')
             with ZipFile(archive) as z, tempfile.TemporaryDirectory() as tmp:
                 path = folder/('robot.'+ext)
-                require(z.read('All parts - Single color.'+ext)==path.read_bytes(), 'combined plate mismatch')
+                require(z.read('Alternative/Complete robot - Single color.'+ext)==path.read_bytes(), 'combined plate mismatch')
                 report[expected] = check(path,ext,catalog['frame'],robot['pieces'])
                 print(path, report[expected],flush=True)
-                guide = z.read('Print guide.txt').decode()
-                total = sockets = 0
-                for color,label in robot['filaments'].items():
-                    count = int(re.search(re.escape(label)+r' \((\d+) pieces?\)',guide).group(1))
-                    total += count
+                plates = robot['plates']
+                require(sorted(plates[0]['keys'])==sorted(catalog['frame']), 'starter must include both fists')
+                proofs = []
+                for row in plates:
+                    name = row['name']
                     plate = Path(tmp)/('spool.'+ext)
-                    plate.write_bytes(z.read(label+'.'+ext))
-                    proof = check(plate,ext,catalog['frame'],count,color=color)
-                    sockets += proof.get('sockets',0)
-                    print(label,proof,flush=True)
-                require(total==robot['pieces'],'incomplete color plates')
+                    plate.write_bytes(z.read(name+'.'+ext))
+                    proof = check(plate,ext,catalog['frame'],len(row['keys']),color=row['color'],keys=row['keys'])
+                    proofs.append(proof)
+                    print(name,proof,flush=True)
                 if ext=='3mf':
-                    require(sockets==8,'missing sockets on color plates')
+                    require(proofs[0]['sockets']==8 and all(p['sockets']==0 for p in proofs[1:]),
+                            'all eight sockets must be on the starter')
+                report[expected]['plates'] = proofs
     with tempfile.TemporaryDirectory() as tmp:
         sample = Path(tmp)/'custom.3mf'
         subprocess.run(['node','--test','--test-name-pattern=One plate preserves','tests/kit.test.js'],
@@ -146,7 +149,10 @@ def main():
         print('Mixed editor export', check(sample, '3mf', catalog['frame']), flush=True)
     (kits/'slice-report.json').write_text(json.dumps(report,indent=2))
     # Ship display times on fresh checkouts without treating them as release proof.
-    times = {digest: row['seconds'] for digest, row in report.items()}
+    def usage(row):
+        return {k:row[k] for k in ('seconds','grams')}
+    times = {digest:dict(alternative=usage(row),plates=[usage(p) for p in row['plates']])
+             for digest,row in report.items()}
     (root/'src/print-times.json').write_text(json.dumps(times,indent=2)+'\n')
 
 

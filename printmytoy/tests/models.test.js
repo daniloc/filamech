@@ -131,3 +131,46 @@ test('Every outline site deforms preview vertices without changing the source or
     }
   }
 })
+
+test('Share opens the selected robot, a guide without a download, or a portable editor copy', async () => {
+  const { shareLink } = await import('../src/share.ts')
+  const source = 'https://printmytoy.app/print?robot=maintenance&format=stl&example=demo#mcp'
+  assert.equal(shareLink('home', 'prism', stock, source), 'https://printmytoy.app/?robot=prism')
+  assert.equal(shareLink('guide', 'prism', stock, source), 'https://printmytoy.app/print?robot=prism')
+  const link = shareLink('edit', diver.base, diver, source)
+  assert.deepEqual(fromCode(link, catalog), diver)
+  assert.equal(new URL(link).searchParams.get('design'), modelCode(diver))
+  assert.equal(new URL(link).hash, '')
+})
+
+test('Open Graph cards cover all kits and only explicit shares request a custom render', async () => {
+  const { cardForUrl, previewCode } = await import('../src/cards.ts')
+  const { publicLink } = await import('../src/links.ts')
+  const origin = 'https://printmytoy.app'
+  const paths = [
+    '/',
+    ...catalog.robots.flatMap((r) => ['/', '/print', '/customize'].map((route) => route + '?robot=' + r.id)),
+  ]
+  const names = new Set()
+  for (const path of paths) {
+    const card = cardForUrl(new URL(path, origin))
+    assert.equal(card.path, path)
+    assert.match(card.image, /^\/cards\/[a-z-]+\.jpg$/)
+    const jpg = readFileSync('public' + card.image)
+    assert.equal(jpg.readUInt16BE(0), 0xffd8)
+    assert.ok(jpg.length > 20000)
+    names.add(card.image)
+  }
+  assert.equal(names.size, paths.length)
+  assert.equal(cardForUrl(new URL('/?robot=unknown', origin)).key, 'filamech')
+  assert.equal(cardForUrl(new URL('/print?robot=prism&format=3mf', origin)).path, '/print?robot=prism')
+  for (const d of [stock, diver]) {
+    const link = new URL(publicLink(d, origin))
+    const { path, image } = cardForUrl(link)
+    assert.equal(path, link.pathname + link.search)
+    assert.deepEqual(fromCode(previewCode(new URL(image, origin)), catalog), d)
+    const legacy = new URL(modelLink(d, origin))
+    assert.equal(cardForUrl(legacy).key, d.base + '-editor')
+    assert.deepEqual(fromCode(legacy.href, catalog), d)
+  }
+})

@@ -104,8 +104,7 @@ header {
 .toprow,
 .segment,
 .split,
-.hint,
-.sub {
+.hint {
   display: flex;
   align-items: center;
   gap: 10px;

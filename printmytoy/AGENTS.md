@@ -7,7 +7,8 @@ Read the [system guide](../AGENTS.md) for shared geometry and the [app README](R
 | Goal | Start here | Check |
 | --- | --- | --- |
 | Change the cover, page dots or actions | [index.html](index.html), [cover.css](src/cover.css), [main.ts](src/main.ts) | Switch kits with arrows and dots. Reload the URL and check the name, active dot and download target. |
-| Change pose, materials, selection or lighting | [studio.ts](src/studio.ts), [selection.ts](src/selection.ts) | Compare both arms, skeleton mode and exploded view on desktop and phone. |
+| Change pose, selection or shadows | [studio.ts](src/studio.ts), [selection.ts](src/selection.ts) | Compare both arms, skeleton mode and exploded view on desktop and phone. |
+| Change how a print looks | [filament.ts](src/filament.ts) (layer lines, silk, metallic), [lightbox.ts](src/lightbox.ts) (what it reflects), [lay.json](src/lay.json) (print direction, checked against the CAD) | Compare all three kits at normal size and zoomed right in. A finish comes from a word in the recipe's filament name: silk, metallic, pearl or matte. |
 | Add an inspector control | [outline.ts](src/outline.ts), [slider.ts](src/slider.ts), [morph.ts](src/morph.ts) | [Outline tests](tests/outline.test.js), [model tests](tests/models.test.js) and release-to-check behavior |
 | Build a gauntlet | [tools.ts](src/tools.ts), [handles.ts](src/handles.ts), [stack.ts](src/stack.ts) | [Tool CAD](geometry/tools.py), [jet CAD](geometry/jet.py), [tool tests](tests/tools.test.js) |
 | Change local saves, share links or undo | [models.ts](src/models.ts), [library.ts](src/library.ts), [main.ts](src/main.ts) | Open a shared link in a second tab. A failed import must preserve the current robot. |

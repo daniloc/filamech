@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Filamech card renderer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        position: relative;
+        isolation: isolate;
+        background: #f4f1e8;
+        color: #191b19;
+        font-family: 'Space Grotesk Variable', sans-serif;
+        --accent: #f04c26;
+      }
+      body:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url(/paper.svg);
+        opacity: 0.15;
+        mix-blend-mode: multiply;
+      }
+      .fold {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            90deg,
+            transparent 27%,
+            #54463214 31%,
+            #46362235 33.25%,
+            #fffd 33.4%,
+            transparent 36%,
+            transparent 61%,
+            #563e262b 66.5%,
+            #fffffff0 66.7%,
+            transparent 70%
+          ),
+          linear-gradient(0deg, transparent 43%, #765c441c 49.8%, #fffffff2 50.1%, transparent 54%);
+      }
+      main {
+        position: absolute;
+        left: 55px;
+        top: 0;
+        bottom: 0;
+        width: 505px;
+      }
+      .brand {
+        position: absolute;
+        top: 56px;
+        left: 0;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font: 800 27px 'Manrope Variable';
+        letter-spacing: -1.35px;
+      }
+      .brand img {
+        width: 43px;
+      }
+      .lockup {
+        position: absolute;
+        top: 161px;
+        width: 507px;
+        transform: rotate(-2deg);
+        left: -4px;
+      }
+      .lockup img {
+        width: 100%;
+        display: block;
+      }
+      .lockup div {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin: 9px 4px 0;
+        text-transform: uppercase;
+        font: bold italic 28px/1 'Manrope Variable';
+        letter-spacing: 5.25px;
+      }
+      .lockup div:after {
+        content: '';
+        height: 23px;
+        flex: 1;
+        transform: skewX(-15deg);
+        background: linear-gradient(
+          90deg,
+          var(--accent) 0 9%,
+          transparent 9% 12%,
+          var(--accent) 12% 21%,
+          transparent 21% 24%,
+          var(--accent) 24% 33%,
+          transparent 33% 36%,
+          var(--accent) 36%
+        );
+      }
+      .meta {
+        position: absolute;
+        top: 355px;
+        width: 100%;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        text-transform: uppercase;
+        font:
+          700 20px ui-monospace,
+          monospace;
+        letter-spacing: 1.5px;
+      }
+      .meta b {
+        color: #fffdf3;
+        background: #191b19;
+        padding: 6px 12px;
+      }
+      .meta:after {
+        content: '';
+        flex: 1;
+        border-top: 1.5px solid;
+        opacity: 0.5;
+      }
+      h1 {
+        position: absolute;
+        top: 401px;
+        font-size: 82px;
+        line-height: 1.05;
+        margin: 0;
+        letter-spacing: -0.071em;
+      }
+      footer {
+        position: absolute;
+        bottom: 49px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        font:
+          650 20px ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      footer:before {
+        content: '';
+        width: 78px;
+        height: 19px;
+        transform: skewX(-17deg);
+        background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 10px);
+      }
+      aside {
+        position: absolute;
+        left: 560px;
+        right: 0;
+        top: 0;
+        bottom: 0;
+      }
+      #parts {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        transform: rotate(-4deg);
+        mix-blend-mode: multiply;
+        opacity: 0.32;
+      }
+      .model {
+        position: absolute;
+        left: 50%;
+        bottom: 10px;
+        transform: translateX(-50%);
+        width: 662px;
+        height: 615px;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #strip {
+        display: none;
+      }
+      .guide #strip {
+        display: block;
+        position: absolute;
+        width: 425px;
+        bottom: 33px;
+        left: 44px;
+        mix-blend-mode: multiply;
+      }
+      .guide #parts {
+        width: 96%;
+        opacity: 1;
+        left: 0;
+        transform: none;
+      }
+      .guide footer {
+        display: none;
+      }
+      .guide .meta b {
+        background: var(--accent);
+        color: #181a18;
+      }
+      .guide .lockup {
+        top: 136px;
+      }
+      .guide .meta {
+        top: 302px;
+      }
+      .guide h1 {
+        top: 349px;
+      }
+      .edit {
+        background: #192227;
+        color: #fcf9ee;
+      }
+      .edit .lockup img {
+        filter: invert(1);
+      }
+      .edit #parts {
+        mix-blend-mode: screen;
+        filter: invert(1);
+        opacity: 0.17;
+      }
+      .edit .fold {
+        opacity: 0.18;
+      }
+      .edit .meta b {
+        background: #f9f6ec;
+        color: #192227;
+      }
+      .edit .model {
+        bottom: 0;
+        height: 630px;
+        width: 710px;
+      }
+      .edit:before {
+        opacity: 0.24;
+      }
+      .lineup .lockup {
+        width: 474px;
+        top: 183px;
+      }
+      .lineup aside {
+        left: 485px;
+      }
+      .lineup .meta {
+        top: 382px;
+        width: 418px;
+      }
+      .lineup h1 {
+        top: 439px;
+        font-size: 48px;
+        letter-spacing: -0.055em;
+        white-space: nowrap;
+      }
+      .lineup .model {
+        bottom: 75px;
+        height: 460px;
+        width: 455px;
+      }
+      .lineup .prism {
+        left: 24%;
+      }
+      .lineup .breakwater {
+        left: 74%;
+      }
+      .lineup .maintenance {
+        left: 49%;
+        bottom: 13px;
+        height: 514px;
+        width: 525px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="fold"></div>
+    <aside><img id="parts" alt="" /></aside>
+    <main>
+      <div class="brand"><img src="/bot.svg" alt="" />printmytoy.app</div>
+      <div class="lockup">
+        <img src="/filamech.svg" alt="Filamech" />
+        <div>Armor System</div>
+      </div>
+      <div class="meta"><b></b></div>
+      <h1></h1>
+      <footer></footer>
+    </main>
+    <img id="strip" alt="" />
+    <script type="module">
+      import '@fontsource-variable/manrope/index.css'
+      import '@fontsource-variable/space-grotesk/index.css'
+      import { studio } from '../src/studio.ts'
+      import { cardPieces } from '../src/assets.ts'
+      import { fresh } from '../src/design.ts'
+      const catalog = await fetch('/kits/catalog.json').then((r) => r.json())
+      const palettes = Object.fromEntries(catalog.robots.map((r) => [r.id, r.filaments]))
+      const { page, id, custom } = Object.fromEntries(new URL(location.href).searchParams)
+      const shared = custom ? await fetch('/design.json').then((r) => r.json()) : null
+      const robot = catalog.robots.find((r) => r.id === id)
+      document.body.className = page
+      const get = (s) => document.querySelector(s)
+      get('#parts').src = '/kits/' + (id ?? 'prism') + '/guide-parts.svg'
+      if (page === 'guide') get('#strip').src = '/kits/' + id + '/guide-strip.svg'
+      get('.meta b').textContent = {
+        lineup: '3D print kits',
+        home: '3D print kit',
+        guide: 'Assembly guide',
+        edit: 'Armor editor',
+      }[page]
+      if (robot && !shared) get('.meta').append('FM–0' + robot.number)
+      get('h1').textContent = shared ? 'Custom build' : (robot?.name ?? 'Pose. Customize. Print.')
+      get('footer').textContent = shared
+        ? robot.name + ' / FM–0' + robot.number
+        : page === 'edit'
+          ? 'Custom build'
+          : page === 'lineup'
+            ? 'By Danilo Campos'
+            : 'Bambu 3MF  /  STL'
+      async function model(kit) {
+        const host = document.createElement('div')
+        host.className = 'model ' + kit.id
+        get('aside').append(host)
+        const scene = await studio(
+          host,
+          () => {},
+          () => {},
+          palettes
+        )
+        const d = shared ?? fresh(kit)
+        scene.update(d, await cardPieces(d, catalog))
+        if (page === 'edit' && !shared) scene.expand(true)
+      }
+      if (page === 'lineup') {
+        for (const name of ['prism', 'breakwater', 'maintenance'])
+          await model(catalog.robots.find((r) => r.id === name))
+      } else if (page !== 'guide') await model(robot)
+      await Promise.all([...document.images].filter((i) => i.src).map((i) => i.decode()))
+      await document.fonts.ready
+      requestAnimationFrame(() => requestAnimationFrame(() => (document.body.dataset.ready = 'yes')))
+    </script>
+  </body>
+</html>

@@ -2,11 +2,15 @@
 import json
 import os
 import threading
+import subprocess
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .engine import generate
 
 busy = threading.BoundedSemaphore(1)
+rendering = threading.BoundedSemaphore(1)
+renderer = Path(__file__).resolve().parents[1]/'scripts/render-card.mjs'
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -23,12 +27,35 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Connection','close')
         self.end_headers()
 
+    def render_card(self, payload):
+        # A render can request the same preview meshes as the editor. Never
+        # hold the CAD semaphore while waiting for that second request.
+        if not rendering.acquire(timeout=2):
+            return self.send_error(429)
+        try:
+            result = subprocess.run(['node',str(renderer)],input=payload,stdout=subprocess.PIPE,
+                                    timeout=18,check=True)
+            data=result.stdout
+            if not data.startswith(b'\xff\xd8'):
+                return self.send_error(502)
+            self.send_response(200)
+            self.send_header('Content-Type','image/jpeg')
+            self.send_header('Content-Length',str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (OSError,subprocess.SubprocessError):
+            self.send_error(503)
+        finally:
+            rendering.release()
+
     def do_POST(self):
-        if self.path!='/armor' or self.headers.get_content_type()!='application/json' or self.headers.get('Origin'):
+        if self.path not in ('/armor','/card','/visual') or self.headers.get_content_type()!='application/json' or self.headers.get('Origin'):
             return self.send_error(403)
-        if not self.headers.get('Content-Length','').isdigit() or not 0<int(self.headers['Content-Length'])<=24576:
+        if not self.headers.get('Content-Length','').isdigit() or not 0<int(self.headers['Content-Length'])<=(32000 if self.path=='/card' else 24576):
             return self.send_error(413)
         payload = self.rfile.read(int(self.headers['Content-Length']))
+        if self.path=='/card':
+            return self.render_card(payload)
         if not busy.acquire(timeout=1):
             return self.send_error(429)
         try:
@@ -39,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Cache-Control','no-store, no-transform')
             self.end_headers()
             try:
-                for row in generate(json.loads(payload)):
+                for row in generate(json.loads(payload), preview_only=self.path=='/visual'):
                     self.send_record(row)
             except ValueError as exc:
                 self.send_record({'error': str(exc)[:500]})

@@ -2,6 +2,16 @@
 
 Build a poseable, 3D-printable robot, then change its armor without redesigning the joints. This repository contains the [printmytoy.app website](printmytoy/README.md), the [shared mechanical system](docs/SYSTEM.md), the armor designers, the printable part generators and their tests. The frame stands about 145 mm tall with armor. The parts snap or twist together without glue or slicer supports.
 
+## Please steal my work.
+
+Make toys. Sell toys. Start a company. Teach a class. Build something I haven’t thought of. Make a million dollars.
+
+I believe the world is materially improved when people can build freely upon one another’s accomplishments.
+
+Please remember where you found it, and make it easy for the next person to find me.
+
+— [Danilo Campos](https://pandora.associates) · [Print My Toy](https://printmytoy.app) · [Licenses and credit](#licenses-and-credit)
+
 **Working with a coding agent?** Start at [AGENTS.md](AGENTS.md). To change a robot through a live editor session, use [Customize → MCP](printmytoy/README.md#agent-sessions).
 
 ## Start here
@@ -21,7 +31,7 @@ Open [Print My Toy](http://127.0.0.1:8797/). The first build generates the model
 | [FM–02 Prism](http://127.0.0.1:8797/?robot=prism) | Faceted shells and a copper particle accelerator, 37 pieces | [Recipe](printmytoy/robots/prism.json) · [shells](armature/sets/sleek.py) |
 | [FM–03 Breakwater](http://127.0.0.1:8797/?robot=breakwater) | Custom outlines, wrench, cannon and separate bell plug, 38 pieces | [Editable slots](printmytoy/robots/breakwater.json) · [tool geometry](printmytoy/geometry/tools.py) |
 
-**Print now** downloads a ZIP in Bambu 3MF or STL. Print **All parts - Single color** once for the whole robot, or print each color-named plate once for the pictured finish. Each 3MF uses one filament. See [print status](docs/STATUS.md) for physical results and [the release procedure](printmytoy/README.md#canonical-robot-pipeline) for the checks behind a download.
+**Print now** downloads a ZIP in Bambu 3MF or STL. Start with **01 Skeleton** and both fists. Print the remaining numbered plates by color while you assemble and pose the frame. For a single-color build, print only the file in **Alternative**. Each 3MF uses one filament. See [print status](docs/STATUS.md) for physical results and [the release procedure](printmytoy/README.md#canonical-robot-pipeline) for the checks behind a download.
 
 ## Pick a project
 
@@ -149,3 +159,15 @@ It cuts solids with [Manifold](https://github.com/elalish/manifold), the same li
 ## Plates and profiles
 
 `prints/plates.toml` lists what goes on each plate, with its filament, walls and infill. `prints/profiles/` holds Bambu Studio's own A1, PLA Basic, PETG HF and process presets with our changes: gyroid infill, supports off, 0.20 and 0.12 mm layers. Bones use 6 walls and 15% infill; armor plates ask for 2 walls and 10%. The first layer runs slowly (25 mm/s) so parts hold the bed. Bone plates set `process = { seam_position = "random" }` so no two layers start their walls in the same place: a seam in one place is a line of joints up a jaw, wherever the slicer turns the part (`armature/seams.py` reads where they start from a sliced plate); `process` takes any Bambu Studio process setting. Bones have no round on their bed side and no ring grooves there, so more of each grips the bed. A plate can ask for `brim = 3`, a peel-off rim round each part, if a filament still lets go; none does now.
+
+## Licenses and credit
+
+- **Software** · I license the Filamech code, including the web editor, MCP relay and CAD generators, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). When redistributing code, include the license, retain applicable notices and mark files you’ve changed.
+- **Designs and creative work** · I license my robot and armor designs, including their STL and 3MF models, illustrations, assembly guides and stories, under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). You can remix them and sell prints. When sharing or selling them, credit the original, link to the license, keep applicable notices and say what you changed.
+- **Your designs** · Use the [connector specifications](docs/SYSTEM.md) freely to make compatible parts. I claim no rights in your original work just because you used these tools. If you remix a Filamech design, credit the parts you used.
+
+For a remix, a credit like this works well in a project description, build guide or product listing. Swap in your own changes.
+
+> Based on [Filamech](https://printmytoy.app) © 2026 [Danilo Campos](https://pandora.associates), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I redesigned the helmet and added a second pair of arms.
+
+Third-party materials, including [Manifold](forge/vendor/manifold-LICENSE.txt) and the Bambu Studio profiles, retain their own licenses.

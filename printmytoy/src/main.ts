@@ -1,6 +1,7 @@
-import printTimes from './print-times.json'
+import { showUsage } from './usage'
 import { zipName, armGuide, filamentTip, frameMaterials } from './assembly'
 import { models, modelLink, sharedCode, fromCode, type SavedModel } from './models'
+import { shareRobot } from './share'
 import { modelDialog } from './library'
 import { liveSlider } from './slider'
 import { outlineOf } from './morph'
@@ -43,7 +44,6 @@ import { manual } from './manual'
 import { analytics } from './analytics'
 
 const el = (id: string) => document.getElementById(id)!
-const secondsByFile: Record<string, number> = printTimes
 const input = (id: string) => el(id) as HTMLInputElement
 const select = (id: string) => el(id) as HTMLSelectElement
 const btn = (id: string) => el(id) as HTMLButtonElement
@@ -174,6 +174,7 @@ async function start() {
     if (live) viewer?.previewOutline(site, slotNames(site, side), live)
   }
   function lockFiles(busy: boolean) {
+    btn('share').disabled = page === 'edit' && busy
     for (const id of ['library', 'open', 'resume', 'save']) btn(id).disabled = busy
     if (busy) for (const id of ['export', 'plug-export', 'undo', 'redo']) btn(id).disabled = true
   }
@@ -242,23 +243,13 @@ async function start() {
     pages.forEach((button, index) => button.setAttribute('aria-current', String(robots[index] === robot)))
     el('figure-ref').textContent = 'FM–' + no + '   /   REV. ' + String(robot.revision).padStart(2, '0')
     el('number').textContent = robot.id === 'breakwater' ? 'Advanced kit' : '3D print kit'
-    el('piece-count').textContent = robot.pieces + ' pieces'
-    const seconds = secondsByFile[robot.files[format()]]
-    const estimate = el('print-time')
-    estimate.hidden = !seconds
-    if (seconds) {
-      const minutes = Math.round(seconds / 60)
-      const hours = Math.floor(minutes / 60)
-      const time = estimate.querySelector('time')!
-      time.dateTime = 'PT' + minutes + 'M'
-      time.textContent = '≈ ' + hours + 'h ' + (minutes % 60) + 'm'
-      estimate.title =
-        'All parts in one color · Estimated print time on a Bambu Lab A1 with PLA and a 0.4 mm nozzle'
-      time.setAttribute('aria-label', estimate.title + ', ' + hours + ' hours ' + (minutes % 60) + ' minutes')
-    }
+    el('piece-count').textContent =
+      robot.plates.reduce((sum, p) => sum + p.keys.length, 0) + ' pieces · No glue'
+    showUsage(el('print-time'), robot.files[format()])
     el('diver').hidden = robot.id === 'breakwater'
     document.body.dataset.kit = robot.id
-    el('summary').textContent = 'ZIP · All parts + ' + Object.keys(robot.filaments).length + ' color plates'
+    el('summary').textContent =
+      format() === '3mf' ? '3MF optimized for Bambu Studio · ZIP' : 'STL · Skeleton first + one-plate option'
     btn('undo').disabled = !!checking || !undo.length
     btn('redo').disabled = !!checking || !redo.length
     lockFiles(!!checking)
@@ -335,7 +326,10 @@ async function start() {
     el('export-note').textContent =
       select('scope').value === 'part'
         ? 'Single pieces download directly. Sets include separate color plates in a ZIP.'
-        : 'ZIP with all parts on one plate plus a separate plate for each color.'
+        : select('scope').value === 'full'
+          ? (select('export-type').value === '3mf' ? '3MF optimized for Bambu Studio. ' : '') +
+            'Print the skeleton first, then the color plates. A one-plate option is included.'
+          : 'Armor and tools grouped by color. Print without a second skeleton.'
   }
   async function commit(
     next: Design,
@@ -502,8 +496,11 @@ async function start() {
   }
   const studioTask = import('./studio')
     .then(({ studio }) =>
-      studio(el('studio'), selectSlot, (slot, tool) =>
-        patch({ part: 'forearm', side: slot.endsWith('L') ? 'Left' : 'Right', tool })
+      studio(
+        el('studio'),
+        selectSlot,
+        (slot, tool) => patch({ part: 'forearm', side: slot.endsWith('L') ? 'Left' : 'Right', tool }),
+        Object.fromEntries(robots.map((r) => [r.id, r.filaments]))
       )
     )
     .then((v) => {
@@ -587,15 +584,15 @@ async function start() {
     )
     const finish =
       robot.id === 'breakwater'
-        ? 'Use orange, slate, cream and translucent aqua.'
+        ? 'Use orange and cream silk, matte black, translucent aqua, and pearlescent teal for the frame and cannon.'
         : robot.id === 'prism'
           ? 'Use navy–teal silk for the shells and core plug, metallic copper for the frame, visor, center ring and accelerator.'
-          : 'Use white for armor, black for the frame, wrench, hips and boots, and orange for the visor.'
+          : 'Use white silk for armor, black for the frame, wrench, hips and boots, and orange for the visor.'
     el('finish-tip').textContent = finish + ' ' + tip
     el('guide-title').textContent = auto ? 'Build your robot' : 'Build guide'
     el('guide-status').textContent = auto
       ? 'Your ZIP should download automatically.'
-      : robot.pieces + ' pieces · All parts + ' + Object.keys(robot.filaments).length + ' color plates'
+      : robot.plates.length + ' numbered plates · One-plate alternative included'
     for (const [id, ext] of [
       ['again', file],
       ['other', other],
@@ -609,12 +606,16 @@ async function start() {
         })
       a.href = '/kits/' + robot.id + '/' + zipName(ext)
       a.download = 'PrintMyToy-' + robot.name + '-r' + robot.revision + '-' + ext.toUpperCase() + '.zip'
-      if (id === 'other') a.textContent = 'Get ' + ext.toUpperCase()
-      else a.querySelector('span')!.textContent = auto ? 'Download again' : 'Get ' + ext.toUpperCase()
+      if (id === 'other') a.textContent = 'Get ' + (ext === '3mf' ? 'Bambu 3MF' : 'STL')
+      else
+        a.querySelector('span')!.textContent = auto
+          ? 'Download again'
+          : 'Get ' + (ext === '3mf' ? 'Bambu 3MF' : 'STL')
     }
     el('slice-advice').hidden = true
-    el('estimate').textContent = info
     const key = robot.files[file]
+    const measured = showUsage(el('guide-times'), key, true)
+    el('estimate').textContent = (measured ? 'A1 · PLA · 0.4 mm nozzle · ' : '') + info
     fetch('/kits/slice-report.json')
       .then((r) => r.json())
       .then((data) => {
@@ -622,21 +623,11 @@ async function start() {
         el('slice-advice').hidden = !Object.values(robot.files).some((hash) => data[hash]?.warning)
         el('slice-advice').textContent =
           'Bambu Studio flagged a possible floating region. Check the hip panels and breakaway webs in the sliced preview before printing.'
-        const mins = Math.round(data[key].seconds / 60)
-        el('estimate').textContent =
-          'A1 · All parts in one color · ' +
-          Math.floor(mins / 60) +
-          ' h ' +
-          (mins % 60) +
-          ' min · ' +
-          data[key].grams +
-          ' g PLA · ' +
-          info
       })
       .catch(() => {})
     el('guide-settings').textContent =
       file === '3mf'
-        ? 'Open each plate as a project in Bambu Studio. Keep the supplied settings for each part.'
+        ? 'These 3MF files are optimized for Bambu Studio. Open each plate as a project to keep the settings for each part.'
         : 'Use 0.20 mm layers, 6 walls, 15% gyroid infill, Arachne, random seams, a 25 mm/s first layer, 50 mm/s outer walls and 25 mm/s bridges.'
     if (auto) link('again').click()
   }
@@ -938,6 +929,11 @@ async function start() {
     track('format_selected', robot.id, { format: format() })
     display()
   }
+  on('share', () => {
+    if (page === 'edit' && (checking || live || queued || editing || viewer?.dragging))
+      return report('Finish editing and wait for the fit check before sharing.')
+    shareRobot(page, robot, design)
+  })
   on('print', () => {
     track('print_requested', robot.id, { format: format() })
     go('guide', true)

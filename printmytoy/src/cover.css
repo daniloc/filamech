@@ -44,7 +44,7 @@ aside:after {
   opacity: 0.9;
 }
 .folds div:nth-child(3) {
-  inset: 53% -3% auto;
+  inset: min(53%, 53dvh) -3% auto;
   width: auto;
   height: clamp(60px, 13vh, 175px);
   background: linear-gradient(to top, var(--shade));
@@ -132,16 +132,16 @@ body:not([data-page='home']) :is(.presents, .publisher, .cover, #robot-pages, .h
   color: var(--print);
 }
 #fullscreen {
-  margin-right: -11px;
+  margin-inline: -5px;
 }
-.nav button:not([hidden]) + button:not([hidden]):before {
+.nav > :not([hidden]) + :not([hidden], #github, #share):before {
   content: '';
   position: absolute;
   height: 23px;
   border-left: 1px solid var(--rule);
   left: -10px;
 }
-.nav button {
+.nav > * {
   position: relative;
 }
 .nav {
@@ -212,11 +212,14 @@ body[data-page='home'] #tools {
   pointer-events: none;
 }
 .lockup {
+  position: relative;
+  transform: rotate(-2deg);
+  margin: 0 -0.8% clamp(48px, 7vh, 99px) -1%;
+}
+.lockup h1 {
   display: grid;
   gap: calc(var(--measure) * 0.022);
   font-weight: 700;
-  transform: rotate(-2deg);
-  margin: 0 -0.8% clamp(36px, 7vh, 99px) -1%;
 }
 .lockup img {
   display: block;
@@ -293,21 +296,38 @@ body[data-page='home'] #tools {
   border: 1px solid var(--ink);
   border-radius: 3px;
 }
-.sub {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1.55vw, 28px);
+#piece-count {
+  order: 1;
+  letter-spacing: 0;
+  font-size: 0.92em;
+}
+.print-stats {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  align-items: baseline;
+  column-gap: clamp(9px, 1vw, 18px);
+  row-gap: 6px;
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.print-stats time,
+.print-stats strong {
+  text-align: right;
+  font-weight: 700;
+}
+.print-stats strong {
+  min-width: 5.5ch;
+}
+.print-stats span {
+  border-bottom: 1px dotted var(--rule);
+}
+.print-stats b {
   font-weight: 650;
-  font-size: clamp(13px, 1.12vw, 17px);
 }
-.sub span {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-}
-.sub i {
-  width: 19px;
-  height: 19px;
+#guide-times {
+  margin: 18px 0 8px;
+  font-size: 14px;
 }
 #home-controls {
   margin-top: clamp(24px, 4.4vh, 58px);
@@ -348,13 +368,31 @@ body[data-page='home'] #tools {
 }
 .cta .secondary {
   flex: 1;
-  padding-inline: 10px;
+  padding: 6px 10px;
+}
+.cta .secondary span {
+  display: grid;
+  gap: 3px;
+  line-height: 1.05;
+}
+.cta .secondary small {
+  font:
+    550 clamp(11px, 0.93vw, 15px)/1.15 'Manrope Variable',
+    sans-serif;
+  letter-spacing: 0;
+  color: #e3e1d9;
 }
 .cta .secondary:hover {
   background: #373732;
 }
 .cta .format {
-  padding-inline: 12px;
+  padding-inline: 10px;
+}
+.cta .format select {
+  font:
+    700 clamp(11px, 1vw, 15px) 'Manrope Variable',
+    sans-serif;
+  letter-spacing: -0.025em;
 }
 .format select {
   font-size: 14px;
@@ -560,7 +598,7 @@ aside:after {
     --header: 64px;
   }
   .lockup {
-    margin-bottom: 32px;
+    margin-bottom: 42px;
   }
   .arm-print {
     height: 10vh;
@@ -583,18 +621,11 @@ aside:after {
     width: 13px;
   }
   .format select {
-    font-size: 12px;
     padding-right: 14px;
   }
   .cta button {
     font-size: 16px;
     gap: 5px;
-  }
-  .sub {
-    gap: 12px;
-  }
-  .sub span {
-    gap: 4px;
   }
   .cta {
     gap: 8px;
@@ -646,7 +677,7 @@ aside:after {
     font-size: 7px;
     letter-spacing: 2.2px;
   }
-  .nav button:not([hidden]) + button:not([hidden]):before {
+  .nav > :not([hidden]) + :not([hidden], #github, #share):before {
     left: -8px;
   }
   .folds div:nth-child(1) {
@@ -656,7 +687,7 @@ aside:after {
     display: none;
   }
   .folds div:nth-child(3) {
-    top: 43%;
+    top: min(43%, 43dvh);
   }
   body[data-page='home'] main {
     min-height: 508px;
@@ -664,8 +695,8 @@ aside:after {
   body[data-page='home'] #surface {
     --center: 50%;
     --measure: min(88vw, 45vh, 415px);
-    --top: calc(var(--measure) * 0.26 + 32px);
-    --bottom: calc(220px + max(0px, env(safe-area-inset-bottom)));
+    --top: calc(var(--measure) * 0.26 + 53px);
+    --bottom: calc(246px + max(0px, env(safe-area-inset-bottom)));
     --copy: min(90vw, 480px);
   }
   .cover {
@@ -691,7 +722,7 @@ aside:after {
     width: var(--copy);
   }
   .identity {
-    bottom: calc(var(--bottom) - 117px);
+    bottom: calc(var(--bottom) - 143px);
   }
   #home-controls {
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -712,16 +743,9 @@ aside:after {
     width: 36px;
     height: 36px;
   }
-  .sub {
-    gap: 17px;
-    font-size: 12px;
-  }
-  .sub span {
-    gap: 4px;
-  }
-  .sub i {
-    width: 16px;
-    height: 16px;
+  .print-stats {
+    font-size: 13px;
+    row-gap: 3px;
   }
   body[data-page='home'] #studio {
     inset: var(--top) 0 calc(var(--bottom) + 48px);
@@ -783,7 +807,6 @@ aside:after {
   }
   .format select {
     padding-right: 12px;
-    font-size: 12px;
   }
   #summary {
     font-size: 10px;
@@ -805,8 +828,7 @@ aside:after {
 @media (max-width: 370px) {
   .presents,
   .cta button i,
-  .brand .mini-logo span,
-  .nav #back i {
+  .brand .mini-logo span {
     display: none;
   }
   .mini-logo img {
@@ -815,8 +837,8 @@ aside:after {
   .hint {
     font-size: 10px;
   }
-  .sub {
-    gap: 9px;
+  .kit-index {
+    gap: 6px;
   }
   .cta button {
     font-size: 15px;
@@ -864,5 +886,276 @@ aside:after {
   .folds,
   aside:after {
     display: none;
+  }
+}
+
+.byline {
+  position: absolute;
+  top: 100%;
+  left: 0.3%;
+  pointer-events: auto;
+  padding: 7px 0;
+  gap: 4px;
+  color: var(--muted);
+  font:
+    650 clamp(13px, 1.04vw, 17px)/1.3 'Manrope Variable',
+    sans-serif;
+}
+.byline i {
+  width: 1em;
+  height: 1em;
+}
+.byline:hover {
+  color: var(--print);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#share {
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 16px;
+  font-size: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 4px;
+}
+#share:hover {
+  background: var(--print);
+}
+#share i {
+  width: 18px;
+  height: 18px;
+}
+#github {
+  border: 1px solid var(--ink);
+  min-height: 40px;
+  gap: 8px;
+  padding: 7px 14px;
+}
+#github:hover {
+  background: #191b1910;
+  color: var(--ink);
+}
+
+#link-sheet {
+  width: min(500px, 92vw);
+  max-height: 92dvh;
+  padding: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid;
+  border-radius: 5px;
+}
+#link-sheet::backdrop {
+  background: #17191285;
+  backdrop-filter: blur(4px);
+}
+#link-sheet form {
+  justify-content: space-between;
+}
+#link-sheet h2 {
+  font: 700 23px var(--display);
+  letter-spacing: -0.04em;
+}
+#link-sheet p {
+  margin: 12px 0 16px;
+}
+#preview-frame {
+  display: grid;
+  place-items: center;
+  background: #2427200d;
+  aspect-ratio: 1200/630;
+  margin-top: 14px;
+  width: 100%;
+  overflow: hidden;
+  font: 600 13px var(--mono);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+#link-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.link-row {
+  display: flex;
+  gap: 8px;
+}
+#copy-share {
+  min-height: 44px;
+  font-size: 15px;
+  padding: 8px 14px;
+  white-space: nowrap;
+  gap: 7px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+}
+#copy-share i {
+  width: 17px;
+  height: 17px;
+}
+#link-sheet #copy-status {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 0;
+}
+#copy-status:empty {
+  display: none;
+}
+#link-value {
+  min-width: 0;
+  width: 100%;
+  cursor: text;
+  font: 13px var(--mono);
+}
+@media (max-width: 960px) {
+  .nav {
+    gap: 12px;
+  }
+  .nav > :not([hidden]) + :not([hidden], #github, #share):before {
+    left: -6px;
+  }
+  #fullscreen {
+    margin: 0;
+  }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  .presents {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .nav {
+    gap: 6px;
+  }
+  .nav > :not([hidden]) + :not([hidden], #github, #share):before {
+    display: none;
+  }
+  #github,
+  #share {
+    min-height: 38px;
+    font-size: 13px;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  #github img {
+    width: 17px;
+    height: 17px;
+  }
+  .byline {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+}
+@media (max-width: 580px) {
+  .presents,
+  #guide-btn span,
+  #back span {
+    display: none;
+  }
+  #back,
+  #guide-btn {
+    width: 40px;
+  }
+  #back i,
+  #guide-btn i {
+    width: 20px;
+    height: 20px;
+  }
+  body[data-page='edit'] .brand .mini-logo {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  #github,
+  #share {
+    padding-inline: 8px;
+  }
+  .nav {
+    gap: 4px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  #back,
+  #guide-btn {
+    width: 35px;
+  }
+}
+@media (max-width: 375px) {
+  #share i {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  .brand .publisher,
+  .brand .mini-logo {
+    display: none;
+  }
+}
+
+.invitation {
+  display: none;
+}
+@media screen {
+  body[data-page='home'] .invitation {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 24px 6vw;
+    margin-inline: var(--edge);
+    border-top: 1px solid var(--ink);
+    padding: clamp(40px, 5vw, 88px) calc(var(--gutter) - var(--edge));
+    font-size: clamp(16px, 1.25vw, 20px);
+    line-height: 1.55;
+  }
+}
+.invitation h2 {
+  max-width: 10ch;
+  font-size: clamp(42px, 5.1vw, 90px);
+  letter-spacing: -0.065em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.invitation p {
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+.invitation p + p {
+  margin-top: 1em;
+}
+.invitation a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.invitation a:hover {
+  color: var(--print);
+}
+.invitation .licenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-top: 1em;
+  font: 13px/1.5 var(--mono);
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  body[data-page='home'] .invitation {
+    grid-template-columns: 1fr;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 396px), (min-width: 761px) and (max-width: 970px) {
+  #print i {
+    display: none;
+  }
+  .cta .format {
+    padding-inline: 5px;
+  }
+  .cta .format select {
+    font-size: 11px;
+  }
+  .cta #print {
+    padding-inline: 5px;
   }
 }

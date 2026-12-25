@@ -1,0 +1,21 @@
+{
+  "chest_front": "headfirst",
+  "chest_back": "headfirst",
+  "pelvis_front": "headfirst",
+  "pelvis_back": "headfirst",
+  "shin_front": "headfirst",
+  "shin_back": "headfirst",
+  "thigh_front": "stand",
+  "thigh_back": "stand",
+  "shoulder": "stand",
+  "gauntlet": "stand",
+  "ring": "stand",
+  "bell_plug": "stand",
+  "cap_wrench": "stand",
+  "cap_cannon": "stand",
+  "cap_accelerator": "stand",
+  "head_for_visor": "flat",
+  "visor": "flat",
+  "boot": "flat",
+  "fist": "flat"
+}

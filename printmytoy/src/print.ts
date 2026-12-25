@@ -143,7 +143,7 @@ function project(
 ) {
   const files = unzipSync(template)
   const full = toolConfig(strFromU8(files['Metadata/model_settings.config']), all)
-  const config = parts === all ? full : selectObjects(full, new Set(parts.map((p) => p.key)))
+  const config = selectObjects(full, new Set(parts.map((p) => p.key)))
   files['Metadata/model_settings.config'] = strToU8(config)
   const path = 'Metadata/project_settings.config'
   const settings = JSON.parse(strFromU8(files[path]))
@@ -197,7 +197,7 @@ function project(
         '" printable="1"/>'
     )
   }
-  if (used.size !== parts.length || all.length < 33) throw Error('Incomplete kit')
+  if (used.size !== parts.length) throw Error('Incomplete kit')
   files['3D/3dmodel.model'] = strToU8(
     start + '<resources>' + objects.join('') + '</resources><build>' + placed.join('') + '</build></model>'
   )
@@ -235,28 +235,82 @@ type KitOptions = {
   instructions?: string[]
   combined?: Uint8Array
 }
-export const allParts = 'All parts - Single color'
+export const allParts = 'Alternative/Complete robot - Single color'
+const partialPlate = 'Alternative/Selected parts - Single color'
 
-async function plates(parts: PrintPiece[], format: string) {
-  const bodies = await Promise.all(parts.map(async (p) => arrays(p.print ?? (await load<MeshData>(p.file)))))
-  const groups = new Map<string, number[]>()
-  for (const [i, p] of parts.entries()) {
-    const hex = p.color.toUpperCase()
-    if (!/^#[0-9A-F]{6}$/.test(hex)) throw Error('Invalid filament color')
-    if (!groups.has(hex)) groups.set(hex, [])
-    groups.get(hex)!.push(i)
+function hex(part: PrintPiece) {
+  const value = part.color.toUpperCase()
+  if (!/^#[0-9A-F]{6}$/.test(value)) throw Error('Invalid filament color')
+  return value
+}
+
+type Plate = { name: string; color: string; parts: PrintPiece[] }
+export function platePlan(parts: PrintPiece[], labels: KitOptions['labels'] = {}) {
+  const names = new Map(Object.entries(labels).map(([k, v]) => [k.toUpperCase(), v]))
+  function label(color: string) {
+    const value = names.get(color) ?? customColor(color)
+    if (!value || /[\\/]/.test(value)) throw Error('Invalid filament name')
+    return value
   }
+  const frame = parts.filter((p) => p.slot === 'frame')
+  const plan: Plate[] = []
+  const remaining = parts.filter((p) => p.slot !== 'frame')
+  if (frame.length) {
+    const color = hex(frame[0])
+    if (frame.length !== 11 || frame.some((p) => hex(p) !== color))
+      throw Error('Incomplete or mixed skeleton')
+    // A tool replaces a fist in the finished design. Keep both standard fists
+    // for first play, even if the finished build uses two tools.
+    const starter = [...frame]
+    for (const key of ['fist_left', 'fist_right']) {
+      const file = key + '.part'
+      const i = remaining.findIndex((p) => p.key === key && p.file === file && !p.print && hex(p) === color)
+      starter.push(i < 0 ? { key, file, color, slot: 'frame' } : remaining.splice(i, 1)[0])
+    }
+    plan.push({ name: '01 Skeleton - ' + label(color), color, parts: starter })
+  }
+  const groups = new Map<string, PrintPiece[]>()
+  for (const p of remaining) {
+    const color = hex(p)
+    if (!groups.has(color)) groups.set(color, [])
+    groups.get(color)!.push(p)
+  }
+  // Print the main armor before small accent plates.
+  for (const [color, row] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
+    const keys = row.map((p) => p.key)
+    const role = keys.every((k) => k === 'visor')
+      ? 'Visor'
+      : keys.every((k) => /^(cap_|ring_|bell_plug_|fist_)/.test(k))
+        ? 'Tools'
+        : keys.every((k) => /^(boot_|pelvis_|cap_wrench_)/.test(k)) && keys.some((k) => k.startsWith('boot_'))
+          ? 'Boots & accessories'
+          : 'Armor'
+    const name = String(plan.length + 1).padStart(2, '0') + ' ' + role + ' - ' + label(color)
+    plan.push({ name, color, parts: row })
+  }
+  return plan
+}
+
+async function renderer(parts: PrintPiece[], format: string) {
   const r = format === '3mf' ? await fetch('/kits/template.3mf') : undefined
   if (r && !r.ok) throw Error('Bambu template unavailable')
   const template = r && new Uint8Array(await r.arrayBuffer())
-  function render(indices?: number[]) {
-    const selected = indices ? indices.map((i) => parts[i]) : parts
-    const meshes = indices ? indices.map((i) => bodies[i]) : bodies
-    if (!template) return stl(meshes)
-    const color = indices || groups.size === 1 ? selected[0].color.toUpperCase() : '#F6F6F2'
-    return project(template, parts, selected, meshes, color)
+  if (template && parts.length < 33) throw Error('Incomplete kit')
+  const cache = new Map<PrintPiece, Promise<Body>>()
+  function body(p: PrintPiece) {
+    if (!cache.has(p))
+      cache.set(p, p.print ? Promise.resolve(arrays(p.print)) : load<MeshData>(p.file).then(arrays))
+    return cache.get(p)!
   }
-  return { render, groups }
+  return async (plate?: Plate) => {
+    const selected = plate?.parts ?? parts
+    const bodies = await Promise.all(selected.map(body))
+    if (!template) return stl(bodies)
+    const color = plate?.color ?? (parts.every((p) => hex(p) === hex(parts[0])) ? hex(parts[0]) : '#F6F6F2')
+    // The starter uses the unmodified hand template, independent of equipped tools.
+    const source = plate && selected.some((p) => p.slot === 'frame') ? selected : parts
+    return project(template, source, selected, bodies, color)
+  }
 }
 
 export async function kitArchive(
@@ -265,48 +319,46 @@ export async function kitArchive(
   design: string,
   options: KitOptions = {}
 ) {
-  const { render, groups } = await plates(parts, format)
-  const files: Record<string, Uint8Array> = { 'design.json': strToU8(design) }
-  const labels = new Map(
-    Object.entries(options.labels ?? {}).map(([key, value]) => [key.toUpperCase(), value])
-  )
+  const plan = platePlan(parts, options.labels)
+  const full = parts.some((p) => p.slot === 'frame')
+  const render = await renderer(parts, format)
+  const alternative = (full ? allParts : partialPlate) + '.' + format
+  const files: Record<string, Uint8Array> = {}
   const guide: string[] = []
-  if (groups.size > 1) {
-    files[allParts + '.' + format] = options.combined ?? render()
+  if (full)
     guide.push(
-      'Choose one way to print.',
-      'For one color, print only ' + allParts + '.' + format + '.',
-      'For the pictured colors, print each color file once and skip the all-parts file.',
+      'Start with 01 Skeleton. Print the next plate while you assemble the frame.',
+      'Press both fists into the wrists to start posing. Pull them out before fitting sleeves or tools.',
+      'Print each remaining numbered plate once. Keep any spare fists for swapping tools.',
+      'Already have a skeleton and fists? Start with 02.',
       ''
     )
-  }
-  for (const [hex, indices] of groups) {
-    const label = labels.get(hex) ?? customColor(hex)
-    const file = label + '.' + format
-    if (files[file] || /[\\/]/.test(label)) throw Error('Invalid or duplicate filament name')
-    files[file] = groups.size === 1 && options.combined ? options.combined : render(indices)
-    const row = indices.map((i) => parts[i])
-    if (row.some((p) => p.slot === 'frame')) guide.push('Skeleton plate · ' + file)
+  if (plan.length > 1)
     guide.push(
-      label + ' (' + row.length + (row.length === 1 ? ' piece)' : ' pieces)'),
+      full
+        ? 'For a single-color robot in one print, skip all numbered plates.'
+        : 'Print each numbered plate once, or use the single-color alternative.',
+      'One-plate alternative · ' + alternative,
+      ''
+    )
+  for (const plate of plan) {
+    const file = plate.name + '.' + format
+    const row = plate.parts
+    files[file] = await render(plate)
+    guide.push(
+      file + ' (' + row.length + (row.length === 1 ? ' piece)' : ' pieces)'),
       row.map((p) => p.key).join(', '),
       ''
     )
   }
-  guide.push(
-    printGuide(
-      parts.some((p) => p.slot === 'frame'),
-      format
-    ),
-    '',
-    ...(options.instructions ?? [])
-  )
+  if (plan.length > 1) files[alternative] = options.combined ?? (await render())
+  guide.push(printGuide(full, format), '', ...(options.instructions ?? []))
   files['Print guide.txt'] = strToU8(guide.join('\n'))
+  files['design.json'] = strToU8(design)
   return zipSync(files, { level: format === '3mf' ? 0 : 4, mtime: new Date(2020, 0, 1) })
 }
 
 export async function pack(parts: PrintPiece[], format: string, _base: string, design: string) {
   if (format === 'zip') return kitArchive(parts, 'stl', design)
-  const { render } = await plates(parts, format)
-  return render()
+  return (await renderer(parts, format))()
 }

@@ -6,7 +6,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { change, fresh, confirmed, assertRevision, steps, validate } from '../src/design.ts'
 import { frameParts, inventory } from '../src/assets.ts'
 import { zipName } from '../src/assembly.ts'
-import { pack, arrange, allParts, kitArchive } from '../src/print.ts'
+import { pack, arrange, allParts, kitArchive, platePlan } from '../src/print.ts'
 const bytes = (path) => readFileSync('public' + path)
 const catalog = JSON.parse(bytes('/kits/catalog.json'))
 const [robot, second] = catalog.robots
@@ -113,7 +113,7 @@ test('One plate preserves frame and armor settings', async () => {
     assert.equal(stl.byteLength, 84 + new DataView(stl.buffer).getUint32(80, true) * 50)
     const split = unzipSync(await pack(parts, 'zip', r.id, JSON.stringify(design)))
     assert.deepEqual(JSON.parse(strFromU8(split['design.json'])), design)
-    assert.equal(Object.keys(split).length, new Set(parts.map((p) => p.color)).size + 3)
+    assert.equal(Object.keys(split).length, platePlan(parts).length + 3)
     const guide = strFromU8(split['Print guide.txt'])
     assert.match(guide, /Skeleton material\nPLA for display.*holding strength/)
     assert.match(guide, /PETG for heavy play.*grip/)
@@ -122,8 +122,8 @@ test('One plate preserves frame and armor settings', async () => {
     assert.match(guide, /Pick a color for each part/)
     const stock = unzipSync(bytes('/kits/' + r.id + '/colors.zip'))
     const stockGuide = strFromU8(stock['Print guide.txt'])
-    assert.match(stockGuide, /For one color, print only/)
-    assert.ok(stockGuide.includes('Skeleton plate · ' + r.filaments[r.colors[1]] + '.stl'))
+    assert.match(stockGuide, /skip all numbered plates/)
+    assert.ok(stockGuide.includes('01 Skeleton - ' + r.filaments[r.colors[1]] + '.stl'))
   }
   assert.throws(() => arrange([{ positions: [0, 0, 0, 235, 5, 5] }]), /exceeds/)
 })
@@ -290,35 +290,68 @@ function checkColorProject(file, hex, parts) {
   assert.deepEqual(names.sort(), parts.map((p) => p.key).sort())
 }
 
-test('Each kit has a combined plate and one plate per color with exactly the painted parts', async () => {
+test('Every starter has both fists, followed by the remaining parts grouped by color', async () => {
   for (const r of catalog.robots) {
     const d = fresh(r)
     const parts = [...frameParts(catalog, d), ...(await inventory(d, catalog))]
-    const groups = Object.entries(r.filaments)
-    assert.deepEqual(new Set(parts.map((p) => p.color.toLowerCase())), new Set(Object.keys(r.filaments)))
+    const plan = platePlan(parts, r.filaments)
+    const [starter, ...rest] = plan
+    assert.equal(starter.name, '01 Skeleton - ' + r.filaments[d.colors[1]])
+    assert.deepEqual(starter.parts.map((p) => p.key).sort(), [...catalog.frame].sort())
+    assert.equal(new Set(rest.map((row) => row.color)).size, rest.length)
+    assert.deepEqual(
+      rest.flatMap((row) => row.parts.map((p) => p.key)).sort(),
+      parts
+        .filter((p) => !catalog.frame.includes(p.key))
+        .map((p) => p.key)
+        .sort()
+    )
     for (const ext of ['3mf', 'stl']) {
       const path = '/kits/' + r.id + '/'
       const kit = unzipSync(bytes(path + zipName(ext)))
-      assert.equal(Object.keys(kit).length, groups.length + 3)
+      assert.equal(Object.keys(kit).length, plan.length + 3)
       assert.ok(bytes(path + 'robot.' + ext).equals(kit[allParts + '.' + ext]))
-      for (const [hex, label] of groups) {
-        const group = parts.filter((p) => p.color.toLowerCase() === hex)
-        const file = kit[label + '.' + ext]
-        if (ext === '3mf') checkColorProject(file, hex, group)
+      for (const { name, color, parts: group } of plan) {
+        assert.ok(name.endsWith(r.filaments[color.toLowerCase()]))
+        assert.ok(group.every((p) => p.color.toUpperCase() === color))
+        const file = kit[name + '.' + ext]
+        if (ext === '3mf') checkColorProject(file, color, group)
         else assert.deepEqual(file, await pack(group, 'stl', r.id, ''))
       }
     }
   }
 })
 
-test('Custom plates combine hex case variants and distinguish similar shades by filename', async () => {
-  const parts = [...frameParts(catalog, base), ...(await inventory(base, catalog))].map((p, i) => ({
+test('Custom shades and painted fists survive the separate standard skeleton', async () => {
+  const parts = [...frameParts(catalog, base), ...(await inventory(base, catalog))].map((p) => ({
     ...p,
-    color: i === 0 ? '#017adb' : i === 1 ? '#017ADB' : '#017ADC',
+    color: p.slot === 'frame' ? '#017ADC' : p.key.startsWith('fist_') ? '#017adb' : '#017ADB',
   }))
   const kit = unzipSync(await kitArchive(parts, '3mf', JSON.stringify(base)))
   assert.equal(Object.keys(kit).length, 5)
-  checkColorProject(kit['Blue - 017ADB.3mf'], '#017ADB', parts.slice(0, 2))
-  checkColorProject(kit['Blue - 017ADC.3mf'], '#017ADC', parts.slice(2))
+  checkColorProject(
+    kit['01 Skeleton - Blue - 017ADC.3mf'],
+    '#017ADC',
+    catalog.frame.map((key) => ({ key }))
+  )
+  checkColorProject(
+    kit['02 Armor - Blue - 017ADB.3mf'],
+    '#017ADB',
+    parts.filter((p) => p.slot !== 'frame')
+  )
   checkColorProject(kit[allParts + '.3mf'], '#F6F6F2', parts)
+  const single = platePlan(parts.map((p) => ({ ...p, color: '#000000' })))
+  assert.equal(single.length, 2)
+  assert.ok(single[1].parts.every((p) => !p.key.startsWith('fist_')))
+})
+
+test('First play counts the skeleton once and the full build excludes the alternative', async () => {
+  const { buildUsage } = await import('../src/usage.ts')
+  const alternative = { seconds: 8900, grams: 45 }
+  const starter = { seconds: 5965, grams: 18.59 }
+  const usage = buildUsage({
+    plates: [starter, { seconds: 101, grams: 10 }, { seconds: 155, grams: 5 }],
+    alternative,
+  })
+  assert.deepEqual(usage, { starter, total: { seconds: 6221, grams: 33.59 }, alternative })
 })

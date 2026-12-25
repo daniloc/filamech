@@ -2,13 +2,14 @@
   "id": "breakwater",
   "name": "Breakwater",
   "number": 3,
-  "revision": 4,
-  "colors": ["#ff9f12", "#29424b", "#33f4ec", "#29424b"],
+  "revision": 5,
+  "colors": ["#ff9f12", "#0b7c84", "#33f4ec", "#2c2d30"],
   "filaments": {
-    "#ff9f12": "Orange",
-    "#29424b": "Slate",
+    "#ff9f12": "Orange silk",
+    "#2c2d30": "Matte black",
+    "#0b7c84": "Pearlescent teal",
     "#33f4ec": "Aqua",
-    "#f2e9ce": "Cream"
+    "#f2e9ce": "Cream silk"
   },
   "physical": null,
   "slots": {
@@ -111,7 +112,7 @@
             "profile": "round",
             "height": 9,
             "thickness": 5.1,
-            "color": "#29424b"
+            "color": "#2c2d30"
           }
         ]
       }
@@ -121,6 +122,7 @@
       "color": "#f2e9ce",
       "tool": {
         "cap": "wrench",
+        "color": "#2c2d30",
         "rings": [
           {
             "profile": "octagon",
@@ -131,7 +133,7 @@
             "profile": "round",
             "height": 2,
             "thickness": 1.7,
-            "color": "#29424b"
+            "color": "#2c2d30"
           },
           {
             "profile": "hex",
@@ -163,7 +165,7 @@
         "roundness": 20,
         "creases": ["Hip"]
       },
-      "color": "#29424b"
+      "color": "#2c2d30"
     },
     "thighL": {
       "kit": "prism",
@@ -182,7 +184,7 @@
         "roundness": 93,
         "creases": ["Mid thigh"]
       },
-      "color": "#29424b"
+      "color": "#2c2d30"
     },
     "thighR": {
       "kit": "prism",
@@ -201,7 +203,7 @@
         "roundness": 93,
         "creases": ["Mid thigh"]
       },
-      "color": "#29424b"
+      "color": "#2c2d30"
     },
     "shinL": {
       "kit": "prism",
@@ -282,7 +284,7 @@
         "roundness": 10,
         "creases": ["Ribs", "Back"]
       },
-      "color": "#29424b"
+      "color": "#2c2d30"
     },
     "handL": {
       "kit": "prism",

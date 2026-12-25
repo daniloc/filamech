@@ -1,8 +1,154 @@
 {
-  "05d9effe929e648de6797c82e7614a1e3281e4a90a8ca692b0948d72d0fa3de9": 13885,
-  "1a79d197d10fac889708d3482c4ef82917a2f4e5d80be7a01d3c35decaed8ec8": 17627,
-  "24024101fd23dd903af9307f19792f2ddeb7bfb435b12b0009113080a0a01bb8": 14982,
-  "7eaa3a71e37847f81f128c576d4d37429c251aae904684456cee0b8650d3886f": 18849,
-  "02936b57e6fb3b784012768a0b7cd29a2e981934ecdc332a256c72e1fcd563d5": 15587,
-  "5c3d3faf423c67b27045cf547c4bebf7f0345c1ccca9a75731efa16dfc653f71": 19418
+  "b6fd7986d4e7e669fd09684aadc43c5b049061c54fcdac28096bc4f37c4dac09": {
+    "alternative": {
+      "seconds": 13884,
+      "grams": 51.66
+    },
+    "plates": [
+      {
+        "seconds": 5965,
+        "grams": 18.59
+      },
+      {
+        "seconds": 7117,
+        "grams": 26.88
+      },
+      {
+        "seconds": 2436,
+        "grams": 7.14
+      },
+      {
+        "seconds": 565,
+        "grams": 0.19
+      }
+    ]
+  },
+  "c677a9047a46ec1f1d07e29b9636aa74bc8d5b29ff8f1069c3d5c6191ce9b5bd": {
+    "alternative": {
+      "seconds": 17627,
+      "grams": 65.2
+    },
+    "plates": [
+      {
+        "seconds": 6043,
+        "grams": 18.59
+      },
+      {
+        "seconds": 10206,
+        "grams": 38.28
+      },
+      {
+        "seconds": 2968,
+        "grams": 9.27
+      },
+      {
+        "seconds": 519,
+        "grams": 0.22
+      }
+    ]
+  },
+  "305b3697b8dff278431e457e97dcb17f80b97af40eab84573177a45e07a51928": {
+    "alternative": {
+      "seconds": 14982,
+      "grams": 59.05
+    },
+    "plates": [
+      {
+        "seconds": 5965,
+        "grams": 18.59
+      },
+      {
+        "seconds": 8247,
+        "grams": 32.06
+      },
+      {
+        "seconds": 2442,
+        "grams": 9.48
+      }
+    ]
+  },
+  "fea10cde83d31035ae1ea9deafa35cd26a0feb3cf89024ec36e74dc5184ea845": {
+    "alternative": {
+      "seconds": 18847,
+      "grams": 74.0
+    },
+    "plates": [
+      {
+        "seconds": 6046,
+        "grams": 18.59
+      },
+      {
+        "seconds": 12001,
+        "grams": 46.54
+      },
+      {
+        "seconds": 2438,
+        "grams": 9.98
+      }
+    ]
+  },
+  "efaed58833ee7455b50472bf178c3b9b66f3d703b3f91e76d84638ee211875ba": {
+    "alternative": {
+      "seconds": 15588,
+      "grams": 62.16
+    },
+    "plates": [
+      {
+        "seconds": 5965,
+        "grams": 18.59
+      },
+      {
+        "seconds": 4420,
+        "grams": 15.7
+      },
+      {
+        "seconds": 4532,
+        "grams": 17.09
+      },
+      {
+        "seconds": 1648,
+        "grams": 5.21
+      },
+      {
+        "seconds": 966,
+        "grams": 0.97
+      },
+      {
+        "seconds": 2035,
+        "grams": 6.82
+      }
+    ]
+  },
+  "d72100faf4433697255084cc4dca0639fa7c0818f21e2d8cf4527c2837e6a082": {
+    "alternative": {
+      "seconds": 19415,
+      "grams": 80.54
+    },
+    "plates": [
+      {
+        "seconds": 6044,
+        "grams": 18.59
+      },
+      {
+        "seconds": 5639,
+        "grams": 21.94
+      },
+      {
+        "seconds": 6456,
+        "grams": 26.6
+      },
+      {
+        "seconds": 2272,
+        "grams": 7.67
+      },
+      {
+        "seconds": 825,
+        "grams": 1.14
+      },
+      {
+        "seconds": 2065,
+        "grams": 6.82
+      }
+    ]
+  }
 }

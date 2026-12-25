@@ -2,7 +2,6 @@ import { morph, outlineOf } from './morph'
 import type { Shape } from './shapes'
 import type { Site } from './design'
 import * as T from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { arrays, load, type MeshData, type Piece } from './assets.ts'
 import { defaultJet, jetIndex, toolKeys, type Design, type Tool } from './design.ts'
@@ -10,6 +9,8 @@ import { ringHandles } from './handles'
 import { jetPreview } from './jet'
 import { previewCollar } from './flare'
 import { selectionPass } from './selection'
+import { Filament, finishOf, upright } from './filament'
+import { lightbox } from './lightbox'
 import { ringFrames } from './stack'
 
 const rad = Math.PI / 180
@@ -58,7 +59,8 @@ function shape(raw: MeshData) {
 export async function studio(
   host: HTMLElement,
   pick: (slot: string, index?: number, piece?: string) => void,
-  finish: (slot: string, tool: Tool) => void
+  finish: (slot: string, tool: Tool) => void,
+  filaments: Record<string, Record<string, string>> = {}
 ) {
   const frame = await load<Record<string, MeshData>>('frame.bin')
   const scene = new T.Scene(),
@@ -74,21 +76,22 @@ export async function studio(
   canvas.setAttribute('aria-label', '3D robot. Drag a limb to pose or drag the background to rotate.')
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
-  scene.add(new T.HemisphereLight(0xf4f8ff, 0xc1bec0, 1.06))
+  // Holds filament colors true while the highlights roll off.
+  renderer.toneMapping = T.NeutralToneMapping
+  scene.add(new T.HemisphereLight(0xf6f8ff, 0xd8cfc4, 0.62))
   function light(color: number, i: number, x: number, y: number, z: number) {
     const l = new T.DirectionalLight(color, i)
     l.position.set(x, y, z)
     scene.add(l)
     return l
   }
-  const sun = light(0xfffaf5, 2.48, -170, 292, 170)
+  const sun = light(0xfffaf5, 1.75, -170, 292, 170)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 50, far: 590 })
   sun.shadow.normalBias = 0.11
   sun.shadow.bias = -0.00009
-  light(0xc3d4ff, 2.05, 110, 105, -90)
-  light(0xffe7d2, 0.39, 20, -60, 90)
+  light(0xc3d4ff, 1.3, 110, 105, -90)
   const floor = new T.Mesh(
     new T.PlaneGeometry(650, 650),
     new T.ShadowMaterial({ color: 0x32261c, opacity: 0.23 })
@@ -129,75 +132,25 @@ export async function studio(
   const root = group(scene),
     mounts: Record<string, T.Group> = {},
     joints: Record<string, T.Group> = {}
-  // Shared softbox reflections give both matte and silk surfaces a highlight.
-  let reflection: T.Texture | undefined
-  function softboxes() {
-    if (!reflection) {
-      const pmrem = new T.PMREMGenerator(renderer),
-        room = new RoomEnvironment()
-      reflection = pmrem.fromScene(room, 0.025).texture
-      pmrem.dispose()
-      room.dispose()
-    }
-    return reflection
-  }
-  function surface(
-    m: T.MeshStandardMaterial,
-    color: string,
-    finish: 'frame' | 'visor' | 'shell',
-    prism: boolean
-  ) {
-    const shift = prism && color.toLowerCase() === '#10335a' && finish === 'shell'
-    const glossy = prism && (shift || finish !== 'shell')
-    m.color.set(color)
-    m.metalness = glossy
-      ? shift
-        ? 0.48
-        : 0.71
-      : finish === 'frame'
-        ? 0.16
-        : finish === 'visor'
-          ? 0.25
-          : 0.05
-    m.roughness = glossy
-      ? shift
-        ? 0.29
-        : 0.23
-      : finish === 'frame'
-        ? 0.49
-        : finish === 'visor'
-          ? 0.28
-          : 0.46
-    m.envMap = softboxes()
-    m.envMapIntensity = shift ? 0.2 : glossy ? 0.88 : 0.29
-    const signature = shift ? 'silk' : glossy ? 'metal' : 'matte'
-    if (m.userData.finish === signature) return
-    m.userData.finish = signature
-    m.customProgramCacheKey = () => signature
-    m.onBeforeCompile = (shader) => {
-      if (!shift) return
-      // View-space facets pick up opposing sides of a dual-extrusion silk strand.
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <normal_fragment_maps>',
-        `
-        #include <normal_fragment_maps>
-        float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        float flip = smoothstep(-0.45,0.58,normal.x + 0.36*normal.y + 0.33*(1.0-facing));
-        vec3 cobalt = vec3(0.002,0.012,0.081);
-        vec3 lagoon = vec3(0.001,0.092,0.085);
-        diffuseColor.rgb = mix(cobalt,lagoon,flip);
-        diffuseColor.rgb += vec3(0.003,0.024,0.034)*pow(1.0-facing,2.0);
-      `
-      )
-    }
-    m.needsUpdate = true
-  }
-  const metal = new T.MeshStandardMaterial()
-  function put(raw: MeshData, parent: T.Group, mat: T.MeshStandardMaterial, slot: string) {
+  const reflection = lightbox(renderer),
+    toSun = xyz()
+  const spool = () => new Filament(reflection, toSun)
+  const bones: Filament[] = []
+  const starterFists: T.Mesh[] = []
+  function put(raw: MeshData, parent: T.Group, mat: Filament, slot: string) {
     const mesh = new T.Mesh(shape(raw), mat)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.userData.slot = slot
     parent.add(mesh)
+    return mesh
+  }
+  // Bones all lie flat. Each has its own bed height, so it needs its own material.
+  function bone(raw: MeshData, parent: T.Group, slot: string) {
+    const mat = spool()
+    bones.push(mat)
+    const mesh = put(raw, parent, mat, slot)
+    mat.lie(upright('bone'), mesh.geometry)
+    mesh.userData.bone = true
     return mesh
   }
   function pin(name: string, parent: T.Group, x = 0, y = 0, z = 0) {
@@ -206,11 +159,11 @@ export async function studio(
     mounts[name] = group(joint)
     return joint
   }
-  put(frame.pelvis, root, metal, 'pelvis')
+  bone(frame.pelvis, root, 'pelvis')
   mounts.pelvis = group(root)
   const torso = pin('chest', root, 0, 11, -4.4)
-  put(frame.chest, torso, metal, 'chest')
-  put(frame.reactor, torso, metal, 'chest')
+  bone(frame.chest, torso, 'chest')
+  bone(frame.reactor, torso, 'chest')
   mounts.chest_back = mounts.chest
   const head = pin('head', torso, 0, 52)
   for (const s of ['L', 'R']) {
@@ -220,17 +173,20 @@ export async function studio(
     armHalf.scale.x = legHalf.scale.x = sign
     const arm = pin('upper_arm' + s, armHalf, 26, 33),
       fore = pin('forearm' + s, arm, 0, -36)
-    put(frame.upper_arm, arm, metal, 'upper_arm' + s).rotation.y = Math.PI / 2
+    bone(frame.upper_arm, arm, 'upper_arm' + s).rotation.y = Math.PI / 2
     mounts['upper_arm' + s].rotation.y = Math.PI / 2
-    put(frame.forearm, fore, metal, 'forearm' + s)
+    bone(frame.forearm, fore, 'forearm' + s)
     const wrist = group(fore, 0, -35.5)
     wrist.rotation.y = Math.PI / 2
     mounts['hand' + s] = wrist
     wrist.scale.x = -1
+    const fist = bone(frame.fist, wrist, 'hand' + s)
+    fist.visible = false
+    starterFists.push(fist)
     const thigh = pin('thigh' + s, legHalf, 15),
       shin = pin('shin' + s, thigh, 0, -44)
-    put(frame.thigh, thigh, metal, 'thigh' + s).rotation.y = Math.PI / 2
-    put(frame.shin, shin, metal, 'shin' + s)
+    bone(frame.thigh, thigh, 'thigh' + s).rotation.y = Math.PI / 2
+    bone(frame.shin, shin, 'shin' + s)
     pin('foot' + s, shin, 0, -44)
     mounts['foot' + s].rotation.y = -Math.PI / 2
     mounts['foot' + s].scale.z = -1
@@ -248,7 +204,7 @@ export async function studio(
   let selectedRing: number | undefined
   let selectedDetail = ''
   let capturing = false
-  const worn = new Map<string, T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>()
+  const worn = new Map<string, T.Mesh<T.BufferGeometry, Filament>>()
   let current: Design | undefined
   let jetSlot = ''
   const transient = new Map<T.Mesh, { original: T.BufferGeometry; morph?: ReturnType<typeof jetPreview> }>()
@@ -333,11 +289,12 @@ export async function studio(
     }
     joints.footL.getWorldPosition(feet[0])
     joints.footR.getWorldPosition(feet[1])
+    toSun.copy(sun.position).transformDirection(camera.matrixWorldInverse)
     renderer.render(scene, camera)
     if (poseMode || stage || capturing || !selected.length) return
     const marked = new Set<T.Mesh>()
     root.traverseVisible((m) => {
-      if (!(m instanceof T.Mesh) || (m.material === metal) !== bare) return
+      if (!(m instanceof T.Mesh) || !!m.userData.bone !== bare) return
       const { slot, ring, key } = m.userData
       if (!bare && selectedDetail && !key?.startsWith(selectedDetail)) return
       if (selected.includes(slot) && (bare || selectedRing === undefined || ring === selectedRing))
@@ -347,6 +304,7 @@ export async function studio(
   }
   function layout() {
     restorePreview()
+    for (const fist of starterFists) fist.visible = stage === 1
     for (const [key, m] of worn) {
       const slot = m.userData.slot
       m.visible =
@@ -682,8 +640,9 @@ export async function studio(
           m.material.dispose()
           worn.delete(key)
         }
-      const prism = d.base === 'prism'
-      surface(metal, d.colors[1], 'frame', prism)
+      const named = (color: string) =>
+        Object.entries(filaments[d.base] ?? {}).find(([c]) => c.toLowerCase() === color.toLowerCase())?.[1]
+      for (const mat of bones) mat.load(d.colors[1], finishOf(named(d.colors[1]), 'frame'))
       for (const p of pieces) {
         let m = worn.get(p.key)
         // The same wrench can move from a sleeve's hand slot to a ring stack.
@@ -693,7 +652,7 @@ export async function studio(
           m = undefined
         }
         if (!m) {
-          const material = new T.MeshStandardMaterial()
+          const material = spool()
           const mount = p.key.startsWith('cap_') ? 'forearm' + p.slot.at(-1) : p.slot
           m = put(p.mesh, mounts[mount], material, p.slot)
           worn.set(p.key, m)
@@ -707,16 +666,14 @@ export async function studio(
             : undefined
         if (p.jetMoves) m.userData.piece = p
         m.geometry = shape(p.mesh)
-        surface(
-          m.material,
-          p.color,
+        m.material.lie(upright(p.key), m.geometry)
+        const role =
           p.slot.startsWith('hand') || p.key.startsWith('cap_cannon_') || p.key.startsWith('cap_accelerator_')
             ? 'frame'
             : p.key === 'visor' || p.key.startsWith('bell_plug_')
               ? 'visor'
-              : 'shell',
-          prism
-        )
+              : 'shell'
+        m.material.load(p.color, finishOf(named(p.color), role))
       }
       layout()
       draw()

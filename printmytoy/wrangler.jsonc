@@ -4,7 +4,7 @@
   "main":"worker/index.ts",
   "compatibility_date":"2026-08-01",
   "compatibility_flags":["nodejs_compat"],
-  "assets":{"directory":"./dist","not_found_handling":"single-page-application","run_worker_first":["/live/*"]},
+  "assets":{"binding":"ASSETS","directory":"./dist","not_found_handling":"single-page-application","run_worker_first":["/live/*", "/", "/print", "/customize", "/cards/design.jpg"]},
   "durable_objects":{"bindings":[{"name":"SESSIONS","class_name":"EditorRoom"}]},
   "migrations":[{"tag":"v1","new_sqlite_classes":["EditorRoom"]}],
   "observability":{"enabled":false}

@@ -8,7 +8,7 @@ export function manual(stage: (value: number) => void) {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('#sheets button')]
   const titles = ['Print layout', 'Support removal', 'Frame assembly', 'Armor assembly']
   const descriptions = [
-    'The single print plate beside the fully assembled robot.',
+    'The first plate with the skeleton and both fists beside the finished robot.',
     'Peel the raised tab outward to the left, away from the ball. Twist the web off the raised peg, keeping both prongs.',
     'Arms and legs extend horizontally with the open cups facing inward. Press straight onto the balls, then swing the limbs down. Turn the waist a quarter turn to lock.',
     'Exploded views showing the order for fitting gauntlets, chest, leg panels and visor.',

@@ -1,15 +1,44 @@
 import { DurableObject } from 'cloudflare:workers'
+import { CardCache } from './card-cache'
 export { default, EditorRoom } from './index'
 
 // A single named instance keeps the checked geometry cache warm across edits.
 export class ArmorEngine extends DurableObject {
   async fetch(request: Request) {
+    const body = await request.arrayBuffer()
+    if (new URL(request.url).pathname !== '/card') return this.run(body, false)
+
+    const id = await crypto.subtle.digest('SHA-256', body)
+    const cache = new CardCache(this.ctx.storage.sql)
+    const hit = cache.get(id)
+    if (hit) return this.jpeg(hit.jpeg, hit.expires)
+
+    const response = await this.run(body, true)
+    if (!response.ok || response.headers.get('Content-Type') !== 'image/jpeg') return response
+    const jpeg = await response.arrayBuffer()
+    if (!jpeg.byteLength || jpeg.byteLength > 1000000) return new Response(null, { status: 502 })
+    const expires = cache.put(id, jpeg)
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(expires)
+    return this.jpeg(jpeg, expires)
+  }
+
+  async alarm() {
+    const next = new CardCache(this.ctx.storage.sql).prune()
+    if (next) await this.ctx.storage.setAlarm(next)
+  }
+
+  private jpeg(bytes: ArrayBuffer, expires: number) {
+    return new Response(bytes, {
+      headers: { 'Content-Type': 'image/jpeg', 'X-Card-Expires': String(expires) },
+    })
+  }
+
+  private async run(body: ArrayBuffer, card: boolean) {
     const engine = this.ctx.container!
     if (!engine.running) {
       engine.start({ image: engine.images.cad, instance: 'standard-1', enableInternet: false })
     }
     await engine.setInactivityTimeout(300_000)
-    const body = await request.arrayBuffer()
     // Wait for Python and the geometry libraries before sending the body once.
     for (let attempt = 0; attempt < 80; attempt++) {
       let ready = false
@@ -23,11 +52,13 @@ export class ArmorEngine extends DurableObject {
         // A cold container can refuse connections until Python starts listening.
       }
       if (ready) {
-        const response = await engine.getTcpPort(8080).fetch('http://container/armor', {
-          method: 'POST',
-          body,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        const response = await engine
+          .getTcpPort(8080)
+          .fetch(card ? 'http://container/card' : 'http://container/armor', {
+            method: 'POST',
+            body,
+            headers: { 'Content-Type': 'application/json' },
+          })
         return new Response(response.body, { status: response.status, headers: response.headers })
       }
       if (!engine.running) break

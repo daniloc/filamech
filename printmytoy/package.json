@@ -20,7 +20,8 @@
     "cad": "cd .. && .venv/bin/python -B -m printmytoy.geometry.server",
     "profiles": "cd .. && .venv/bin/python -B -m printmytoy.geometry.specs",
     "cloud:check": "wrangler deploy --config wrangler.production.jsonc --dry-run",
-    "test:geometry": "cd .. && .venv/bin/python -B -m pytest -q printmytoy/tests/test_geometry.py"
+    "test:geometry": "cd .. && .venv/bin/python -B -m pytest -q printmytoy/tests/test_geometry.py",
+    "cards": "node scripts/cards.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
@@ -30,6 +31,7 @@
     "@types/node": "^26.6.12",
     "@types/three": "^0.180.0",
     "fflate": "^0.8.4",
+    "playwright-core": "^1.62.1",
     "prettier": "^3.10.3",
     "three": "^0.180.0",
     "typescript": "^5.9.3",

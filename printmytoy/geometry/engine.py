@@ -205,7 +205,7 @@ def preview(site, hand, recipe):
     return rows
 
 
-def generate(slots):
+def generate(slots, *, preview_only=False):
     require(type(slots) is dict and set(slots)==set(SLOTS),'Expected a complete robot')
     recipes = {k:json.dumps(v,sort_keys=True,separators=(',',':')) for k,v in slots.items()}
     custom = []
@@ -223,6 +223,8 @@ def generate(slots):
         except ValueError as exc:
             raise ValueError(f'{slot}: {exc}') from exc
     require(custom,'No custom shapes')
+    if preview_only:
+        return
     outputs = {}
     for slot in custom:
         try:

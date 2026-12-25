@@ -14,4 +14,7 @@ for (const file of globSync([
 ]).sort()) {
   digest.update(file).update(readFileSync(file))
 }
-export default { define: { 'import.meta.env.VITE_CAD_VERSION': JSON.stringify(digest.digest('hex')) } }
+export default {
+  build: { rollupOptions: { input: ['index.html', 'scripts/cards.html'] } },
+  define: { 'import.meta.env.VITE_CAD_VERSION': JSON.stringify(digest.digest('hex')) },
+}

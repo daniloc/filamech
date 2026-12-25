@@ -314,6 +314,8 @@ def bake():
         # Resolve the viewer's actual paints and run the same one-plate exporter
         # as the editor before publishing the catalog or accepting slice proofs.
         subprocess.run(['node','scripts/colors.mjs',stage],cwd=ROOT,check=True)
+        manifest = json.loads((stage/'catalog.json').read_text())
+        robots = manifest['robots']
         for robot,strong in zip(robots,reinforced,strict=True):
             path = stage/robot['id']/'robot.3mf'
             check_project(path,strong,robot['pieces'])

@@ -158,13 +158,7 @@ async function build(
     await reader.cancel()
   }
 }
-export async function inventory(
-  d: Design,
-  catalog: Catalog,
-  onPreview?: (parts: Piece[]) => void,
-  signal?: AbortSignal,
-  localId?: string
-) {
+async function prepare(d: Design, catalog: Catalog) {
   // A published outline can use its static proof only while every geometric
   // parameter matches. Painting leaves the proof valid. Edits go through CAD.
   const base = catalog.robots.find((r) => r.id === d.base)
@@ -238,7 +232,39 @@ export async function inventory(
         }
       })
     })
-  if (slots.some((k) => d.slots[k].shape || d.slots[k].tool)) {
+  return { rows, baked, compose, custom: slots.some((k) => d.slots[k].shape || d.slots[k].tool) }
+}
+
+// The server-side social renderer never exports, saves or caches a print.
+// Only its isolated browser has a route to the preview-only CAD endpoint.
+export async function cardPieces(d: Design, catalog: Catalog) {
+  const { rows, baked, compose, custom } = await prepare(d, catalog)
+  if (!custom) return rows.flat()
+  if (baked)
+    return compose(await load<Generated['preview']>(baked.id + (baked.slots ? '/model.bin' : '/tools.bin')))
+  const response = await fetch('/visual', { method: 'POST', body: recipe(d) })
+  if (!response.ok) throw Error('Card geometry unavailable')
+  const view: Generated['preview'] = {}
+  for (const line of (await response.text()).trim().split('\n')) {
+    const row = JSON.parse(line)
+    if (row.error || !row.preview) throw Error('No card geometry')
+    view[row.preview] = row.pieces
+  }
+  for (const k of slots)
+    if (!covered(d, k) && (d.slots[k].shape || d.slots[k].tool) && !view[k])
+      throw Error('Incomplete card geometry')
+  return compose(view)
+}
+
+export async function inventory(
+  d: Design,
+  catalog: Catalog,
+  onPreview?: (parts: Piece[]) => void,
+  signal?: AbortSignal,
+  localId?: string
+) {
+  const { rows, baked, compose, custom } = await prepare(d, catalog)
+  if (custom) {
     const output: Generated = baked
       ? {
           preview: await load<Generated['preview']>(baked.id + (baked.slots ? '/model.bin' : '/tools.bin')),

@@ -35,6 +35,7 @@ export interface Robot {
   checks: Record<'left' | 'right', { gap: number; poses: number }>
   colors: string[]
   filaments: Record<string, string>
+  plates: { name: string; color: string; keys: string[] }[]
   files: Record<string, string>
   physical: null | { files: Record<string, string>; evidence: string }
 }

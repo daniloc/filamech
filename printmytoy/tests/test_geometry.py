@@ -397,3 +397,18 @@ def test_accelerator_drag_matches_final_coils_and_keeps_wrist_fixed():
         target = expected[np.abs(expected[:,1]-height)<.001]
         distances = np.linalg.norm(row[:,None,:]-target[None,:,:], axis=2)
         assert distances.min(axis=1).max() < .0001
+
+
+def test_rendered_layer_lines_follow_the_print_direction():
+    """src/lay.json tells the viewer how each part lies on the bed."""
+    import re
+    from armature import catalog
+    from printmytoy.scripts.bake import FAMILIES, pieces
+    from printmytoy.geometry import tools
+    rings = [dict(profile='round', height=19, thickness=2.8), dict(profile='round', height=9, thickness=3)]
+    parts = [p for family in FAMILIES.values() for hand, armor in family() for _, _, p, _ in pieces(armor, hand)]
+    parts += catalog.hands()[0].parts
+    for cap in ('wrench', 'cannon', 'accelerator'):
+        parts += tools.build(dict(cap=cap, rings=rings))
+    expected = {re.sub(r'^ring_\d+$', 'ring', p.name): p.lay for p in parts}
+    assert json.loads((Path(__file__).parents[1]/'src'/'lay.json').read_text()) == expected

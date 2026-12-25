@@ -1,6 +1,7 @@
 // Generate self-contained, printable technical plates from the canonical meshes.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Matrix4, Vector3, MathUtils } from 'three'
+import { unzipSync } from 'fflate'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { arrays, load, inventory } from '../src/assets.ts'
 import { fresh } from '../src/design.ts'
@@ -85,7 +86,9 @@ function assembled(kit) {
   return pieces
 }
 function layout(robot, kit) {
-  const file = readFileSync('public/kits/' + robot.id + '/robot.stl')
+  const file = unzipSync(readFileSync('public/kits/' + robot.id + '/colors.zip'), {
+    filter: (f) => f.name.startsWith('01 Skeleton'),
+  })[robot.plates[0].name + '.stl']
   const geo = new STLLoader().parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.length))
   geo.computeBoundingBox()
   const { min, max } = geo.boundingBox
@@ -109,7 +112,7 @@ function layout(robot, kit) {
     path(`M${a}v8L${b[0]} ${b[1] + 8}L${c[0]} ${c[1] + 8}v-8M${b}v8`, 2) +
     plate.image +
     robotView.image +
-    label(274, 576, 'ONE PLATE   /   ' + robot.pieces + ' PIECES', 21) +
+    label(274, 576, '01   /   SKELETON   /   13 PIECES', 21) +
     label(720, 576, 'ASSEMBLED', 21)
   )
 }
