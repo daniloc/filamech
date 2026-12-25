@@ -21,7 +21,8 @@
     "profiles": "cd .. && .venv/bin/python -B -m printmytoy.geometry.specs",
     "cloud:check": "wrangler deploy --config wrangler.production.jsonc --dry-run",
     "test:geometry": "cd .. && .venv/bin/python -B -m pytest -q printmytoy/tests/test_geometry.py",
-    "cards": "node scripts/cards.mjs"
+    "cards": "node scripts/cards.mjs",
+    "build:cloud": "node scripts/cloud-kits.mjs && npm run typecheck && npm test && npm run bundle && node scripts/release.mjs --production"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",

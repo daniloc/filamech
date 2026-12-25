@@ -62,6 +62,22 @@ The router emits `$pageview`. Use `robot_selected`, `format_selected`, `print_re
 6. **Confirm in plastic.** The owner [confirmed all three current kits in plastic](../docs/STATUS.md#filamech-skeleton-first-kits). For each candidate print the two one-plate formats, remove the ties, rims and webs, count all pieces, assemble the robot and check the visor, grip, joint release, range of motion and standing. Record the printer, filament, settings, observed warnings and results in [STATUS.md](../docs/STATUS.md). Only after the owner confirms the results, set the recipe's `physical` to an object with `evidence` pointing to that specific record and `files` copied from that robot's catalog entry. Any digest mismatch invalidates the badge and production check.
 7. **Deploy when approved.** Run `npm run deploy` from a machine with the slicer, Docker and Cloudflare credentials for the intended account. This repeats the candidate checks and requires matching physical records before calling Wrangler. [wrangler.production.jsonc](wrangler.production.jsonc) declares the Worker, static assets, session rooms and a Cloudflare Container for the Python engine. The build context is the parent checkout. The account must support Containers, which can incur charges. The [Durable Object Container API](https://developers.cloudflare.com/containers/examples/stateless/) starts the named CAD image on demand. One container handles one build at a time, has outbound networking disabled and sleeps after five idle minutes. Cold starts can delay the first preview. The editor's geometry endpoint is public and accepts up to 24 KiB of JSON. Apply traffic limits appropriate to the intended audience before public launch. The domain is a working name. No account, DNS record or production route is hardcoded.
 
+### Cloudflare preview builds
+
+Cloudflare Workers Builds watches `daniloc/filamech` on `main` from the repository root. Use `cd printmytoy && npm ci && npm run build:cloud` for the build and `cd printmytoy && npx wrangler deploy --config wrangler.production.jsonc` for deployment. The preview uses workers.dev. GitHub hosts source and versioned kit assets only.
+
+The Linux build downloads the verified kit bundle pinned by [cloud-kits.json](cloud-kits.json). It checks the source fingerprint and archive digest, runs the TypeScript checks and app tests, bundles the site, and checks all six downloads against slice reports and physical approval. A change to a tracked kit input stops deployment until the new assets are verified. Use a fresh checkout for this command because it replaces generated `public/kits`.
+
+For new kit inputs, run the canonical pipeline above and confirm the current files before packaging. From this directory, choose a unique release tag beginning with `kits-`, then run the following with the target source commit already on GitHub.
+
+```bash
+node scripts/cloud-kits.mjs "$TAG"
+gh release create "$TAG" ../out/filamech-kits.tar.gz --target "$(git rev-parse HEAD)" --title "$TAG" --generate-notes
+npm run build:cloud
+```
+
+Commit the updated `cloud-kits.json` with the release. A subsequent push to main uses the pinned download. Keep generated meshes and printer jobs out of Git.
+
 ## Tool gauntlets
 
 Open [Breakwater with both tools](http://127.0.0.1:8797/customize?robot=prism&example=breakwater) or choose **Customize → Gauntlets**. Choose Left, Right or Both. Wrench, Arm cannon and Particle accelerator install example stacks. Change **Wrist cap** to keep your rings and swap only the tool. Pick a regular sleeve to restore that hand, including its earlier guard.
