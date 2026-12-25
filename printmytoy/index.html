@@ -195,6 +195,17 @@
           <p id="mixed" class="fine" hidden>
             These sides differ. Choose Left or Right to edit one, or pick a style for both.
           </p>
+          <div id="tool-presets" class="field" hidden>
+            <div class="toprow">
+              <span class="caption">Stack presets</span>
+              <button class="text" id="restore-sleeve">Restore sleeve</button>
+            </div>
+            <div class="row" role="group" aria-label="Stack presets">
+              <button id="cannon"><img src="/tools/cannon.png" alt="" />Cannon</button>
+              <button id="wrench"><img src="/tools/wrench.png" alt="" />Wrench</button>
+              <button id="accelerator"><img src="/tools/accelerator.png" alt="" />Accelerator</button>
+            </div>
+          </div>
           <div id="stack" class="field" hidden>
             <div class="toprow">
               <span class="caption">Elbow → Wrist · 28 mm</span
@@ -224,8 +235,8 @@
             <div class="row">
               <select id="cap" aria-label="Tool cap">
                 <option value="wrench">Wrench</option>
-                <option value="cannon">Arm cannon</option>
-                <option value="accelerator">Particle accelerator</option>
+                <option value="cannon">Cannon</option>
+                <option value="accelerator">Accelerator</option>
               </select>
               <input type="color" id="cap-color" aria-label="Cap color" /><button id="cap-reset" class="text">
                 Inherit
@@ -250,20 +261,12 @@
               wrist slots, press in and twist a quarter turn.
             </p>
           </div>
+          <button class="text" id="diver" hidden>Try the Breakwater diver with both tools</button>
           <p id="covered" class="fine" hidden>
-            A tool replaces this hand. Switch back to a regular sleeve under Gauntlets to restore it.
+            A tool replaces this hand. Restore the sleeve under Gauntlets to bring it back.
           </p>
+          <button class="soft" id="hand-tool" hidden>Edit gauntlets</button>
           <div id="outline" class="field" hidden></div>
-          <div id="profile" class="field" hidden></div>
-          <div id="tool-presets" class="field" hidden>
-            <span class="caption">Tool gauntlets</span>
-            <div class="row">
-              <button class="soft" id="wrench">Wrench</button
-              ><button class="soft" id="cannon">Arm cannon</button>
-              <button class="soft" id="accelerator">Particle accelerator</button>
-            </div>
-            <button class="text" id="diver">Try the Breakwater diver with both tools</button>
-          </div>
           <div class="field">
             <div class="toprow">
               <label id="paint-label" class="caption" for="local-paint">Part color</label

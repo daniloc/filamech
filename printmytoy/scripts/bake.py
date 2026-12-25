@@ -4,7 +4,6 @@ from dataclasses import replace
 import gzip
 import hashlib
 import io
-from itertools import product
 import json
 from pathlib import Path
 import re
@@ -18,7 +17,7 @@ from armature.parts import Part
 from armature import ball_ties, catalog, contact, fit, project, skeleton, slicing, solids
 from armature.sets import sleek
 from armature.scale import S
-from .checks import check_cuff, check_mixed, check_body, check_motion, check_seating, printable, require
+from .checks import check_mixed, check_body, check_motion, check_seating, printable, require
 from .maintenance import service
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -263,24 +262,6 @@ def bake_robot(stage, recipe, bones, sets, wrench):
     return dict(**recipe,files=files,pieces=count,dimensions=size,checks=checks),reinforced
 
 
-def cuffs(stage, figures):
-    # Every combination is built by the Armory generator and checked before becoming a selectable part.
-    from ..geometry import tools
-    path = stage/'cuffs'
-    path.mkdir()
-    template = sleek.build().worn['forearm'][0]
-    for wrist,middle,elbow,curve in product((14,16,18),(14,16,18),(15,17,18),(20,85)):
-        key = f'{wrist}-{middle}-{elbow}-{curve}'
-        values = [x*10 for x in (wrist,wrist,middle,middle,elbow,elbow)] + sleek.HEIGHTS + [curve]*3 + [0]*3
-        p = replace(template,solid=sleek.gauntlet(values))
-        body = printable(p,'')
-        require(fit.overlap(p.solid, fit.bone('forearm')) < 4.5, key+' grip')
-        tools.check_wrench_sleeve(p.solid)
-        check_cuff(key, p, figures)
-        (path/(key+'.bin')).write_bytes(compressed(mesh(p.solid,True)))
-        export_mesh(path/key,body)
-
-
 def bake():
     public = ROOT/'public'
     public.mkdir(exist_ok=True)
@@ -305,10 +286,9 @@ def bake():
             robot,strong = bake_robot(stage,recipe,bones,sets,wrench)
             robots.append(robot)
             reinforced.append(strong)
-        print('Checking custom profiles',flush=True)
+        print('Checking mixed kits',flush=True)
         for variants in sets.values():
             check_mixed(variants)
-        cuffs(stage,[fit.Figure(a) for variants in sets.values() for a in variants])
         manifest = dict(robots=robots,frame=[k for k,_ in bones],version=1)
         (stage/'catalog.json').write_text(json.dumps(manifest,indent=2))
         # Resolve the viewer's actual paints and run the same one-plate exporter

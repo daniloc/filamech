@@ -184,18 +184,6 @@ async function prepare(d: Design, catalog: Catalog) {
         return [{ slot, key, color: paint(d, slot), file: key + '.part', mesh: fist }]
       }
       const model = await load<Record<string, Worn[]>>(part.kit + '/model.bin')
-      if (part.profile) {
-        const name = 'cuffs/' + part.profile.join('-')
-        return [
-          {
-            slot,
-            key: model[slot][0].key,
-            file: name + '.part',
-            color: paint(d, slot),
-            mesh: await load<MeshData>(name + '.bin'),
-          },
-        ]
-      }
       const pieces = model[slot]
       return pieces.map((p) => ({
         slot,

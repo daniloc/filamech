@@ -18,7 +18,6 @@ from .specs import SLOTS, SPECS, PAIR, SITES
 
 ROOT = Path(__file__).resolve().parents[1]
 KITS = {r['id']:r['family'] for p in (ROOT/'robots').glob('*.json') if "family" in (r:=json.loads(p.read_text()))}
-GRID = ((14,16,18),(14,16,18),(15,17,18),(20,85))
 
 
 def fields(obj, allowed):
@@ -119,13 +118,12 @@ def family(kit):
 @lru_cache(maxsize=100)
 def resolve(site, side, recipe):
     spec = json.loads(recipe)
-    fields(spec,['kit','profile','shape','tool'])
+    fields(spec,['kit','shape','tool'])
     require(spec.get('kit') in KITS,'Unknown source kit')
     if 'tool' in spec:
         require(site=='forearm' and set(spec)=={'kit','tool'}, 'Tools replace the forearm sleeve')
         return tools.build(spec['tool'])
     if 'shape' in spec:
-        require('profile' not in spec,'Choose either shape or profile')
         parts = sculpt(site,spec['shape'])
         if site in ('chest','chest_back'):
             # A through-hole in the backing can still be a manifold solid.
@@ -133,13 +131,6 @@ def resolve(site, side, recipe):
             require(body.genus() == 0 and len(body.decompose()) == 1,
                     f'{site}: panel must stay continuous over the mounts')
         return parts
-    if 'profile' in spec:
-        q = spec['profile']
-        require(site=='forearm' and type(q) is list and len(q)==4 and
-                all(type(v) is int and v in values for v,values in zip(q,GRID)), 'Invalid cuff profile')
-        a,b,c,r = q
-        sleeve = sleek.build().worn['forearm'][0]
-        return [replace(sleeve,solid=sleek.gauntlet([x*10 for x in (a,a,b,b,c,c)]+sleek.HEIGHTS+[r]*3+[0]*3))]
     if site=='hand':
         return catalog.hands()[0].parts
     base = family(spec['kit'])[side or 'left']

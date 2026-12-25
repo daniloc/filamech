@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { change, examples, fresh } from '../src/design.ts'
 import { models, modelCode, modelLink, sharedCode, fromCode, draftKey } from '../src/models.ts'
-import { liveSlider } from '../src/slider.ts'
+import { liveSlider, ruler } from '../src/slider.ts'
 import { morph } from '../src/morph.ts'
 import { bounds } from '../src/shapes.ts'
 import { arrays, inventory } from '../src/assets.ts'
@@ -173,4 +173,15 @@ test('Open Graph cards cover all kits and only explicit shares request a custom 
     assert.equal(cardForUrl(legacy).key, d.base + '-editor')
     assert.deepEqual(fromCode(legacy.href, catalog), d)
   }
+})
+
+test('Rulers mark true endpoints and every printable step even with coupled limits', () => {
+  const width = ruler(18, 24.7, 0.1)
+  assert.equal(width.length, 68)
+  assert.deepEqual(width.filter(Boolean), ['18', '20', '22', '24.7'])
+  const offset = ruler(-3.2, 3.2, 0.1)
+  assert.equal(offset[32], '0')
+  assert.equal(offset.at(-1), '3.2')
+  assert.deepEqual(ruler(0, 100, 1).filter(Boolean), ['0', '25', '50', '75', '100'])
+  assert.deepEqual(ruler(4.6, 4.6, 0.1), ['4.6'])
 })

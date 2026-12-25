@@ -77,6 +77,8 @@ if (tag) {
     run(
       'tar',
       ...(process.platform === 'linux' ? ['--warning=no-unknown-keyword'] : []),
+      // Older pinned archives can contain assets retired by a verified rebuild.
+      ...(lock.exclude ?? []).map((path) => '--exclude=' + path),
       '-xzf',
       file,
       '-C',

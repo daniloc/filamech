@@ -1,4 +1,4 @@
-import { liveSlider } from './slider'
+import { liveSlider, measureControl } from './slider'
 import type { Site } from './design'
 import { bounds, lenses, surfaces, type Shape } from './shapes'
 import { dimension, limits, setLens } from './limits'
@@ -69,24 +69,11 @@ export function outlineForm(
   const appearance = node('div', 'measures')
   const refreshers: (() => void)[] = []
   function slider(parent: HTMLElement, key: string, labelText: string, back = false) {
-    const row = node('div', 'measure')
-    const head = node('div', 'measure-head')
-    const label = node('label', '', labelText)
-    const value = node('output')
-    const reset = node('button', back ? 'measure-reset link' : 'measure-reset', back ? 'Match front' : '↺')
-    const track = node('div', 'measure-track')
-    const min = node('span'),
-      max = node('span'),
-      input = node('input')
-    input.type = 'range'
-    input.id = 'measure-' + (back ? 'rear-' : '') + key
-    label.htmlFor = input.id
-    value.htmlFor.add(input.id)
     const name = (back ? 'Rear ' : '') + title(key)
-    input.setAttribute('aria-label', name)
-    const percent = key === 'bulk' || key === 'roundness'
-    input.step = percent ? '1' : '0.1'
-    const unit = percent ? '%' : ' mm'
+    const unit = key === 'bulk' || key === 'roundness' ? '%' : 'mm'
+    const control = measureControl('measure-' + (back ? 'rear-' : '') + key, labelText, unit, name)
+    const { input } = control
+    const reset = node('button', back ? 'measure-reset link' : 'measure-reset', back ? 'Match front' : '↺')
     const set = (n: number) => {
       if (key === 'roundness') shape.roundness = n
       else if (back) (shape.calf ??= {})[key] = n
@@ -95,16 +82,7 @@ export function outlineForm(
     const refresh = () => {
       const [lo, hi] = limits(site, shape, key, back)
       const n = dimension(site, shape, key, back)
-      input.min = String(lo)
-      input.max = String(hi)
-      input.value = String(n)
-      input.disabled = lo === hi
-      min.textContent = String(lo)
-      max.textContent = String(hi)
-      value.textContent = n.toFixed(percent ? 0 : 1) + unit
-      input.setAttribute('aria-valuetext', value.textContent)
-      const pos = (v: number) => (hi === lo ? 0 : (100 * (v - lo)) / (hi - lo)) + '%'
-      input.style.setProperty('--fill', pos(n))
+      control.refresh(n, lo, hi)
       const original = back ? dimension(site, shape, key) : key === 'roundness' ? 75 : config.fields[key][0]
       const canReset = original >= lo && original <= hi
       reset.disabled = !canReset || (back ? shape.calf?.[key] === undefined : n === original)
@@ -132,10 +110,8 @@ export function outlineForm(
     }
     refreshers.push(refresh)
     refresh()
-    head.append(label, value, reset)
-    track.append(min, input, max)
-    row.append(head, track)
-    parent.append(row)
+    control.head.append(reset)
+    parent.append(control.root)
   }
   if (site !== 'hand')
     choose(

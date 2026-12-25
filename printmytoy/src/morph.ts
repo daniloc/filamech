@@ -1,28 +1,11 @@
 import { bounds, type Shape } from './shapes.ts'
 import { dimension } from './limits.ts'
-import type { Site, Style } from './design.ts'
+import type { Site } from './design.ts'
 
 const unit = 1.5 // viewer units per printed millimeter
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const mix = (a: number, b: number, t: number) => a + t * (b - a)
 const weight = (v: number, radius: number) => clamp(1 - Math.abs(v) / radius)
-
-export function outlineOf(style: Style): Shape {
-  if (style.shape) return style.shape
-  if (!style.profile) return {}
-  const [w, m, u, roundness] = style.profile
-  return {
-    roundness,
-    dimensions: {
-      wristWidth: w,
-      wristDepth: w,
-      middleWidth: m,
-      middleDepth: m,
-      upperWidth: u,
-      upperDepth: u,
-    },
-  }
-}
 
 // Sample the same three control stations as the CAD loft. Move an independent
 // copy of the worn vertices while the pointer is down. Only the CAD service

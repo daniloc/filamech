@@ -1,5 +1,34 @@
-import { examples, defaultJet, jetIndex, profiles, type Tool } from './design.ts'
+import {
+  type Design,
+  type Edit,
+  type Side,
+  slotNames,
+  examples,
+  defaultJet,
+  jetIndex,
+  profiles,
+  type Tool,
+} from './design.ts'
 import { insert, remove } from './stack.ts'
+
+// Recover each arm independently. A kit or shared link can start with tools
+// already fitted, in which case its underlying kit supplies the sleeve.
+export function sleeveEdits(model: Design, side: Side, history: Design[]) {
+  const edits: Edit[] = []
+  for (const key of slotNames('forearm', side)) {
+    const part = model.slots[key]
+    if (!part.tool) continue
+    const previous = history.findLast((d) => !d.slots[key].tool)?.slots[key]
+    const arm = { part: 'forearm', side: key === 'forearmL' ? 'Left' : 'Right' } as const
+    edits.push({
+      ...arm,
+      kit: previous?.kit ?? part.kit,
+      color: previous ? (previous.color ?? null) : part.color,
+    })
+    if (previous?.shape) edits.push({ ...arm, shape: previous.shape })
+  }
+  return edits
+}
 
 export function toolEditor(
   root: HTMLElement,

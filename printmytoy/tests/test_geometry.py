@@ -14,6 +14,11 @@ def test_agent_contract_matches_cad():
     assert json.loads((HERE.parent / "src/profiles.json").read_text()) == SPECS
 
 
+def test_sleeves_reject_retired_geometry_source():
+    with pytest.raises(ValueError, match="Expected fields kit, shape, tool"):
+        engine.resolve('forearm', 'left', json.dumps(dict(kit='prism', profile=[16, 16, 17, 20])))
+
+
 def test_complete_suit():
     shapes = {e["part"]: e["shape"] for e in json.loads((HERE / "armor.json").read_text())}
     slots = {k: dict(kit="prism", shape=shapes[part]) for k, (part, _) in SLOTS.items()}

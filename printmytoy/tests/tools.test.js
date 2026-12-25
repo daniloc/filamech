@@ -1,3 +1,4 @@
+import { sleeveEdits } from '../src/tools.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ const catalog = JSON.parse(readFileSync('public/kits/catalog.json'))
 const diver = JSON.parse(readFileSync('public/examples/breakwater.json'))
 const apply = (tool) => change(diver, catalog, [{ part: 'forearm', side: 'Right', tool }])
 
-test('A tool stows only its own hand and a regular cuff restores the custom hand', () => {
+test('A tool stows only its own hand and a regular sleeve restores the custom hand', () => {
   const d = apply(examples.wrench)
   assert.ok(covered(d, 'handR'))
   assert.ok(!covered(d, 'handL'))
@@ -238,4 +239,27 @@ test('The flat bell plug is a distinct, independently colored cannon part', () =
   assert.deepEqual(toolKeys(tool, 'forearmR').slice(-2), ['bell_plug_right', 'cap_cannon_right'])
   assert.throws(() => apply({ ...tool, plugColor: 'blue' }))
   assert.throws(() => apply({ ...examples.wrench, plugColor: '#31e9fa' }))
+})
+
+test('Removing a stack restores each previous sleeve, including custom dimensions and hands', () => {
+  const original = change(fresh(catalog.robots[0]), catalog, [
+    {
+      part: 'forearm',
+      side: 'Left',
+      shape: { dimensions: { wristWidth: 18, middleDepth: 14, upperWidth: 15 }, roundness: 86 },
+      color: '#aabbcc',
+    },
+    { part: 'forearm', side: 'Right', shape: { dimensions: {}, roundness: 52 } },
+  ])
+  const left = change(original, catalog, [{ part: 'forearm', side: 'Left', tool: examples.cannon }])
+  const both = change(left, catalog, [{ part: 'forearm', tool: examples.accelerator }])
+  const history = [original, left]
+  assert.deepEqual(change(both, catalog, sleeveEdits(both, 'Both', history)), original)
+  assert.deepEqual(change(left, catalog, sleeveEdits(left, 'Both', history)), original)
+  const one = change(both, catalog, sleeveEdits(both, 'Right', history))
+  assert.deepEqual(one.slots.forearmR, original.slots.forearmR)
+  assert.deepEqual(one.slots.forearmL, both.slots.forearmL)
+  assert.ok(!covered(one, 'handR') && covered(one, 'handL'))
+  const opened = change(both, catalog, sleeveEdits(both, 'Both', []))
+  assert.ok(!covered(opened, 'handR') && !covered(opened, 'handL'))
 })

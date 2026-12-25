@@ -1,5 +1,8 @@
 {
   "tag": "kits-fm01-r6-fm02-r5-fm03-r5",
-  "source": "d6d1dda0d574b3ce4bdd9b12b76ba56d173b3372330cf0ada317bb985a47005b",
-  "sha256": "2ad8a5b818714777a80c1c722fca6e00c75227d5c6b24af5c01b60304ad3cf37"
+  "source": "6f80846617048345bebe5d0c4b1fdd9d215f1d74fe36450602a6878cb240bec9",
+  "sha256": "2ad8a5b818714777a80c1c722fca6e00c75227d5c6b24af5c01b60304ad3cf37",
+  "exclude": [
+    "kits/cuffs"
+  ]
 }

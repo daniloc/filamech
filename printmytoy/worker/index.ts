@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { z } from 'zod'
 import { describe, surfaces, lenses } from '../src/shapes'
-import { sites, sides, steps, caps, profiles, examples, maxThickness } from '../src/design'
+import { sites, sides, caps, profiles, examples, maxThickness } from '../src/design'
 
 interface Env {
   ASSETS: Fetcher
@@ -16,10 +16,6 @@ interface Env {
 const part = z.enum(sites as [(typeof sites)[number], ...(typeof sites)[number][]])
 const side = z.enum(sides)
 const hex = z.string().regex(/^#[a-fA-F0-9]{6}$/)
-const profile = z
-  .array(z.number().int())
-  .length(4)
-  .describe('Wrist, middle, elbow diameters in mm, then roundness. Allowed values ' + JSON.stringify(steps))
 const toolStack = z
   .object({
     cap: z.enum(caps),
@@ -65,7 +61,6 @@ const edit = z
       .optional()
       .describe('Hand only. Keep the sleeve and replace the fist with a wrench.'),
     color: hex.nullable().optional(),
-    profile: profile.optional(),
     tool: toolStack.optional().describe(toolRules),
   })
   .strict()
@@ -217,7 +212,7 @@ export class EditorRoom extends DurableObject<Env> {
     server.registerTool(
       'read_design',
       {
-        description: 'Read the current robot, revision, kits, slots and allowed dimensions.',
+        description: 'Read the current robot, revision, kits and slots. Call describe_armor for dimension limits.',
         inputSchema: {},
       },
       tool('read')
@@ -264,7 +259,7 @@ export class EditorRoom extends DurableObject<Env> {
       'edit_armor',
       {
         description:
-          'Change kits, paint, gauntlet profiles or tool stacks (see describe_armor for forearm). A kit resets the profile. Palette order is armor, frame, visor, boots and hips.',
+          'Change kits, paint or tool stacks. Use design_armor on forearm for a custom sleeve. Palette order is armor, frame, visor, boots and hips.',
         inputSchema: {
           revision: version,
           edits: z.array(edit).max(24),
@@ -280,15 +275,6 @@ export class EditorRoom extends DurableObject<Env> {
           'Fit an editable wrench, toy arm cannon or particle accelerator. Call describe_armor for forearm examples. ' +
           toolRules,
         inputSchema: { revision: version, side, tool: toolStack },
-      },
-      tool('build')
-    )
-    server.registerTool(
-      'build_gauntlet',
-      {
-        description:
-          'Build a fresh, fitted sleeve from three widths and roundness, and show on the live figure.',
-        inputSchema: { revision: version, side, profile, color: hex.optional() },
       },
       tool('build')
     )

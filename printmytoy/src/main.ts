@@ -3,8 +3,6 @@ import { zipName, armGuide, filamentTip, frameMaterials } from './assembly'
 import { models, modelLink, sharedCode, fromCode, type SavedModel } from './models'
 import { shareRobot } from './share'
 import { modelDialog } from './library'
-import { liveSlider } from './slider'
-import { outlineOf } from './morph'
 import type { Shape } from './shapes'
 import './style.css'
 import './cover.css'
@@ -21,8 +19,6 @@ import {
   colors,
   pairs,
   sides,
-  steps,
-  defaults,
   slotNames,
   fresh,
   change,
@@ -36,7 +32,7 @@ import {
   type Site,
   type Edit,
 } from './design'
-import { toolEditor } from './tools'
+import { sleeveEdits, toolEditor } from './tools'
 import { outlineForm } from './outline'
 import type { Proof } from './assets'
 import { connect } from './live'
@@ -197,8 +193,7 @@ async function start() {
     live = undefined
     el('checking').hidden = !checking
   }
-  function syncOutline(model: Design) {
-    const shape = model.slots[first()].shape
+  function syncOutline(shape: Shape) {
     const key = (value: typeof shape) => JSON.stringify([site, side, value])
     if (outlineKey === key(shape)) return
     outlineKey = key(shape)
@@ -246,7 +241,6 @@ async function start() {
     el('piece-count').textContent =
       robot.plates.reduce((sum, p) => sum + p.keys.length, 0) + ' pieces · No glue'
     showUsage(el('print-time'), robot.files[format()])
-    el('diver').hidden = robot.id === 'breakwater'
     document.body.dataset.kit = robot.id
     el('summary').textContent =
       format() === '3mf' ? '3MF optimized for Bambu Studio · ZIP' : 'STL · Skeleton first + one-plate option'
@@ -271,32 +265,35 @@ async function start() {
       pairs.includes(site) && side === 'Both' ? 'Selected pair' : p.tool ? 'Full gauntlet' : 'Selected part'
     select('style').disabled = blocked
     input('local-paint').disabled = btn('inherit').disabled = blocked
-    el('tool-presets').hidden = site !== 'forearm'
+    const arms = site === 'forearm' ? slotNames(site, side) : []
+    const tools = arms.flatMap((key) => model.slots[key].tool ?? [])
+    const allTools = tools.length > 0 && tools.length === arms.length
+    el('tool-presets').hidden = !tools.length
+    el('diver').hidden = !tools.length || robot.id === 'breakwater'
+    el('restore-sleeve').textContent = tools.length > 1 ? 'Restore sleeves' : 'Restore sleeve'
+    for (const name of caps) {
+      const selected =
+        allTools && tools.every((tool) => JSON.stringify(tool) === JSON.stringify(examples[name]))
+      btn(name).setAttribute('aria-pressed', String(selected))
+      btn(name).title = 'Replace the whole stack with the ' + name + ' preset'
+    }
+
     el('stack').hidden = !p.tool || mixed
     if (p.tool && !mixed) {
       ring = Math.min(ring, p.tool.rings.length - 1)
       renderTool(p.tool, paint(model, first()), model.colors[1], model.colors[2], ring)
     }
-    for (const name of ['tool', 'custom', 'wrench'])
+    for (const name of ['tool', 'wrench'])
       el('style')
         .querySelector('option[value="' + name + '"]')
         ?.remove()
     if (site === 'hand') select('style').add(new Option('Wrench', 'wrench'))
-    if (site === 'forearm' && p.tool) select('style').add(new Option('Tool stack', 'tool'))
-    if (site === 'forearm') select('style').add(new Option('Custom profile', 'custom'))
-    select('style').value = mixed
-      ? ''
-      : p.wrist
-        ? 'wrench'
-        : p.tool
-          ? 'tool'
-          : p.shape
-            ? 'sculpt'
-            : p.profile
-              ? 'custom'
-              : p.kit
-    el('outline').hidden = !p.shape || mixed || blocked
-    if (p.shape && !mixed && !blocked) syncOutline(model)
+    if (site === 'forearm') select('style').add(new Option('Tool stack', 'tool'))
+    const outline = p.shape
+    el('hand-tool').hidden = site !== 'hand'
+    select('style').value = allTools ? 'tool' : mixed ? '' : p.wrist ? 'wrench' : outline ? 'sculpt' : p.kit
+    el('outline').hidden = !outline || mixed || blocked
+    if (outline && !mixed && !blocked) syncOutline(outline)
     else outlineKey = ''
     showHandles(model)
     showSelection(model)
@@ -312,14 +309,6 @@ async function start() {
     btn('export').disabled = !!checking || packing || (blocked && select('scope').value === 'part')
     input('local-paint').value = paint(model, first())
     el('local-hex').textContent = mixed ? 'Mixed' : input('local-paint').value.toUpperCase()
-    el('profile').hidden = site !== 'forearm' || !!p.shape || !!p.tool || mixed
-    el('profile')
-      .querySelectorAll('input')
-      .forEach((slider, i) => {
-        const n = (p.profile ?? defaults)[i]
-        slider.value = String(steps[i].indexOf(n))
-        slider.nextElementSibling!.textContent = i === 3 ? n + '%' : n + ' mm'
-      })
     el('palette')
       .querySelectorAll('input')
       .forEach((picker, i) => (picker.value = model.colors[i]))
@@ -429,10 +418,11 @@ async function start() {
       }
     }
   }
-  function patch(edit: Partial<Edit>, palette?: string[]) {
+  function patch(edit: Partial<Edit> | Edit[], palette?: string[]) {
     try {
       endPreview()
-      const next = change(editing ?? design, catalog, palette ? [] : [{ part: site, side, ...edit }], palette)
+      const edits = Array.isArray(edit) ? edit : [{ part: site, side, ...edit }]
+      const next = change(editing ?? design, catalog, palette ? [] : edits, palette)
       if (editing && checking) {
         queued = editing = next
         el('checking').textContent = 'Changes queued · Checking fit…'
@@ -739,11 +729,16 @@ async function start() {
     el('editor').scrollTop = 0
   }
   controls('side', [...sides], (s) => selectPart(site, s as Side))
+  function installTool(name: (typeof caps)[number]) {
+    ring = name === 'wrench' ? 0 : jetIndex
+    patch({ tool: examples[name] })
+  }
   for (const name of caps)
     on(name, () => {
-      ring = name === 'wrench' ? 0 : jetIndex
-      patch({ tool: examples[name] })
+      if (btn(name).getAttribute('aria-pressed') !== 'true') installTool(name)
     })
+  on('hand-tool', () => selectPart('forearm', side))
+  on('restore-sleeve', () => patch(sleeveEdits(editing ?? design, side, [...undo, design])))
   async function diver(source: 'load' | 'edit') {
     const rev = revision
     const kit = robots.find((r) => r.id === 'breakwater')!
@@ -761,35 +756,10 @@ async function start() {
   on('diver', () => diver('edit'))
   el('style').onchange = () => {
     const value = select('style').value
-    if (value === 'tool') return
+    if (value === 'tool') return installTool('cannon')
     if (value === 'wrench') return patch({ wrist: 'wrench' })
-    if (value === 'sculpt') {
-      patch({ shape: { dimensions: {} } })
-    } else if (value === 'custom') patch({ profile: defaults })
-    else patch({ kit: value })
-  }
-  el('profile').innerHTML = '<span class="caption">Build a gauntlet</span>'
-  for (const [i, name] of ['Wrist', 'Middle', 'Elbow', 'Roundness'].entries()) {
-    const label = document.createElement('label'),
-      slider = document.createElement('input')
-    slider.type = 'range'
-    slider.min = '0'
-    slider.max = String(steps[i].length - 1)
-    label.append(name, slider, document.createElement('output'))
-    el('profile').append(label)
-    const value = () => {
-      const profile = ((editing ?? design).slots[first()].profile ?? defaults).slice()
-      profile[i] = steps[i][+slider.value]
-      return profile
-    }
-    liveSlider(
-      slider,
-      () => {
-        slider.nextElementSibling!.textContent = steps[i][+slider.value] + (i === 3 ? '%' : ' mm')
-        preview(outlineOf({ kit: robot.id, profile: value() }))
-      },
-      () => patch({ profile: value() })
-    )
+    if (value === 'sculpt') return patch({ shape: { dimensions: {} } })
+    patch({ kit: value })
   }
   for (const [i, name] of colors.entries()) {
     const label = document.createElement('label'),

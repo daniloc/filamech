@@ -1,4 +1,4 @@
-import { morph, outlineOf } from './morph'
+import { morph } from './morph'
 import type { Shape } from './shapes'
 import type { Site } from './design'
 import * as T from 'three'
@@ -644,7 +644,7 @@ export async function studio(
         morph(
           site,
           key,
-          outlineOf(current.slots[slot]),
+          current.slots[slot].shape ?? {},
           target,
           source.array as Float32Array,
           positions.array as Float32Array

@@ -1,4 +1,4 @@
-import { assertRevision, change, sites, steps, type Catalog, type Design } from './design.ts'
+import { assertRevision, change, sites, type Catalog, type Design } from './design.ts'
 export function connect(
   catalog: Catalog,
   current: () => { revision: number; design: Design },
@@ -24,22 +24,13 @@ export function connect(
       if (kind !== 'read') {
         assertRevision(input.revision, revision)
         const edits =
-          kind === 'build'
-            ? [
-                {
-                  part: 'forearm',
-                  side: input.side,
-                  ...(input.tool ? { tool: input.tool } : { profile: input.profile }),
-                  ...(input.color ? { color: input.color } : {}),
-                },
-              ]
-            : input.edits
+          kind === 'build' ? [{ part: 'forearm', side: input.side, tool: input.tool }] : input.edits
         const next = change(design, catalog, edits, input.palette)
         if (socket.readyState !== WebSocket.OPEN) return
         if (kind === 'sculpt') status('Building custom armor…')
         await apply(next, revision)
       }
-      const data = { ...current(), kits: catalog.robots.map((r) => r.id), parts: sites, profile: steps }
+      const data = { ...current(), kits: catalog.robots.map((r) => r.id), parts: sites }
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ id, data }))
       status(
         kind === 'read' ? 'Agent read the design' : 'Agent updated the robot · revision ' + data.revision

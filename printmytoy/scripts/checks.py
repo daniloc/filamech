@@ -87,11 +87,3 @@ def check_mixed(sets):
             check_motion(replace(a, worn=worn, ends=b.ends))
             check_motion(replace(a, worn={**worn, 'thigh': b.worn['thigh'], 'shin': a.worn['shin']},
                                  ends=b.ends))
-
-
-def check_cuff(key, part, figures):
-    row, = preflight.analyze({'forearm': [part]}, offset_mm=0, tolerance_mm=.05, step_mm=.5)
-    require(row.status=='clear', f'{key}: {row}')
-    for figure in figures:
-        for bend in (-25, 0, 20, 45, 75, 90):
-            require(figure.elbow(part.solid, bend, 90, 0, True) < .3, f'{key}: padded elbow {bend}')

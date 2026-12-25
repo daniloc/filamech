@@ -7,7 +7,8 @@ import { fresh, assertRevision } from '../src/design.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pack } from '../src/print.ts'
 import { inventory, frameParts } from '../src/assets.ts'
-const origin = process.env.PMT_CONTAINER === '1' ? 'http://127.0.0.1:8801' : 'http://127.0.0.1:8797'
+const port = process.env.PMT_CONTAINER === '1' ? 8801 : Number(process.env.PMT_PORT ?? 8797)
+const origin = 'http://127.0.0.1:' + port
 globalThis.location = new URL(origin)
 const realFetch = globalThis.fetch
 globalThis.fetch = (resource, init) =>
@@ -22,7 +23,7 @@ const owner = connect(
   () => ({ design, revision }),
   async (next, rev) => {
     const result = await inventory(next, catalog, () => {
-      previewTime ??= Date.now() - started
+      if (started !== undefined) previewTime ??= Date.now() - started
     })
     accepted = result
     assertRevision(rev, revision)
@@ -42,7 +43,6 @@ try {
   await client.connect(new StreamableHTTPClientTransport(url))
   const { tools } = await client.listTools()
   assert.deepEqual(tools.map((t) => t.name).sort(), [
-    'build_gauntlet',
     'build_tool_gauntlet',
     'describe_armor',
     'design_armor',
@@ -53,10 +53,22 @@ try {
   const call = (name, args) => client.callTool({ name, arguments: args }, undefined, { timeout: 55000 })
   const read = await call('read_design', {})
   assert.equal(JSON.parse(read.content[0].text).revision, 1)
-  const build = await call('build_gauntlet', { revision, side: 'Left', profile: [18, 16, 15, 85] })
+  assert.ok(!('profile' in JSON.parse(read.content[0].text)))
+  const shape = {
+    dimensions: {
+      wristWidth: 18,
+      wristDepth: 18,
+      middleWidth: 16,
+      middleDepth: 16,
+      upperWidth: 15,
+      upperDepth: 15,
+    },
+    roundness: 86,
+  }
+  const build = await call('design_armor', { revision, edits: [{ part: 'forearm', side: 'Left', shape }] })
   assert.ok(!build.isError, build.content[0].text)
-  assert.deepEqual(design.slots.forearmL.profile, [18, 16, 15, 85])
-  assert.equal(design.slots.forearmR.profile, undefined)
+  assert.deepEqual(design.slots.forearmL.shape, shape)
+  assert.equal(design.slots.forearmR.shape, undefined)
   const edits = [{ part: 'chest', kit: 'maintenance' }]
   assert.ok((await call('edit_armor', { revision: 1, edits })).isError)
   assert.ok((await call('edit_armor', { revision, edits: [{ part: 'head', kit: 'bad' }] })).isError)
@@ -71,6 +83,7 @@ try {
   started = Date.now()
   const created = await call('design_armor', { revision, edits: batch })
   assert.ok(!created.isError, created.content[0].text)
+  assert.ok(Number.isFinite(previewTime))
   console.log('First preview in', previewTime, 'ms, all checks in', Date.now() - started, 'ms')
   assert.equal(accepted.filter((p) => p.print).length, 22)
   assert.equal(accepted.checks.L.poses, 133)
@@ -172,7 +185,7 @@ try {
     owner.close()
   })
   assert.equal((await fetch(url, { method: 'POST' })).status, 403)
-  console.log('MCP reads, profile build, kit edit, revision conflict, invalid kit and revocation passed')
+  console.log('MCP reads, parametric sleeve, kit edit, revision conflict, invalid kit and revocation passed')
 } finally {
   clearTimeout(timeout)
   owner.close()

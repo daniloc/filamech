@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { strFromU8, unzipSync } from 'fflate'
-import { change, fresh, confirmed, assertRevision, steps, validate } from '../src/design.ts'
+import { change, fresh, confirmed, assertRevision, validate } from '../src/design.ts'
 import { frameParts, inventory } from '../src/assets.ts'
 import { zipName } from '../src/assembly.ts'
 import { pack, arrange, allParts, kitArchive, platePlan } from '../src/print.ts'
@@ -13,19 +13,13 @@ const [robot, second] = catalog.robots
 const base = fresh(robot)
 globalThis.fetch = async (path) => new Response(bytes(path))
 
-test('Only checked profiles enter the design', async () => {
-  for (const wrist of steps[0])
-    for (const middle of steps[1])
-      for (const elbow of steps[2])
-        for (const round of steps[3]) {
-          const profile = [wrist, middle, elbow, round]
-          const design = change(base, catalog, [{ part: 'forearm', profile }])
-          const cuff = (await inventory(design, catalog)).find((p) => p.slot === 'forearmL')
-          assert.ok(bytes('/kits/' + cuff.file).length > 512)
-        }
+test('Only checked profiles enter the design', () => {
+  const invalid = structuredClone(base)
+  invalid.slots.forearmL.profile = [16, 16, 17, 20]
+  assert.throws(() => validate(invalid, catalog), /Unexpected design field/)
   for (const edit of [
-    { part: 'foot', profile: [16, 16, 17, 20] },
-    { part: 'forearm', profile: [0, 16, 17, 20] },
+    { part: 'forearm', profile: [16, 16, 17, 20] },
+    { part: 'forearm', shape: { dimensions: { wristWidth: 0 } } },
     { part: 'head', kit: '../external' },
     { part: 'pelvis', mesh: 'raw' },
     { part: 'shin', color: 'url(x)' },
@@ -70,7 +64,7 @@ test('One plate preserves frame and armor settings', async () => {
       r.slots || r.id === 'prism'
         ? change(fresh(r), catalog, [{ part: 'head', color: '#017adb' }])
         : change(fresh(r), catalog, [
-            { part: 'forearm', side: 'Left', profile: [18, 16, 17, 85] },
+            { part: 'forearm', side: 'Left', kit: second.id },
             { part: 'shin', kit: second.id },
           ])
     const parts = [...frameParts(catalog, design), ...(await inventory(design, catalog))]
@@ -134,13 +128,13 @@ test('Custom outlines refine one side without altering the original or opposite 
   assert.equal(Object.values(suit.slots).filter((p) => p.shape).length, 16)
   const refined = change(suit, catalog, [
     { part: 'shin', side: 'Right', refine: true, shape: { calf: { calfWidth: 15 } } },
-    { part: 'forearm', side: 'Left', profile: [14, 14, 15, 20] },
+    { part: 'forearm', side: 'Left', refine: true, shape: { roundness: 46 } },
     { part: 'chest', kit: second.id },
   ])
   assert.deepEqual(refined.slots.shinL, suit.slots.shinL)
   assert.deepEqual(refined.slots.shinR.shape.calf, { calfDepth: 18.1, calfWidth: 15 })
   assert.equal(refined.slots.shinR.shape.dimensions.calfWidth, 15.4)
-  assert.equal(refined.slots.forearmL.shape, undefined)
+  assert.deepEqual(refined.slots.forearmL.shape, { ...suit.slots.forearmL.shape, roundness: 46 })
   assert.deepEqual(refined.slots.forearmR, suit.slots.forearmR)
   assert.equal(refined.slots.chest.shape, undefined)
   assert.deepEqual(refined.slots.chest_back, suit.slots.chest_back)
