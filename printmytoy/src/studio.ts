@@ -195,6 +195,7 @@ export async function studio(
     pitch = 0.112,
     zoom = 1,
     exploded = false,
+    waving = false,
     poseMode = true,
     bare = false,
     focus = '',
@@ -329,14 +330,17 @@ export async function studio(
       }
     }
   }
+  const onCover = () => document.body.dataset.page === 'home'
   function draw() {
     const w = host.clientWidth,
       h = host.clientHeight
     if (!w || !h) return
     const jetFocus = !!focus && focus === jetSlot && current?.slots[focus]?.tool?.cap !== 'wrench'
-    const half = Math.max(exploded ? 129 : 110, ((exploded ? 108 : 92) * h) / w) / zoom
+    // Leave room above the helmet for the raised gauntlet, keeping the feet in frame.
+    const lift = waving && !focus ? 14 : 0
+    const half = Math.max((exploded ? 129 : 110) + lift, ((exploded ? 108 : 92) * h) / w) / zoom
     Object.assign(camera, { left: (-half * w) / h, right: (half * w) / h, top: half, bottom: -half })
-    const t = xyz(0, -11, 0)
+    const t = xyz(0, -11 + lift, 0)
     if (focus && mounts[focus]) {
       if (focus.startsWith('forearm') && current?.slots[focus].tool)
         mounts[focus].localToWorld(t.set(0, jetFocus ? -53 : -17, 0))
@@ -382,6 +386,7 @@ export async function studio(
   function pose(name = 'stand') {
     for (const g of Object.values(joints)) g.rotation.set(0, 0, 0)
     handles.cancel()
+    waving = name === 'wave'
     head.rotation.y = -0.15
     yaw = -0.48
     pitch = 0.075
@@ -395,7 +400,7 @@ export async function studio(
       fore.rotation.x = -(left ? 29 : 42) * rad
       joints['thigh' + s].rotation.z = 10 * rad
       joints['foot' + s].rotation.set(0, 10 * rad, -10 * rad)
-      if (name === 'wave' && left) {
+      if (waving && left) {
         arm.rotation.set(0, 1.38, 1.3, 'ZXY')
         fore.rotation.x = -1.56
         yaw = -0.18
@@ -450,6 +455,17 @@ export async function studio(
       key: target?.object.userData.key,
     }
   }
+  // Pointer down has already picked the part. Reserve vertical drags for posing
+  // only on articulated parts, leaving the paper and torso free to scroll.
+  const posingLimb = (id: string) => poseMode && joints[id] && id !== 'chest' && id !== 'pelvis'
+  canvas.addEventListener(
+    'touchstart',
+    (e) => {
+      if (onCover() && e.cancelable && e.touches.length === 1 && drag && posingLimb(drag.id))
+        e.preventDefault()
+    },
+    { passive: false }
+  )
   canvas.onpointermove = (e) => {
     if (!e.isPrimary || handles.dragging) return
     if (!drag) {
@@ -461,6 +477,14 @@ export async function studio(
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y,
       { id } = drag
+    if (
+      e.pointerType === 'touch' &&
+      onCover() &&
+      !posingLimb(id) &&
+      !drag.travel &&
+      Math.abs(dy) > Math.abs(dx)
+    )
+      return
     drag.travel += Math.hypot(dx, dy)
     drag.x = e.clientX
     drag.y = e.clientY
@@ -497,6 +521,7 @@ export async function studio(
   }
   canvas.onlostpointercapture = () => (drag = undefined)
   canvas.onwheel = (e) => {
+    if (onCover() && !e.ctrlKey && !e.metaKey) return
     e.preventDefault()
     if (handles.dragging) return
     zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0015), 0.7, 3.5)

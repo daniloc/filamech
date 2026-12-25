@@ -186,6 +186,9 @@ body[data-page='home'] .technical {
 body[data-page='home'] #studio {
   inset: 1% 0 9% calc(2 * var(--center) - 100%);
 }
+body[data-page='home'] #studio canvas {
+  touch-action: pan-y pinch-zoom;
+}
 body[data-page='home'] #tools {
   right: var(--edge);
   top: 44%;
@@ -397,8 +400,23 @@ body[data-page='home'] #tools {
 .format select {
   font-size: 14px;
 }
+.kit-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+}
+#about {
+  gap: 4px;
+  font-size: 13px;
+  padding-block: 8px;
+}
+#about i {
+  width: 14px;
+  height: 14px;
+}
 #summary {
-  margin-top: 16px;
   text-align: left;
   font: 500 clamp(11px, 0.94vw, 14px) var(--mono);
   letter-spacing: -0.02em;
@@ -689,15 +707,29 @@ aside:after {
   .folds div:nth-child(3) {
     top: min(43%, 43dvh);
   }
-  body[data-page='home'] main {
-    min-height: 508px;
+  body[data-page='home'] {
+    --header: clamp(52px, 8svh, 60px);
   }
+  body[data-page='home'] main {
+    height: auto;
+    min-height: 0;
+  }
+  /* Keep a usable posing area even when browser chrome takes up half the screen. */
   body[data-page='home'] #surface {
-    --center: 50%;
-    --measure: min(88vw, 45vh, 415px);
-    --top: calc(var(--measure) * 0.26 + 53px);
-    --bottom: calc(246px + max(0px, env(safe-area-inset-bottom)));
+    --measure: min(80vw, clamp(210px, 60svh - 135px, 385px));
     --copy: min(90vw, 480px);
+    display: grid;
+    overflow: clip;
+    grid-template:
+      'title' auto
+      'model' minmax(224px, 1fr)
+      'pages' auto
+      'hint' auto
+      'identity' auto
+      'actions' auto / minmax(0, 1fr);
+    height: auto;
+    min-height: calc(100svh - var(--header));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
   }
   .cover {
     display: contents;
@@ -708,24 +740,26 @@ aside:after {
     display: none;
   }
   .lockup {
-    position: absolute;
+    grid-area: title;
+    justify-self: center;
     width: var(--measure);
-    left: calc(50% - var(--measure) / 2);
-    top: 19px;
-    margin: 0;
-    pointer-events: none;
+    margin: clamp(10px, 2svh, 20px) 0 0;
+  }
+  .lockup .byline {
+    position: static;
   }
   .identity,
   #home-controls {
-    position: absolute;
-    left: calc(50% - var(--copy) / 2);
+    justify-self: center;
     width: var(--copy);
   }
   .identity {
-    bottom: calc(var(--bottom) - 143px);
+    grid-area: identity;
+    margin-top: clamp(8px, 1.4svh, 18px);
   }
   #home-controls {
-    bottom: max(14px, env(safe-area-inset-bottom));
+    grid-area: actions;
+    margin-top: clamp(8px, 3svh - 10px, 20px);
   }
   .kit-index {
     font-size: 11px;
@@ -737,7 +771,7 @@ aside:after {
     font-size: clamp(30px, 9.35vw, 43px);
   }
   .kit-heading {
-    margin: 6px 0 8px;
+    margin: clamp(3px, 2svh - 9px, 8px) 0;
   }
   .pager .icon {
     width: 36px;
@@ -748,19 +782,32 @@ aside:after {
     row-gap: 3px;
   }
   body[data-page='home'] #studio {
-    inset: var(--top) 0 calc(var(--bottom) + 48px);
+    grid-area: model;
+    inset: 0;
+  }
+  #robot-pages,
+  .hint {
+    position: relative;
+    inset: auto;
+    transform: none;
+    justify-self: center;
   }
   #robot-pages {
-    bottom: calc(var(--bottom) + 20px);
+    grid-area: pages;
   }
   body[data-page='home'] .technical {
-    inset: var(--top) -5% var(--bottom);
+    grid-area: model;
+    inset: 0 -5%;
     background-size: cover;
-    opacity: 0.26;
+    opacity: 0.21;
   }
   body[data-page='home'] #tools {
-    top: calc((100% + var(--top) - var(--bottom)) / 2 - 10px);
-    right: 14px;
+    grid-area: model;
+    position: relative;
+    inset: auto;
+    transform: none;
+    place-self: center end;
+    margin-right: var(--edge);
   }
   #tools {
     right: 10px;
@@ -777,7 +824,7 @@ aside:after {
   .hint {
     font-size: 11px;
     gap: 6px;
-    bottom: calc(var(--bottom) + 6px);
+    grid-area: hint;
   }
   .hint i {
     width: 14px;
@@ -811,8 +858,7 @@ aside:after {
   #summary {
     font-size: 10px;
     letter-spacing: 0;
-    text-align: center;
-    margin-top: 12px;
+    text-align: left;
   }
   #edit-tools {
     bottom: 5px;
@@ -1142,6 +1188,7 @@ aside:after {
   body[data-page='home'] .invitation {
     grid-template-columns: 1fr;
     padding-inline: 0;
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
   }
 }
 

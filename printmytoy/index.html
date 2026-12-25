@@ -124,7 +124,10 @@
                 <span>Customize<small>via Human or AI</small></span>
               </button>
             </div>
-            <p id="summary" class="fine">3MF optimized for Bambu Studio</p>
+            <div class="kit-note">
+              <p id="summary" class="fine">3MF optimized for Bambu Studio</p>
+              <button id="about" aria-controls="invitation-title">About<i data-icon="down"></i></button>
+            </div>
           </div>
 
           <div class="arm-print" aria-hidden="true"></div>
@@ -149,9 +152,7 @@
         </div>
 
         <nav id="robot-pages" aria-label="Choose a robot"></nav>
-        <div class="hint">
-          <i data-icon="drag"></i>Drag a limb to pose<span></span>Drag the background to turn
-        </div>
+        <div class="hint"><i data-icon="drag"></i>Drag a limb to pose<span></span>Drag sideways to turn</div>
         <div class="folio" aria-hidden="true">
           <span class="print-bars"></span><span id="figure-ref">FM–01</span>
         </div>
@@ -437,7 +438,7 @@
       </aside>
     </main>
     <footer class="invitation" aria-labelledby="invitation-title">
-      <h2 id="invitation-title">Please steal my work.</h2>
+      <h2 id="invitation-title" tabindex="-1">Please steal my work.</h2>
       <div>
         <p>
           Make toys. Sell toys. Start a company. Teach a class. Build something I haven’t thought of. Make a

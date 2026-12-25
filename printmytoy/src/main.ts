@@ -721,6 +721,11 @@ async function start() {
   window.onpopstate = () => {
     route()?.catch(report)
   }
+  btn('about').onclick = () => {
+    const title = el('invitation-title')
+    title.focus({ preventScroll: true })
+    title.closest('footer')!.scrollIntoView({ block: 'start' })
+  }
   for (const button of document.querySelectorAll<HTMLElement>('[data-go]'))
     button.onclick = () => go(button.dataset.go!)
   for (const r of robots) select('style').add(new Option(r.name, r.id))
