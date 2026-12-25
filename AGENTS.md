@@ -65,6 +65,8 @@ uv run python -m armature check yours.stl --as thigh --lay stand
 
 It puts your part on the figure in place of the Sleek armor at that site and runs the project's fit tests: seating on the bone, joint travel, clearing the armor next to it, printing without supports. Sites are `chest`, `chest_back`, `pelvis`, `upper_arm`, `forearm`, `thigh`, `shin`. The check covers one piece at a time and armor only; heads, feet, hands and cannons are not covered yet.
 
+**Shoulder accessories.** Use `shells.pad(m)` for the upper-arm socket relief, peg and breakaway web. On the left pad, −X points forward and +Z points outward. The checker needs a separate bone-relative STL before bed rotation and placement. For the left upper arm, use `write_stl(part.solid.translate((0, 0, -BED)).scale(S), path, drop=False)` with `BED` from `armature.joint`. Run `uv run python -m armature check check.stl --as upper_arm --lay stand` on that file. Export `part.print_for(hand).scale(S)` separately for the slicer. Check long protrusions against head and arm motion in addition to the stock tests.
+
 **A new armor set, in this code.** Follow "Add an armor set" in `README.md`. A set is outside shapes and a part list; `armature/shells.py` cuts the insides, pegs, supports and seam lips. The tests pick a new set up by themselves.
 
 **An arm cannon.** Use the forge (`uv run python -m armature view`, then `/forge/`), or `armature/rings.py`: `elbow_ring()`, `ring()` and `twist_muzzle()` turn any solid into pieces that slide on the forearm bone and lock. Sizes are under `ring_arm` and `twist_lock` in the spec.
