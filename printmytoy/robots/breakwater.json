@@ -11,7 +11,13 @@
     "#33f4ec": "Aqua",
     "#f2e9ce": "Cream silk"
   },
-  "physical": null,
+  "physical": {
+    "evidence": "docs/STATUS.md#filamech-skeleton-first-kits",
+    "files": {
+      "3mf": "efaed58833ee7455b50472bf178c3b9b66f3d703b3f91e76d84638ee211875ba",
+      "stl": "d72100faf4433697255084cc4dca0639fa7c0818f21e2d8cf4527c2837e6a082"
+    }
+  },
   "slots": {
     "head": {
       "kit": "prism",

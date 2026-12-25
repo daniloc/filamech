@@ -57,13 +57,18 @@ The owner reports that upper arm socket cracks always appear on the first insert
 
 **Printed** · The standard skeleton uses [R5](../armature/limb_cup.py) on both upper arms, forearms, thighs and shins. Only the thigh has a reported R5 assembly result. The joint dimensions, torso, pelvis, fists, reactor and other cups are unchanged. The figure plate uses Arachne, random seams, 50 mm/s outer walls and 25 mm/s bridges. Compare the remaining sockets for clean release and grip after insertion.
 
+## Filamech skeleton-first kits
+
+**Printed · 2026-12-24** · The owner confirmed successful physical prints of all three current kits, Maintenance r6, Prism r5 and Breakwater r5. The recipes pin the corresponding 3MF and STL archive digests. This is a kit-level confirmation. The owner did not specify which file format, printer or filament was used for each test.
+
+The 13-piece starter includes both fists. Its A1 3MF slice takes about 1 h 39 min and uses 18.6 g PLA. Numbered plates include spare fists where tools replace them. The single-color alternative contains just the final build.
+
 ## Modelled, not yet printed at this size
 
 | Part | Notes |
 |---|---|
 | [Print My Toy](../printmytoy/README.md) · Maintenance r2 and Prism r2 | **Modelled**. The original waist corners started in midair. In r2 both panels flare gradually from a continuous bed face. The A1 slices of both 33-object 3MFs, both STLs and every color plate have no floating-region warning or automatic supports. Inspect both flanks, the breakaway webs and the seated waist in plastic. The skeleton and peg dimensions are unchanged. |
 | [Print My Toy custom suit](../printmytoy/tests/armor.json) · Prism T | **Modelled**. The original front hip warning cleared after regenerating with the tapered waist. The 33-object A1 slice used no slicer supports and passed all eight socket seam checks. Check the visor, guards and hip fit in plastic. |
-| Skeleton-first kits · Maintenance r6, Prism r5 and Breakwater r5 | **Modelled**. The 13-piece starter includes both fists. Its A1 3MF slice takes about 1 h 39 min and uses 18.6 g PLA. Numbered plates include spare fists where tools replace them. The single-color alternative contains just the final build. |
 | Maintenance r5, Prism r5 and Breakwater r4 · Downloads | **Modelled**. Both 3MF and STL kits include a single-color plate for the whole robot and a separate plate per color. Each Bambu project uses one filament. The print estimate covers the combined plate. |
 | Maintenance r4 · 33 pieces | **Modelled**. The black wrench replaces the right fist on the original white sleeve. Check wrist retention in plastic. The single-color Bambu project and all three color plates sliced without warnings. |
 | Prism r4 · 37 pieces | **Modelled**. Four left rings, a metallic copper accelerator and a navy–teal plug replace the sleeve and fist. Check the quarter turn and plug in plastic. The single-color Bambu project and both color plates sliced without warnings. |

@@ -14,7 +14,13 @@
     "#10335a": "Deep navy-teal silk",
     "#c07142": "Metallic copper"
   },
-  "physical": null,
+  "physical": {
+    "evidence": "docs/STATUS.md#filamech-skeleton-first-kits",
+    "files": {
+      "3mf": "305b3697b8dff278431e457e97dcb17f80b97af40eab84573177a45e07a51928",
+      "stl": "fea10cde83d31035ae1ea9deafa35cd26a0feb3cf89024ec36e74dc5184ea845"
+    }
+  },
   "defaults": {
     "forearmL": {
       "tool": {

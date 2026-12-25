@@ -10,7 +10,13 @@
     "#20242a": "Black",
     "#ff8318": "Orange"
   },
-  "physical": null,
+  "physical": {
+    "evidence": "docs/STATUS.md#filamech-skeleton-first-kits",
+    "files": {
+      "3mf": "b6fd7986d4e7e669fd09684aadc43c5b049061c54fcdac28096bc4f37c4dac09",
+      "stl": "c677a9047a46ec1f1d07e29b9636aa74bc8d5b29ff8f1069c3d5c6191ce9b5bd"
+    }
+  },
   "defaults": {
     "handR": {
       "wrist": "wrench"
