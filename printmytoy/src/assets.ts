@@ -1,3 +1,4 @@
+import { withCheckedReplay } from './replay.ts'
 import { checkedCache } from './checked.ts'
 import { gunzipSync, strFromU8 } from 'fflate'
 import { fresh, paint, slots, toolKeys, covered, type Design, type Catalog, type Robot } from './design.ts'
@@ -110,12 +111,33 @@ async function build(
     )
       return remember(payload, saved.result)
   }
+  const liveRequest = new AbortController()
   const response = await fetch('/live/armor', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: payload,
-    signal,
+    signal: signal ? AbortSignal.any([signal, liveRequest.signal]) : liveRequest.signal,
   })
+  // Both responses must pass the same complete-mesh validation. Only the
+  // winning response can update the library or become exportable.
+  const live = () => readGeometry(d, payload, response, preview)
+  try {
+    const result =
+      response.headers.get('X-Geometry-Cache') === 'miss'
+        ? await withCheckedReplay(payload, signal, live, (res) => readGeometry(d, payload, res))
+        : await live()
+    signal?.throwIfAborted()
+    return remember(payload, result)
+  } finally {
+    liveRequest.abort()
+  }
+}
+async function readGeometry(
+  d: Design,
+  payload: string,
+  response: Response,
+  preview?: (slots: Generated['preview']) => Promise<void>
+): Promise<Generated> {
   if (response.status === 429) throw Error('Geometry engine busy. Retry this revision in a moment.')
   if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('ndjson'))
     throw Error('Geometry service unavailable (' + response.status + '). Start the CAD worker and retry.')
@@ -149,20 +171,19 @@ async function build(
           // Avoid replacing the dragged surface with the base kit while
           // waiting for the corresponding CAD part to arrive.
           if (slots.every((k) => visible[k] || (!d.slots[k].shape && !d.slots[k].tool) || covered(d, k)))
-            await preview(visible)
+            await preview?.(visible)
         } else if (row.prints && row.checks) {
           for (const k of slots.filter((k) => !covered(d, k) && (d.slots[k].shape || d.slots[k].tool))) {
             if (!views[k]?.length || views[k].length !== row.prints[k]?.length)
               throw Error('Missing checked print for ' + k)
           }
-          const result = { preview: views, prints: row.prints, checks: row.checks }
-          return remember(payload, result)
+          return { preview: views, prints: row.prints, checks: row.checks }
         }
       }
     }
     throw Error('Geometry connection closed before checks completed')
   } finally {
-    await reader.cancel()
+    void reader.cancel().catch(() => {})
   }
 }
 function prepare(d: Design, catalog: Catalog) {

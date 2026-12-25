@@ -114,7 +114,13 @@ export default {
         body,
         redirect: 'manual' as const,
       }
-      if (env.ARMOR) return env.ARMOR.getByName('workshop').fetch('http://container/armor', init)
+      const checkedOnly = url.searchParams.get('checked') === '1'
+      if (env.ARMOR)
+        return env.ARMOR.getByName('workshop').fetch(
+          checkedOnly ? 'http://container/checked' : 'http://container/armor',
+          init
+        )
+      if (checkedOnly) return new Response(null, { status: 204 })
       if (url.hostname === '127.0.0.1' || url.hostname === 'localhost')
         return fetch('http://127.0.0.1:8798/armor', init)
       return new Response('CAD service offline', { status: 503 })
@@ -212,7 +218,8 @@ export class EditorRoom extends DurableObject<Env> {
     server.registerTool(
       'read_design',
       {
-        description: 'Read the current robot, revision, kits and slots. Call describe_armor for dimension limits.',
+        description:
+          'Read the current robot, revision, kits and slots. Call describe_armor for dimension limits.',
         inputSchema: {},
       },
       tool('read')

@@ -10,9 +10,15 @@ export class ArmorEngine extends DurableObject<{ CF_VERSION_METADATA: WorkerVers
     const body = await request.arrayBuffer()
     if (new URL(request.url).pathname !== '/card') {
       const version = this.env.CF_VERSION_METADATA?.id
-      if (!version) return this.run(body, false)
+      const only = new URL(request.url).pathname === '/checked'
+      const run = async () => (only ? new Response(null, { status: 204 }) : this.run(body, false))
+      if (!version) return run()
       this.geometry ??= new GeometryCache(this.ctx)
-      return this.geometry.serve(version, body, () => this.run(body, false))
+      const response = await this.geometry.serve(version, body, run)
+      if (!only && response.status === 200 && !response.headers.has('X-Geometry-Cache')) {
+        response.headers.set('X-Geometry-Cache', 'miss')
+      }
+      return response
     }
 
     const id = await crypto.subtle.digest('SHA-256', body)
