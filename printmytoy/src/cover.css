@@ -428,6 +428,10 @@ body[data-page='home'] #tools {
   font: 500 clamp(11px, 0.94vw, 14px) var(--mono);
   letter-spacing: -0.02em;
 }
+.build-invite {
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.6;
+}
 .arm-print {
   position: absolute;
   top: calc(100% + 3.5vh);
@@ -1176,10 +1180,12 @@ aside:after {
 .invitation p + p {
   margin-top: 1em;
 }
+.build-invite a,
 .invitation a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+.build-invite a:hover,
 .invitation a:hover {
   color: var(--print);
 }
