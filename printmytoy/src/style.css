@@ -153,6 +153,8 @@ body[data-page='home'] main {
   display: block;
 }
 #surface {
+  --pose-row: 0px;
+  --toolbar: calc(86px + var(--pose-row));
   height: 100%;
   position: relative;
   isolation: isolate;
@@ -160,7 +162,7 @@ body[data-page='home'] main {
 }
 #studio {
   position: absolute;
-  inset: 2% 0 86px;
+  inset: 2% 0 var(--toolbar);
 }
 #studio canvas {
   display: block;
@@ -237,6 +239,9 @@ h3 {
   transform: translateY(-50%);
   display: grid;
   gap: 6px;
+}
+body[data-page='edit'] #tools {
+  top: calc((100% - var(--toolbar)) / 2);
 }
 .primary,
 .secondary,
@@ -332,7 +337,7 @@ h3 {
   font-weight: 650;
   padding: 7px 10px;
 }
-.segment [aria-pressed='true'] {
+.segment button[aria-pressed='true'] {
   background: var(--ink);
   color: white;
   box-shadow: 0 2px 5px #0002;
@@ -494,11 +499,13 @@ blockquote {
     font-size: 11px;
   }
   body:not([data-page='home']) #surface {
-    height: 40%;
+    /* Keep the canvas the same height when the pose controls need another row. */
+    --toolbar: calc(49px + var(--pose-row));
+    height: calc(40% + var(--pose-row));
     flex-shrink: 0;
   }
   body:not([data-page='home']) #studio {
-    inset: 0 0 49px;
+    inset: 0 0 var(--toolbar);
   }
   body[data-page='guide'] #studio {
     bottom: 0;
@@ -575,7 +582,8 @@ blockquote {
   gap: 12px;
   scroll-padding: 116px 0 165px;
 }
-#editor select {
+#editor select,
+#pose-preset {
   appearance: none;
   padding-inline: 12px 32px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23575952' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -583,7 +591,8 @@ blockquote {
   background-repeat: no-repeat;
 }
 @media (forced-colors: active) {
-  #editor select {
+  #editor select,
+  #pose-preset {
     appearance: auto;
     background-image: none;
     padding-right: 0;
@@ -842,6 +851,11 @@ blockquote {
   display: flex;
   align-items: center;
   gap: 18px;
+  width: max-content;
+}
+#pose-preset {
+  min-height: 47px;
+  min-width: 132px;
 }
 #edit-tools .segment {
   border: 1px solid var(--rule);
@@ -855,7 +869,8 @@ blockquote {
   width: 17px;
   height: 17px;
 }
-#bare {
+#edit-tools [role='switch'] {
+  justify-content: start;
   min-height: 44px;
   font-size: 14px;
   font-weight: 600;
@@ -877,10 +892,10 @@ blockquote {
   background: var(--paper);
   border-radius: 50%;
 }
-#bare[aria-checked='true'] .switch-track {
+[aria-checked='true'] .switch-track {
   background: var(--orange);
 }
-#bare[aria-checked='true'] .switch-track::before {
+[aria-checked='true'] .switch-track::before {
   background: #17191c;
   transform: translateX(15px);
 }
@@ -937,19 +952,65 @@ blockquote {
     gap: 6px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 1020px) {
   #edit-tools {
     gap: 12px;
   }
   #edit-tools .segment button {
     padding-inline: 10px;
   }
-  #bare {
+  #pose-preset {
+    min-width: auto;
+  }
+}
+@media (max-width: 760px) {
+  #pose-preset {
+    min-height: 42px;
+    font-size: 12px;
+    padding-inline: 9px 26px;
+    background-position: right 8px center;
+  }
+  #edit-tools [role='switch'] {
+    min-height: 42px;
     gap: 6px;
     font-size: 12px;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 520px), (min-width: 761px) and (max-width: 940px) {
+  #edit-tools:has(#pose-preset:not([hidden])) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 14px;
+    width: min(360px, 92%);
+  }
+  #bare {
+    grid-area: 1 / 2;
+  }
+  #surface:has(#pose-preset:not([hidden])) {
+    --pose-row: 53px;
+  }
+}
+@media (max-width: 520px) {
+  #surface:has(#pose-preset:not([hidden])) {
+    --pose-row: 48px;
+  }
+}
+@media (min-width: 761px) and (max-height: 645px) {
+  body[data-page='edit'] main {
+    min-height: 276px;
+  }
+  body[data-page='edit'] #surface {
+    --toolbar: calc(59px + var(--pose-row));
+  }
+  #edit-tools {
+    bottom: 6px;
+  }
+  body[data-page='edit'] #tools .icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 350px) {
   #edit-tools i {
     display: none;
   }

@@ -574,10 +574,12 @@ aside:after {
   padding-top: 19px;
 }
 #edit-tools .segment,
+#pose-preset,
 .live #sheets {
-  background: var(--paper);
+  background-color: var(--paper);
 }
-#edit-tools .segment {
+#edit-tools .segment,
+#pose-preset {
   border-color: #28271e80;
 }
 #parts {
@@ -933,7 +935,8 @@ aside:after {
   .hint {
     font-size: 11px;
   }
-  body[data-page='home'] #studio:before {
+  /* In a tall viewer the model's own contact shadow follows the feet. */
+  body:is([data-page='home'], [data-page='edit']) #studio:before {
     display: none;
   }
 }

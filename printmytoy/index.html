@@ -163,8 +163,16 @@
         <div id="edit-tools" hidden>
           <div class="segment" role="group" aria-label="Interaction mode">
             <button id="select-mode" aria-pressed="true"><i data-icon="pointer"></i>Select part</button>
-            <button id="pose-mode" aria-pressed="false"><i data-icon="hand"></i>Pose</button>
+            <button id="pose-mode" aria-pressed="false" aria-controls="pose-preset animate">
+              <i data-icon="hand"></i>Pose
+            </button>
           </div>
+          <select id="pose-preset" aria-label="Pose preset" hidden>
+            <option value="" disabled hidden>Custom</option>
+          </select>
+          <button id="animate" role="switch" aria-checked="false" aria-label="Animate pose" hidden>
+            <span class="switch-track"></span>Animate
+          </button>
           <button id="bare" role="switch" aria-checked="false" title="Hide armor to see the skeleton">
             <span class="switch-track"></span>Skeleton
           </button>
