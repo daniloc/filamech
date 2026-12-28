@@ -8,6 +8,7 @@ import './style.css'
 import './cover.css'
 import './icons'
 import type { studio } from './studio'
+import { poses, type PoseName } from './poses'
 import { keepGeometry, inventory, frameParts, type Piece } from './assets'
 import {
   labels,
@@ -78,6 +79,10 @@ async function start() {
   const track = analytics(import.meta.env.PROD, import.meta.env.VITE_ANALYTICS_HOST)
   const catalog: Catalog = await fetch('/kits/catalog.json').then((r) => r.json())
   const robots = catalog.robots
+  const preset = select('pose-preset')
+  const animate = btn('animate')
+  for (const [name, pose] of Object.entries(poses)) preset.add(new Option(pose.label, name))
+  preset.value = 'stand'
   let robot = robots.find((r) => r.id === new URLSearchParams(location.search).get('robot')) ?? robots[0]
   let design = fresh(robot),
     revision = 0,
@@ -91,7 +96,8 @@ async function start() {
   let exploded = false,
     bare = false,
     focus = false,
-    posing = false
+    posing = false,
+    animating = false
   let last: Design | undefined
   const undo: Design[] = [],
     redo: Design[] = []
@@ -154,10 +160,15 @@ async function start() {
   }
   function showModeNote() {
     const note = el('mode-note')
+    const poseNote = !preset.value
+      ? 'Choose a preset to animate. Use Select part to edit armor.'
+      : animating
+        ? 'Drag a limb to stop the animation and adjust the pose.'
+        : 'Choose a pose or drag a limb. Use Select part to edit armor.'
     note.textContent = bare
       ? 'Armor is hidden. Turn off Skeleton to see your edits.'
       : posing
-        ? 'Switch to Select part to highlight armor and edit it on the model.'
+        ? poseNote
         : exploded && !el('stack').hidden
           ? 'Turn off exploded view to use the gauntlet handles.'
           : ''
@@ -487,18 +498,31 @@ async function start() {
     if (focus && previous !== first()) viewer?.isolate(first())
     display()
   }
+  function setAnimation(value: boolean) {
+    animating = value
+    animate.setAttribute('aria-checked', String(value))
+    viewer?.animate(value)
+    showModeNote()
+  }
+  function setPoseMode(value: boolean) {
+    posing = value
+    pressed(el('select-mode'), !posing)
+    pressed(el('pose-mode'), posing)
+    preset.hidden = animate.hidden = !posing
+    if (!posing) setAnimation(false)
+    viewer?.mode(posing || page !== 'edit')
+    showModeNote()
+  }
   function resetTools() {
-    focus = bare = posing = exploded = false
+    focus = bare = exploded = false
+    setPoseMode(false)
     viewer?.expand(false)
     viewer?.skeleton(false)
     viewer?.guide(0)
     viewer?.isolate('')
-    viewer?.mode(page !== 'edit')
     pressed(el('explode'), false)
     el('bare').setAttribute('aria-checked', 'false')
     el('bare').title = 'Hide armor to see the skeleton'
-    pressed(el('select-mode'), true)
-    pressed(el('pose-mode'), false)
     el('focus').textContent = 'Focus'
   }
   function selectSlot(slot: string, index?: number, piece?: string) {
@@ -532,12 +556,23 @@ async function start() {
         el('studio'),
         selectSlot,
         (slot, tool) => patch({ part: 'forearm', side: slot.endsWith('L') ? 'Left' : 'Right', tool }),
-        Object.fromEntries(robots.map((r) => [r.id, r.filaments]))
+        Object.fromEntries(robots.map((r) => [r.id, r.filaments])),
+        () => {
+          preset.value = ''
+          animate.disabled = true
+          setAnimation(false)
+        }
       )
     )
     .then((v) => {
       viewer = v
-      resetTools()
+      // The controls can be used while the frame is still loading.
+      setPoseMode(posing)
+      if (preset.value !== 'stand') v.pose(preset.value as PoseName)
+      if (exploded) v.expand(true)
+      if (bare) v.skeleton(true)
+      if (focus) v.isolate(first())
+      if (animating) v.animate(true)
       display()
     })
     .catch((e) => {
@@ -793,7 +828,7 @@ async function start() {
     }
     ring = jetIndex
     selectPart('forearm', 'Left')
-    viewer?.pose()
+    choosePose('stand')
   }
   on('diver', () => diver('edit'))
   el('style').onchange = () => {
@@ -884,12 +919,25 @@ async function start() {
       )
       report('Copied')
     })
-  for (const id of ['reset', 'wave', 'stride'])
-    on(id, () => {
-      focus = false
-      el('focus').textContent = 'Focus'
-      viewer?.pose(id)
-    })
+  function choosePose(name: PoseName) {
+    focus = false
+    el('focus').textContent = 'Focus'
+    preset.value = name
+    animate.disabled = false
+    viewer?.pose(name)
+    showModeNote()
+  }
+  preset.onchange = () => choosePose(preset.value as PoseName)
+  on('animate', () => setAnimation(!animating))
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+    if (e.matches) setAnimation(false)
+  })
+  on('reset', () => {
+    setAnimation(false)
+    choosePose('stand')
+  })
+  on('wave', () => choosePose('wave'))
+  on('stride', () => choosePose('stride'))
   on('focus', () => {
     focus = !focus
     el('focus').textContent = focus ? 'Full robot' : 'Focus'
@@ -908,14 +956,8 @@ async function start() {
     showModeNote()
     el('bare').title = bare ? 'Show armor' : 'Hide armor to see the skeleton'
   })
-  for (const id of ['pose-mode', 'select-mode'])
-    on(id, () => {
-      posing = id === 'pose-mode'
-      pressed(el('select-mode'), !posing)
-      pressed(el('pose-mode'), posing)
-      viewer?.mode(posing)
-      showModeNote()
-    })
+  on('pose-mode', () => setPoseMode(true))
+  on('select-mode', () => setPoseMode(false))
   on('fullscreen', () =>
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
   )

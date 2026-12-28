@@ -34,6 +34,8 @@ For a local test of the production Worker and its Docker container, run `CHOKIDA
 
 ## Editing and sharing
 
+In **Customize**, select **Pose** and choose a preset. Turn on **Animate** to loop the motion or turn it off to restore the still pose. Dragging a limb stops the animation at the current frame and switches to **Custom**. Choose a preset to enable **Animate** again. Posing affects only the preview.
+
 Dragging an outline slider deforms a temporary copy of the worn mesh once per animation frame. The browser uses the section data from `npm run profiles`. Releasing the slider (or a held arrow key) requests the actual geometry and fit proof, reusing an existing checked result for the same recipe when available. Only accepted revisions enter undo history, autosave and print exports. The preview approximates the silhouette and cannot cut sockets or rebuild topology.
 
 **My robots** keeps named designs in this browser's local storage. The first visit recovers the previous single draft. Save a copy before exploring a variation. IndexedDB caches checked custom meshes and proofs by saved robot, geometry parameters and CAD build. Clearing site data removes these local copies. The base kits ship with the app. New custom geometry and cache misses still use the geometry service.

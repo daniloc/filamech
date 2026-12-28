@@ -11,9 +11,9 @@ import { previewCollar } from './flare'
 import { selectionPass } from './selection'
 import { Filament, finishOf, upright } from './filament'
 import { lightbox } from './lightbox'
+import { applyPose, poses, type PoseName } from './poses'
 import { ringFrames } from './stack'
 
-const rad = Math.PI / 180
 const xyz = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const clamp = T.MathUtils.clamp
 function group(parent: T.Object3D, x = 0, y = 0, z = 0) {
@@ -60,7 +60,8 @@ export async function studio(
   host: HTMLElement,
   pick: (slot: string, index?: number, piece?: string) => void,
   finish: (slot: string, tool: Tool) => void,
-  filaments: Record<string, Record<string, string>> = {}
+  filaments: Record<string, Record<string, string>> = {},
+  onManualPose?: () => void
 ) {
   const frame = await load<Record<string, MeshData>>('frame.bin')
   const scene = new T.Scene(),
@@ -165,7 +166,7 @@ export async function studio(
   bone(frame.chest, torso, 'chest')
   bone(frame.reactor, torso, 'chest')
   mounts.chest_back = mounts.chest
-  const head = pin('head', torso, 0, 52)
+  pin('head', torso, 0, 52)
   for (const s of ['L', 'R']) {
     const sign = s === 'L' ? 1 : -1,
       armHalf = group(torso),
@@ -195,7 +196,6 @@ export async function studio(
     pitch = 0.112,
     zoom = 1,
     exploded = false,
-    waving = false,
     poseMode = true,
     bare = false,
     focus = '',
@@ -303,6 +303,9 @@ export async function studio(
     })
     highlight(root, camera, marked)
   }
+  const poseBounds = new T.Box3()
+  let preset: PoseName = 'stand'
+  let playback: { start: number; frame: number; phase: number } | undefined
   function layout() {
     restorePreview()
     for (const fist of starterFists) fist.visible = stage === 1
@@ -329,6 +332,26 @@ export async function studio(
         else if (slot !== 'head' || key === 'visor') m.position.z = key.includes('back') ? -21 : 21
       }
     }
+    measurePose()
+  }
+  function measurePose() {
+    // Fit the whole loop once so the camera stays still while the limbs move.
+    const view = new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, 0))
+    const transform = new T.Matrix4()
+    const box = new T.Box3()
+    poseBounds.makeEmpty()
+    const samples = playback ? 16 : 1
+    for (let i = 0; i < samples; i++) {
+      if (playback) applyPose(joints, preset, i / samples)
+      root.updateMatrixWorld()
+      root.traverseVisible((mesh) => {
+        if (!(mesh instanceof T.Mesh)) return
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+        transform.multiplyMatrices(view, mesh.matrixWorld)
+        poseBounds.union(box.copy(mesh.geometry.boundingBox).applyMatrix4(transform))
+      })
+    }
+    if (playback) applyPose(joints, preset, playback.phase)
   }
   const onCover = () => document.body.dataset.page === 'home'
   function draw() {
@@ -336,9 +359,18 @@ export async function studio(
       h = host.clientHeight
     if (!w || !h) return
     const jetFocus = !!focus && focus === jetSlot && current?.slots[focus]?.tool?.cap !== 'wrench'
-    // Leave room above the helmet for the raised gauntlet, keeping the feet in frame.
-    const lift = waving && !focus ? 14 : 0
-    const half = Math.max((exploded ? 129 : 110) + lift, ((exploded ? 108 : 92) * h) / w) / zoom
+    // Lift the center half as far as the raised hand, keeping the feet in frame.
+    const height = exploded ? 129 : 110
+    const lift = focus ? 0 : Math.max(0, (poseBounds.max.y + 19 - height) / 2)
+    // The right edge shares space with the view controls.
+    const clearWidth = Math.max((2 * w) / 3, w - 160)
+    const half =
+      Math.max(
+        height + lift,
+        ((exploded ? 108 : 92) * h) / w,
+        focus ? 0 : ((6 - poseBounds.min.x) * h) / w,
+        focus ? 0 : ((6 + poseBounds.max.x) * h) / clearWidth
+      ) / zoom
     Object.assign(camera, { left: (-half * w) / h, right: (half * w) / h, top: half, bottom: -half })
     const t = xyz(0, -11 + lift, 0)
     if (focus && mounts[focus]) {
@@ -355,6 +387,7 @@ export async function studio(
       .multiplyScalar(500)
       .add(t)
     camera.lookAt(t)
+    camera.updateMatrixWorld() // Filament highlights read the new view before the renderer runs.
     camera.updateProjectionMatrix()
     render()
     projectHandles(w, h)
@@ -383,38 +416,40 @@ export async function studio(
     draw()
   }
   new ResizeObserver(resize).observe(host)
-  function pose(name = 'stand') {
-    for (const g of Object.values(joints)) g.rotation.set(0, 0, 0)
+  function step(time: number) {
+    if (!playback) return
+    playback.phase = (Math.max(0, time - playback.start) / (1000 * poses[preset].seconds)) % 1
+    applyPose(joints, preset, playback.phase)
+    if (focus) draw()
+    else render()
+    playback.frame = requestAnimationFrame(step)
+  }
+  function stopPlayback() {
+    if (playback) cancelAnimationFrame(playback.frame)
+    playback = undefined
+  }
+  function animate(value: boolean) {
+    if (value === !!playback) return
+    if (value) {
+      playback = { start: performance.now(), frame: requestAnimationFrame(step), phase: 0 }
+    } else {
+      stopPlayback()
+      applyPose(joints, preset)
+    }
+    measurePose()
+    draw()
+  }
+  function pose(name: PoseName = 'stand') {
     handles.cancel()
-    waving = name === 'wave'
-    head.rotation.y = -0.15
-    yaw = -0.48
+    preset = name
+    if (playback) {
+      playback.start = performance.now()
+      playback.phase = 0
+    }
+    yaw = applyPose(joints, name).yaw
     pitch = 0.075
     zoom = 1
     focus = ''
-    for (const s of ['L', 'R']) {
-      const left = s === 'L',
-        arm = joints['upper_arm' + s],
-        fore = joints['forearm' + s]
-      arm.rotation.z = (left ? 21 : 22) * rad
-      fore.rotation.x = -(left ? 29 : 42) * rad
-      joints['thigh' + s].rotation.z = 10 * rad
-      joints['foot' + s].rotation.set(0, 10 * rad, -10 * rad)
-      if (waving && left) {
-        arm.rotation.set(0, 1.38, 1.3, 'ZXY')
-        fore.rotation.x = -1.56
-        yaw = -0.18
-      }
-      if (name === 'stride') {
-        arm.rotation.set(left ? -0.67 : 0.6, 0, 0.23, 'XYZ')
-        fore.rotation.x = left ? -0.75 : -0.4
-        joints['thigh' + s].rotation.x = left ? 0.58 : -0.48
-        joints['shin' + s].rotation.x = left ? 0.85 : 0.23
-        torso.rotation.y = 0.34
-        head.rotation.y = -0.25
-        yaw = -0.71
-      }
-    }
     layout()
     draw()
   }
@@ -485,6 +520,11 @@ export async function studio(
       Math.abs(dy) > Math.abs(dx)
     )
       return
+    if (!dx && !dy) return
+    if (!drag.travel && poseMode && joints[id]) {
+      stopPlayback() // Keep the exact joint angles under the pointer.
+      onManualPose?.()
+    }
     drag.travel += Math.hypot(dx, dy)
     drag.x = e.clientX
     drag.y = e.clientY
@@ -531,6 +571,7 @@ export async function studio(
   resize()
   return {
     pose,
+    animate,
     selection(slots: string[], ring?: number, detail = '') {
       const behind = (slot: string, section: string) => slot === 'chest_back' || section === 'shin_back'
       if ((slots[0] !== selected[0] || detail !== selectedDetail) && slots.length && !poseMode && !bare) {
