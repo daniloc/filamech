@@ -935,10 +935,13 @@ aside:after {
   .hint {
     font-size: 11px;
   }
-  /* In a tall viewer the model's own contact shadow follows the feet. */
-  body:is([data-page='home'], [data-page='edit']) #studio:before {
+  body[data-page='home'] #studio:before {
     display: none;
   }
+}
+/* The editor reframes the robot as it turns. Only its contact shadow follows the feet. */
+body[data-page='edit'] #studio:before {
+  display: none;
 }
 @media print {
   #guide .step h3:before {

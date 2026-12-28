@@ -153,12 +153,18 @@ body[data-page='home'] main {
   display: block;
 }
 #surface {
-  --pose-row: 0px;
-  --toolbar: calc(86px + var(--pose-row));
+  --toolbar-base: 86px;
   height: 100%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
+}
+body[data-page='edit'] #surface {
+  container: viewer / inline-size;
+}
+#studio,
+#tools {
+  --toolbar: calc(var(--toolbar-base) + var(--pose-row, 0px));
 }
 #studio {
   position: absolute;
@@ -500,8 +506,8 @@ blockquote {
   }
   body:not([data-page='home']) #surface {
     /* Keep the canvas the same height when the pose controls need another row. */
-    --toolbar: calc(49px + var(--pose-row));
-    height: calc(40% + var(--pose-row));
+    --toolbar-base: 49px;
+    height: calc(40% + var(--pose-row, 0px));
     flex-shrink: 0;
   }
   body:not([data-page='home']) #studio {
@@ -952,7 +958,7 @@ blockquote {
     gap: 6px;
   }
 }
-@media (max-width: 1020px) {
+@container viewer (max-width: 660px) {
   #edit-tools {
     gap: 12px;
   }
@@ -976,7 +982,7 @@ blockquote {
     font-size: 12px;
   }
 }
-@media (max-width: 520px), (min-width: 761px) and (max-width: 940px) {
+@container viewer (max-width: 580px) {
   #edit-tools:has(#pose-preset:not([hidden])) {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -986,12 +992,15 @@ blockquote {
   #bare {
     grid-area: 1 / 2;
   }
-  #surface:has(#pose-preset:not([hidden])) {
-    --pose-row: 53px;
+  @media (min-width: 761px) {
+    #surface:has(#pose-preset:not([hidden])) :is(#studio, #tools) {
+      --pose-row: 53px;
+    }
   }
 }
-@media (max-width: 520px) {
-  #surface:has(#pose-preset:not([hidden])) {
+/* On phones the viewer spans the page. Grow it along with the toolbar. */
+@container page (max-width: 580px) {
+  body[data-page='edit'] #surface:has(#pose-preset:not([hidden])) {
     --pose-row: 48px;
   }
 }
@@ -1000,7 +1009,7 @@ blockquote {
     min-height: 276px;
   }
   body[data-page='edit'] #surface {
-    --toolbar: calc(59px + var(--pose-row));
+    --toolbar-base: 59px;
   }
   #edit-tools {
     bottom: 6px;
@@ -1010,7 +1019,7 @@ blockquote {
     height: 34px;
   }
 }
-@media (max-width: 350px) {
+@container viewer (max-width: 350px) {
   #edit-tools i {
     display: none;
   }

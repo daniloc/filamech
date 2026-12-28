@@ -304,6 +304,7 @@ export async function studio(
     highlight(root, camera, marked)
   }
   const poseBounds = new T.Box3()
+  let measuredYaw: number, measuredPitch: number
   let preset: PoseName = 'stand'
   let playback: { start: number; frame: number; phase: number } | undefined
   function layout() {
@@ -335,6 +336,8 @@ export async function studio(
     measurePose()
   }
   function measurePose() {
+    measuredYaw = yaw
+    measuredPitch = pitch
     // Fit the whole loop once so the camera stays still while the limbs move.
     const view = new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, 0))
     const transform = new T.Matrix4()
@@ -358,6 +361,8 @@ export async function studio(
     const w = host.clientWidth,
       h = host.clientHeight
     if (!w || !h) return
+    // Bounds are in camera space. Orbit, part selection and snapshots can all change the view.
+    if (yaw !== measuredYaw || pitch !== measuredPitch) measurePose()
     const jetFocus = !!focus && focus === jetSlot && current?.slots[focus]?.tool?.cap !== 'wrench'
     // Lift the center half as far as the raised hand, keeping the feet in frame.
     const height = exploded ? 129 : 110
@@ -553,6 +558,7 @@ export async function studio(
       j.rotation.z = clamp(j.rotation.z + side * dx * 0.014, -0.45, 0.45)
       j.rotation.x = clamp(j.rotation.x + dy * 0.012, -0.45, 0.45)
     }
+    if (poseMode && j) measurePose()
     draw()
   }
   canvas.onpointerup = () => {
